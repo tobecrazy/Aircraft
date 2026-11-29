@@ -105,8 +105,6 @@ import com.young.developtools.ui.theme.TextSubtle
 import com.young.developtools.utils.DeveloperMode
 import com.young.developtools.utils.ImagePreprocessor
 import com.young.developtools.utils.ImageQuality
-import com.young.developtools.viewmodel.BankCardScanDiagnostics
-import com.young.developtools.viewmodel.BankCardScanTraceEntry
 import com.young.developtools.viewmodel.CardScanUiState
 import com.young.developtools.viewmodel.CardScanViewModel
 import com.young.developtools.viewmodel.ScanLens
@@ -230,10 +228,8 @@ class CardScanActivity : BaseAircraftActivity() {
         setContent {
             AircraftTheme {
                 val uiState by viewModel.uiState.collectAsState()
-                val diagnostics by viewModel.diagnostics.collectAsState()
                 CardScanScreen(
                     uiState = uiState,
-                    diagnostics = diagnostics,
                     hasCameraPermission = hasCameraPermission,
                     onSelectType = viewModel::selectCardType,
                     onFrame = viewModel::recognizeFrame,
@@ -289,7 +285,6 @@ class CardScanActivity : BaseAircraftActivity() {
 @Composable
 private fun CardScanScreen(
     uiState: CardScanUiState,
-    diagnostics: BankCardScanDiagnostics?,
     hasCameraPermission: Boolean,
     onSelectType: (CardType) -> Unit,
     onFrame: (Bitmap) -> Unit,
@@ -369,7 +364,7 @@ private fun CardScanScreen(
                 .align(Alignment.BottomCenter)
                 .maxContentWidth()
                 .then(
-                    if (scanning || uiState.errorRes != null || diagnostics != null) {
+                    if (scanning || uiState.errorRes != null) {
                         Modifier
                             .heightIn(max = footerMaxHeight)
                             .verticalScroll(rememberScrollState())
@@ -448,16 +443,7 @@ private fun CardScanScreen(
                     // Retry clears the error so the preview rebinds; it must not
                     // re-request the camera permission the user already granted.
                     onPrimary = if (hasCameraPermission) onRescan else onOpenAppSettings,
-                    detail = if (res == R.string.card_scan_no_card) {
-                        diagnostics?.summaryLine()
-                    } else {
-                        null
-                    },
                 )
-            }
-
-            if (diagnostics != null) {
-                ScanDiagnosticsCard(diagnostics, onCopy = onCopy)
             }
 
             if (!hasCameraPermission && uiState.errorRes == null && !uiState.hasResult) {
@@ -929,249 +915,6 @@ private fun ErrorCard(
             )
         ) {
             Text(primaryText, fontSize = 13.sp)
-        }
-    }
-}
-
-private fun BankCardScanDiagnostics.summaryLine(): String {
-    val entries = this.entries
-    val selected = selectedCandidate?.let {
-        " result=${it.origin.name}/${it.length}/${it.scheme}/passes=${it.acceptedPassCount}"
-    }.orEmpty()
-    return "rectified=$rectified passes=${entries.size} " +
-        "text=${entries.count { it.blockCount > 0 }} " +
-        "runs=${entries.count { it.digitRunLengths.isNotEmpty() }} " +
-        "maxDigits=${entries.maxOfOrNull { it.longestDigitRun } ?: 0} " +
-        "cand=${entries.sumOf { it.candidateCount }}$selected"
-}
-
-@Composable
-private fun ScanDiagnosticsCard(
-    diagnostics: BankCardScanDiagnostics,
-    onCopy: (String) -> Unit,
-) {
-    val entries = diagnostics.entries
-    val shown = entries
-        .sortedWith(
-            compareByDescending<BankCardScanTraceEntry> { it.digitRunLengths.maxOrNull() ?: 0 }
-                .thenByDescending { it.longestDigitRun }
-                .thenByDescending { it.blockCount }
-        )
-        .take(16)
-
-    var expanded by remember { mutableStateOf(false) }
-    val displayEntries = if (expanded) shown else shown.take(5)
-    val traceText = remember(diagnostics) { formatTraceForCopy(diagnostics, shown) }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(BackgroundDark.copy(alpha = 0.9f), RoundedCornerShape(14.dp))
-            .border(1.dp, TextSubtle.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        // Header row with title and copy button
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "OCR trace (redacted)",
-                color = AccentGreen.copy(alpha = 0.75f),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = "⎘ Copy",
-                color = AccentGreen,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(AccentGreen.copy(alpha = 0.12f))
-                    .clickable { onCopy(traceText) }
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
-                    .testTag("btn_copy_ocr_trace")
-            )
-        }
-
-        // Summary line
-        Text(
-            text = diagnostics.summaryLine(),
-            color = AccentGreen.copy(alpha = 0.55f),
-            fontSize = 9.sp,
-            lineHeight = 12.sp,
-            fontFamily = FontFamily.Monospace,
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(BackgroundDark.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
-                .padding(horizontal = 8.dp, vertical = 5.dp)
-        )
-
-        // Pass entries
-        displayEntries.forEach { entry ->
-            DiagnosticsPassRow(entry)
-        }
-
-        diagnostics.selectedCandidate?.let { candidate ->
-            Text(
-                text = "result=${candidate.origin.name} len=${candidate.length} " +
-                    "scheme=${candidate.scheme} passes=${candidate.acceptedPassCount}",
-                color = AccentGreen.copy(alpha = 0.7f),
-                fontSize = 9.sp,
-                fontFamily = FontFamily.Monospace,
-            )
-        }
-
-        // Expand/collapse toggle
-        if (shown.size > 5) {
-            Text(
-                text = if (expanded) {
-                    "▲ Show less"
-                } else {
-                    "▼ Show all ${shown.size} passes"
-                },
-                color = AccentGreen.copy(alpha = 0.6f),
-                fontSize = 9.sp,
-                fontFamily = FontFamily.Monospace,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable { expanded = !expanded }
-                    .padding(vertical = 4.dp),
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-private fun DiagnosticsPassRow(entry: BankCardScanTraceEntry) {
-    val hasDigits = entry.longestDigitRun > 0
-    val hasRuns = entry.digitRunLengths.isNotEmpty()
-    // Highlight passes that found card-length runs.
-    val accentColor = when {
-        hasRuns -> AccentGreen.copy(alpha = 0.65f)
-        hasDigits -> Color(0xFFFFC107).copy(alpha = 0.6f)
-        else -> TextSubtle.copy(alpha = 0.5f)
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                if (hasRuns) AccentGreen.copy(alpha = 0.04f)
-                else Color.Transparent,
-                RoundedCornerShape(6.dp),
-            )
-            .padding(horizontal = 6.dp, vertical = 3.dp)
-    ) {
-        // Pass header: name, rotation, dimensions
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = entry.pass.name,
-                color = accentColor,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-            )
-            Text(
-                text = "${entry.rotation.toInt()}° ${entry.sourceWidth}×${entry.sourceHeight}",
-                color = TextSubtle.copy(alpha = 0.5f),
-                fontSize = 8.sp,
-                fontFamily = FontFamily.Monospace,
-            )
-            entry.crop?.let { crop ->
-                Text(
-                    text = "crop=${crop[1]}..${crop[3]}",
-                    color = TextSubtle.copy(alpha = 0.4f),
-                    fontSize = 8.sp,
-                    fontFamily = FontFamily.Monospace,
-                )
-            }
-        }
-        // Metrics row
-        Text(
-            text = buildString {
-                append("blk=").append(entry.blockCount)
-                append(" ln=").append(entry.lineCount)
-                append(" max=").append(entry.longestDigitRun)
-                if (entry.digitRunLengths.isNotEmpty()) {
-                    append(" runs=").append(entry.digitRunLengths)
-                }
-                append(" cand=").append(entry.candidateCount)
-                if (entry.acceptedCount > 0) append(" ✓ok=").append(entry.acceptedCount)
-            },
-            color = TextSubtle.copy(alpha = 0.6f),
-            fontSize = 8.sp,
-            lineHeight = 11.sp,
-            fontFamily = FontFamily.Monospace,
-        )
-        // Fragment distribution (most diagnostic value)
-        if (entry.fragmentLengths.isNotEmpty()) {
-            Text(
-                text = "frags=${entry.fragmentLengths} Σ=${entry.fragmentLengths.sum()}",
-                color = if (hasRuns) AccentGreen.copy(alpha = 0.5f)
-                else TextSubtle.copy(alpha = 0.45f),
-                fontSize = 8.sp,
-                lineHeight = 11.sp,
-                fontFamily = FontFamily.Monospace,
-            )
-        }
-        if (entry.candidates.isNotEmpty()) {
-            Text(
-                text = entry.candidates.joinToString(prefix = "candidates=") { candidate ->
-                    "${candidate.origin.name}:${candidate.length}/${candidate.scheme}/p${candidate.acceptedPassCount}"
-                },
-                color = AccentGreen.copy(alpha = 0.55f),
-                fontSize = 8.sp,
-                lineHeight = 11.sp,
-                fontFamily = FontFamily.Monospace,
-            )
-        }
-    }
-}
-
-/** Formats the full trace for clipboard export. Redacted: no OCR text or card digits. */
-private fun formatTraceForCopy(
-    diagnostics: BankCardScanDiagnostics,
-    shown: List<BankCardScanTraceEntry>,
-): String = buildString {
-    appendLine("=== Card Scan OCR Trace ===")
-    appendLine(diagnostics.summaryLine())
-    appendLine()
-    for (entry in shown) {
-        append(entry.pass.name)
-        append(" rot=").append(entry.rotation.toInt())
-        append(' ').append(entry.sourceWidth).append('x').append(entry.sourceHeight)
-        entry.crop?.let { crop -> append(" crop=").append(crop[1]).append("..").append(crop[3]) }
-        appendLine()
-        append("  blk=").append(entry.blockCount)
-        append(" ln=").append(entry.lineCount)
-        append(" max=").append(entry.longestDigitRun)
-        if (entry.digitRunLengths.isNotEmpty()) append(" runs=").append(entry.digitRunLengths)
-        append(" cand=").append(entry.candidateCount)
-        append(" ok=").append(entry.acceptedCount)
-        appendLine()
-        if (entry.fragmentLengths.isNotEmpty()) {
-            append("  frags=").append(entry.fragmentLengths)
-            append(" sum=").append(entry.fragmentLengths.sum())
-            appendLine()
-        }
-        for (candidate in entry.candidates) {
-            append("  candidate=").append(candidate.origin.name)
-                .append(" len=").append(candidate.length)
-                .append(" scheme=").append(candidate.scheme)
-                .append(" passes=").append(candidate.acceptedPassCount)
-            appendLine()
         }
     }
 }

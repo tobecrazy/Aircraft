@@ -101,9 +101,13 @@ internal fun longestDigitRun(text: String): Int {
 // embossed digits, B/S/G/Z from contour confusion. Included in the run pattern
 // so a misread inside the number doesn't split it into sub-12-digit fragments.
 private val digitConfusions = mapOf(
-    'O' to '0', 'o' to '0', 'Q' to '0', 'D' to '0',
-    'l' to '1', 'I' to '1', '|' to '1',
-    'Z' to '2', 'S' to '5', 'B' to '8', 'b' to '6', 'G' to '6',
+    'O' to '0', 'o' to '0', 'Q' to '0', 'D' to '0', 'C' to '0', 'U' to '0',
+    'l' to '1', 'I' to '1', '|' to '1', 'J' to '1',
+    'Z' to '2', 'z' to '2',
+    'S' to '5', 's' to '5',
+    'B' to '8', 'b' to '6', 'G' to '6',
+    'T' to '7',
+    'g' to '9', 'q' to '9',
 )
 
 private fun String.normalizeOcrDigitConfusions(): String =
@@ -204,8 +208,159 @@ fun parseBankCards(text: String): List<BankCard> {
         }
 }
 
+/**
+ * Fallback parser that bridges small non-digit gaps between digit clusters.
+ *
+ * Embossed card numbers on patterned backgrounds often lose 1-2 digits to OCR
+ * misreads that fall outside the [digitConfusions] map, fragmenting a 19-digit
+ * run into e.g. `[8, 6, 3, 1]` clusters. This pass:
+ *
+ * 1. Walks the normalized text character by character, collecting digit clusters
+ *    and the gap characters between them.
+ * 2. Treats each gap of at most [MAX_STITCH_GAP] non-digit characters as a
+ *    potential bridge: the gap chars are tried as confusion-mapped digits first,
+ *    and if they don't map, they are simply dropped (the embossed digit was
+ *    unreadable, not misread).
+ * 3. When the accumulated digit count reaches a valid card length, extracts
+ *    candidates via sliding windows on the joined digit string.
+ *
+ * The Luhn + scheme-length gate still applies: a stitch that happens to pass
+ * Luhn with a known prefix is indistinguishable from a correctly-read number.
+ * Unknown IINs are never accepted from stitching — too easy to glue unrelated
+ * fragments into a 16-digit Luhn-valid number.
+ */
+internal fun parseBankCardsFragmentStitch(text: String): List<BankCard> {
+    if (text.isBlank()) return emptyList()
+    val readable = normalizeOcrDigits(text)
+    // Split into tokens: alternating digit-clusters and gap sequences.
+    val tokens = mutableListOf<String>()
+    val current = StringBuilder()
+    var inDigits = readable.firstOrNull()?.isDigit() == true
+    for (ch in readable) {
+        val isDigit = ch.isDigit()
+        if (isDigit == inDigits) {
+            current.append(ch)
+        } else {
+            tokens += current.toString()
+            current.clear()
+            current.append(ch)
+            inDigits = isDigit
+        }
+    }
+    if (current.isNotEmpty()) tokens += current.toString()
+    // Walk tokens: accumulate digit clusters with small bridgeable gaps.
+    val candidates = mutableListOf<String>()
+    var i = 0
+    while (i < tokens.size) {
+        if (!tokens[i].firstOrNull()?.isDigit().let { it == true }) { i++; continue }
+        // Start a new group from this digit cluster.
+        val digitParts = mutableListOf(tokens[i])
+        var digitCount = tokens[i].length
+        var j = i + 1
+        while (j + 1 < tokens.size) {
+            val gap = tokens[j]
+            val nextDigits = tokens[j + 1]
+            if (!nextDigits.firstOrNull()?.isDigit().let { it == true }) break
+            // Gap must be short and not contain newlines (line breaks signal
+            // separate text regions, not a misread within one number).
+            if (gap.length > MAX_STITCH_GAP || gap.contains('\n') || gap.contains('\r')) break
+            // Map confusion characters in the gap to digits; drop unmappable chars.
+            val gapDigits = gap.mapNotNull { digitConfusions[it] }.joinToString("")
+            digitParts += gapDigits
+            digitParts += nextDigits
+            digitCount += gapDigits.length + nextDigits.length
+            j += 2
+            // Stop growing once we have enough digits for the longest card.
+            if (digitCount > MAX_STITCH_DIGITS) break
+        }
+        if (digitCount >= MIN_STITCH_DIGITS) {
+            val joined = digitParts.joinToString("")
+            // Also try with confusion-mapped version of the whole join.
+            val confusionMapped = joined.normalizeOcrDigitConfusions()
+                .filter(Char::isDigit)
+            for (candidate in listOf(joined, confusionMapped).distinct()) {
+                if (candidate.length in 12..19) {
+                    if (isLuhnValid(candidate) && looksLikeCard(candidate)) {
+                        candidates += candidate
+                    }
+                } else if (candidate.length > 19) {
+                    candidates += blobCandidates(candidate)
+                }
+            }
+        }
+        // Advance past the clusters we consumed.
+        i = if (j > i + 1) j else i + 1
+    }
+    return candidates.distinct()
+        .sortedWith(compareByDescending<String> { it.length })
+        .map { number ->
+            val scheme = schemeFor(number)
+            BankCard(number = number, scheme = scheme, formatted = formatBankCardNumber(number, scheme))
+        }
+}
+
+/** Maximum non-digit characters allowed in a gap between digit clusters. */
+private const val MAX_STITCH_GAP = 3
+
+/** Minimum total digits a stitched group must reach to attempt validation. */
+private const val MIN_STITCH_DIGITS = 12
+
+/** Maximum total digits to accumulate before stopping (avoid runaway joins). */
+private const val MAX_STITCH_DIGITS = 22
+
 /** First (longest) Luhn-valid card in [text], or null. Live scan uses this. */
 fun firstBankCard(text: String): BankCard? = parseBankCards(text).firstOrNull()
+
+/**
+ * Extends [cardNumberRuns] with fragment-stitched readings. The stitched
+ * readings do NOT require Luhn — they go to the vote path, which applies
+ * its own per-position majority and Luhn check. This gives the voter
+ * material even when no single pass reads the full number cleanly.
+ */
+internal fun cardNumberRunsWithStitch(text: String): List<String> {
+    if (text.isBlank()) return emptyList()
+    val base = cardNumberRuns(text)
+    val readable = normalizeOcrDigits(text)
+    // Build stitched digit strings by joining adjacent fragments across small gaps.
+    val stitched = mutableListOf<String>()
+    val tokens = mutableListOf<String>()
+    val current = StringBuilder()
+    var inDigits = readable.firstOrNull()?.isDigit() == true
+    for (ch in readable) {
+        val isDigit = ch.isDigit()
+        if (isDigit == inDigits) {
+            current.append(ch)
+        } else {
+            tokens += current.toString()
+            current.clear()
+            current.append(ch)
+            inDigits = isDigit
+        }
+    }
+    if (current.isNotEmpty()) tokens += current.toString()
+    var i = 0
+    while (i < tokens.size) {
+        if (!tokens[i].firstOrNull()?.isDigit().let { it == true }) { i++; continue }
+        val digitParts = mutableListOf(tokens[i])
+        var digitCount = tokens[i].length
+        var j = i + 1
+        while (j + 1 < tokens.size) {
+            val gap = tokens[j]
+            val nextDigits = tokens[j + 1]
+            if (!nextDigits.firstOrNull()?.isDigit().let { it == true }) break
+            if (gap.length > MAX_STITCH_GAP || gap.contains('\n') || gap.contains('\r')) break
+            val gapDigits = gap.mapNotNull { digitConfusions[it] }.joinToString("")
+            digitParts += gapDigits
+            digitParts += nextDigits
+            digitCount += gapDigits.length + nextDigits.length
+            j += 2
+            if (digitCount > MAX_STITCH_DIGITS) break
+        }
+        if (digitCount in 12..19) stitched += digitParts.joinToString("")
+        i = if (j > i + 1) j else i + 1
+    }
+    return (base + stitched).distinct()
+}
 
 /** Card-length digit runs in one OCR result, before any checksum gate. */
 internal fun cardNumberRuns(text: String): List<String> {

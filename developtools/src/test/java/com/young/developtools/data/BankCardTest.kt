@@ -390,6 +390,83 @@ class BankCardTest {
         assertNull(voteBankCardReadings(readings))
     }
 
+    // --- Fragment stitching tests ---
+
+    @Test
+    fun `stitch recovers a number split by a single misread character`() {
+        // The 'X' between fragments is not in the confusion map; stitching
+        // drops it and joins the digit clusters.
+        val broken = "622262 0110038 X 083300"
+        // Standard parse cannot bridge the gap.
+        assertTrue(parseBankCards(broken).isEmpty())
+        // Fragment stitch drops the 'X' and joins the clusters.
+        val stitched = parseBankCardsFragmentStitch(broken)
+        assertEquals(1, stitched.size)
+        assertEquals("6222620110038083300", stitched[0].number)
+        assertEquals(BankCardScheme.UNIONPAY, stitched[0].scheme)
+    }
+
+    @Test
+    fun `stitch recovers a number with confusion char in gap`() {
+        // The 'O' between fragments maps to '0' and completes the number.
+        val broken = "62226201100380833O0"
+        // Standard parse should already handle this via the confusion regex,
+        // so the stitch is a redundant safety net here.
+        val stitched = parseBankCardsFragmentStitch(broken)
+        assertEquals("6222620110038083300", stitched.firstOrNull()?.number)
+    }
+
+    @Test
+    fun `stitch does not join fragments across newlines`() {
+        val broken = "622262\n0110038083300"
+        val stitched = parseBankCardsFragmentStitch(broken)
+        assertTrue(stitched.isEmpty())
+    }
+
+    @Test
+    fun `stitch does not join fragments with wide gaps`() {
+        // A gap of 4+ characters suggests unrelated text, not a misread digit.
+        val broken = "622262 ABCD 0110038083300"
+        val stitched = parseBankCardsFragmentStitch(broken)
+        assertTrue(stitched.isEmpty())
+    }
+
+    @Test
+    fun `stitch rejects unknown IIN to avoid false positives`() {
+        val unknownNumber = generatedUnknownLuhnNumber()
+        val broken = "${unknownNumber.take(8)} X ${unknownNumber.drop(8)}"
+        val stitched = parseBankCardsFragmentStitch(broken)
+        assertTrue(stitched.isEmpty())
+    }
+
+    @Test
+    fun `stitch recovers a Visa number split by a misread`() {
+        // 4242424242424242 split by one character
+        val broken = "42424242 V 42424242"
+        val stitched = parseBankCardsFragmentStitch(broken)
+        assertEquals("4242424242424242", stitched.firstOrNull()?.number)
+    }
+
+    @Test
+    fun `cardNumberRunsWithStitch includes stitched fragments`() {
+        // The 'X' separates the last 6 digits from the rest. The base regex
+        // can still pick up the left portion (13 digits), but only the stitch
+        // recovers the full 19-digit number.
+        val broken = "622262 0110038 X 083300"
+        val base = cardNumberRuns(broken)
+        val withStitch = cardNumberRunsWithStitch(broken)
+        assertTrue("base should not contain 19-digit run", base.none { it.length == 19 })
+        assertTrue("stitch should produce at least one run", withStitch.isNotEmpty())
+        assertTrue("stitch should produce a 19-digit run", withStitch.any { it.length == 19 })
+    }
+
+    @Test
+    fun `expanded confusion map handles new characters`() {
+        // J -> 1, C -> 0, T -> 7
+        assertEquals("4111111111111111", firstBankCard("4J11 1111 1111 1111")?.number)
+        assertEquals("4000000000000002", firstBankCard("4C00 0000 0000 0002")?.number)
+    }
+
     private fun generatedUnknownLuhnNumber(): String {
         val body = "999999999999999"
         return body + (0..9).first { isLuhnValid(body + it) }
