@@ -1,0 +1,340 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "游戏渲染主循环：View 引擎 + Compose HUD",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1400,
+      720
+    ],
+    "repository": {
+      "url": "https://github.com/tobecrazy/Aircraft",
+      "revision": "82e207bb9c35f138b0b668c817fb779b40e847bd"
+    }
+  },
+  "components": [
+    {
+      "id": "input",
+      "type": "external",
+      "label": "玩家输入",
+      "sublabel": "MotionEvent / KeyEvent",
+      "pos": [
+        40,
+        306
+      ],
+      "size": [
+        120,
+        60
+      ]
+    },
+    {
+      "id": "main",
+      "type": "frontend",
+      "label": "MainActivity",
+      "sublabel": "混合宿主：Compose + AndroidView",
+      "tag": "configChanges 自持",
+      "pos": [
+        230,
+        296
+      ],
+      "size": [
+        180,
+        72
+      ],
+      "sources": [
+        {
+          "path": "app/src/main/java/com/young/aircraft/gui/MainActivity.kt",
+          "line": 133
+        }
+      ]
+    },
+    {
+      "id": "hud",
+      "type": "frontend",
+      "label": "GameHudOverlay",
+      "sublabel": "暂停遮罩 / 结算对话框",
+      "pos": [
+        230,
+        120
+      ],
+      "size": [
+        180,
+        72
+      ],
+      "sources": [
+        {
+          "path": "app/src/main/java/com/young/aircraft/gui/GameHudScreen.kt",
+          "line": 80
+        }
+      ]
+    },
+    {
+      "id": "channel",
+      "type": "messagebus",
+      "label": "跨线程通道",
+      "sublabel": "gameCommands 队列 + 最新触摸帧",
+      "tag": "ConcurrentLinkedQueue",
+      "pos": [
+        480,
+        300
+      ],
+      "size": [
+        210,
+        66
+      ],
+      "sources": [
+        {
+          "path": "app/src/main/java/com/young/aircraft/ui/GameCoreView.kt",
+          "line": 67
+        }
+      ]
+    },
+    {
+      "id": "core",
+      "type": "frontend",
+      "label": "GameCoreView",
+      "sublabel": "SurfaceView + 30 FPS 渲染线程",
+      "tag": "合成 / 碰撞 / 计时",
+      "pos": [
+        760,
+        280
+      ],
+      "size": [
+        190,
+        92
+      ],
+      "sources": [
+        {
+          "path": "app/src/main/java/com/young/aircraft/ui/GameCoreView.kt",
+          "line": 913
+        }
+      ]
+    },
+    {
+      "id": "surface",
+      "type": "frontend",
+      "label": "Canvas 帧绘制",
+      "sublabel": "drawHeader + 精灵 / 特效",
+      "pos": [
+        1040,
+        300
+      ],
+      "size": [
+        180,
+        68
+      ],
+      "sources": [
+        {
+          "path": "app/src/main/java/com/young/aircraft/ui/GameCoreView.kt",
+          "line": 944
+        }
+      ]
+    },
+    {
+      "id": "callbacks",
+      "type": "backend",
+      "label": "post {} 回调",
+      "sublabel": "游戏结束 / 过关 / 通关",
+      "pos": [
+        760,
+        110
+      ],
+      "size": [
+        190,
+        64
+      ],
+      "sources": [
+        {
+          "path": "app/src/main/java/com/young/aircraft/ui/GameCoreView.kt",
+          "line": 433
+        }
+      ]
+    },
+    {
+      "id": "dao",
+      "type": "database",
+      "label": "PlayerGameDataDao",
+      "sublabel": "replaceForPlayer 合并写入",
+      "pos": [
+        230,
+        470
+      ],
+      "size": [
+        200,
+        66
+      ],
+      "sources": [
+        {
+          "path": "app/src/main/java/com/young/aircraft/data/PlayerGameDataDao.kt",
+          "line": 30
+        }
+      ]
+    },
+    {
+      "id": "music",
+      "type": "backend",
+      "label": "MusicService",
+      "sublabel": "绑定服务：BGM + SoundPool",
+      "pos": [
+        760,
+        470
+      ],
+      "size": [
+        190,
+        66
+      ],
+      "sources": [
+        {
+          "path": "app/src/main/java/com/young/aircraft/service/MusicService.kt",
+          "line": 23
+        }
+      ]
+    },
+    {
+      "id": "crash",
+      "type": "security",
+      "label": "CrashReporter",
+      "sublabel": "单帧失败只上报一次",
+      "pos": [
+        480,
+        470
+      ],
+      "size": [
+        190,
+        64
+      ],
+      "sources": [
+        {
+          "path": "app/src/main/java/com/young/aircraft/ui/GameCoreView.kt",
+          "line": 907
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "UI 线程",
+      "wraps": [
+        "main",
+        "hud"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "渲染线程 · 30 FPS",
+      "wraps": [
+        "core",
+        "surface"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "input-main",
+      "from": "input",
+      "to": "main",
+      "label": "触摸 / 按键",
+      "variant": "emphasis"
+    },
+    {
+      "id": "main-channel",
+      "from": "main",
+      "to": "channel",
+      "label": "pause / resume / 进关入队",
+      "variant": "emphasis",
+      "labelAt": [
+        445,
+        388
+      ]
+    },
+    {
+      "id": "channel-core",
+      "from": "channel",
+      "to": "core",
+      "label": "帧首 drain",
+      "variant": "emphasis"
+    },
+    {
+      "id": "core-surface",
+      "from": "core",
+      "to": "surface",
+      "label": "lockCanvas → post",
+      "variant": "emphasis"
+    },
+    {
+      "id": "hud-main",
+      "from": "hud",
+      "to": "main",
+      "label": "按钮回调整 / hudState",
+      "labelAt": [
+        320,
+        206
+      ]
+    },
+    {
+      "id": "core-callbacks",
+      "from": "core",
+      "to": "callbacks",
+      "label": "post { onGameOver }",
+      "labelDy": -34
+    },
+    {
+      "id": "callbacks-hud",
+      "from": "callbacks",
+      "to": "hud",
+      "label": "结算与暂停对话框"
+    },
+    {
+      "id": "main-dao",
+      "from": "main",
+      "to": "dao",
+      "label": "挂起保存",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "core-music",
+      "from": "core",
+      "to": "music",
+      "label": "BGM / 音效",
+      "labelAt": [
+        855,
+        386
+      ]
+    },
+    {
+      "id": "core-crash",
+      "from": "core",
+      "to": "crash",
+      "label": "reportFrameFailure"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "线程边界",
+      "items": [
+        "UI 线程只入队，渲染线程独占合成、碰撞与计时",
+        "post {} 是把结果送回 UI 的回调，不是入队"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "每帧预算",
+      "items": [
+        "目标 30 FPS，sleep 补足余量",
+        "每秒打印 FPS 与丢帧数，失败帧只报一次"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "生命期",
+      "items": [
+        "进关走 advanceToNextLevel 队列命令",
+        "保存用挂起写入，finish() 放在保存之后"
+      ]
+    }
+  ]
+}

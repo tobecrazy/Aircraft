@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.StrictMode
 import android.view.WindowManager
 import com.young.aircraft.BuildConfig
 import com.young.aircraft.R
@@ -48,6 +49,12 @@ class AircraftApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.DEBUG) {
+            // Log main-thread violations in development without killing the game loop.
+            StrictMode.setThreadPolicy(
+                StrictMode.ThreadPolicy.Builder().detectAll().penaltyLog().build()
+            )
+        }
         GameInterruptionShield.restoreAfterProcessDeath(this)
         LogSettings.defaultEnabled = BuildConfig.DEBUG
         AppLog.enabled = BuildConfig.DEBUG

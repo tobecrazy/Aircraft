@@ -152,3 +152,33 @@ changing image filters to capture that distinction on-device.
 The test reproduction used the supplied still image on a physical device; a
 live-camera test with the physical card and a matte control remains necessary
 after the parser fix to validate the camera path and false-rejection rate.
+
+## Fix implementation status (2026-11-27)
+
+Implemented in the current debug build:
+
+- Card-number parsing and vote input no longer concatenate digits across OCR
+  lines or arbitrary text fragments. Newlines are excluded from digit-run
+  patterns, and unknown-IIN windows cut from overlong blobs are rejected.
+- Element fragments can be joined only within one ML Kit line when their boxes
+  share a baseline and have a short horizontal gap. A stitched unknown-IIN
+  candidate still needs the same reading from independent preprocessing passes.
+- Vote inputs are deduplicated by preprocessing pass. Unknown-IIN votes require
+  exact agreement; repeated angle variants of the same pass cannot create a
+  candidate.
+- Redacted diagnostics now include candidate origin, digit length, scheme, and
+  confirmation-pass count on successful gallery results as well as failures.
+
+The supplied photo was rescanned on the Galaxy S22 Ultra with this build. The
+latest trace reports `rectified=true`, `passes=123`, `runs=1`,
+`maxDigits=9`, and `cand=0`. One OCR pass produced a 16-digit run, but no
+candidate passed validation. The app now shows the rescan error instead of a
+false `Unknown` result. This fixes the false-acceptance bug; it does not yet
+recover the true UnionPay number from this reflective, low-contrast photo.
+
+The parser and view-model regression tests pass. Still needed before calling
+the scanner fully validated: tune the geometry-supported same-line read path
+against this card without loosening Luhn or reintroducing cross-line stitching,
+then test a matte known-scheme card, a legitimate unknown-IIN card, and the
+live-camera path with the physical card. No card image or OCR text was added
+to the repository.

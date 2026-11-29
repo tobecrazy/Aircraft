@@ -1090,7 +1090,7 @@ internal data class BankCardScanTraceEntry(
     val candidates: List<BankCardCandidateTrace> = emptyList(),
 )
 
-private data class BankCardOcrCandidate(
+internal data class BankCardOcrCandidate(
     val card: BankCard,
     val origin: BankCardCandidateOrigin,
 )
@@ -1166,7 +1166,7 @@ internal class BankCardRotationConfirmer {
             } else {
                 rotations.size >= GALLERY_ROTATION_CONFIRM_COUNT || passes.size >= 2
             }
-        }
+        }.map { it.card }
     }
 
     fun observe(text: String, rotation: Float, pass: BankCardOcrPass): List<BankCard> =
