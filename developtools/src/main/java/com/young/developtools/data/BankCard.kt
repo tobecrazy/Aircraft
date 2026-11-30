@@ -229,14 +229,16 @@ fun parseBankCards(text: String): List<BankCard> {
  * Unknown IINs are never accepted from stitching — too easy to glue unrelated
  * fragments into a 16-digit Luhn-valid number.
  */
-internal fun parseBankCardsFragmentStitch(text: String): List<BankCard> {
-    if (text.isBlank()) return emptyList()
-    val readable = normalizeOcrDigits(text)
-    // Split into tokens: alternating digit-clusters and gap sequences.
+/**
+ * Tokenizes [text] into alternating digit-cluster / gap pairs for stitching.
+ * Returns token strings; digit tokens contain only `[0-9]`, gap tokens contain
+ * the raw non-digit characters between adjacent digit clusters.
+ */
+private fun tokenizeForStitch(text: String): List<String> {
     val tokens = mutableListOf<String>()
     val current = StringBuilder()
-    var inDigits = readable.firstOrNull()?.isDigit() == true
-    for (ch in readable) {
+    var inDigits = text.firstOrNull()?.isDigit() == true
+    for (ch in text) {
         val isDigit = ch.isDigit()
         if (isDigit == inDigits) {
             current.append(ch)
@@ -248,48 +250,88 @@ internal fun parseBankCardsFragmentStitch(text: String): List<BankCard> {
         }
     }
     if (current.isNotEmpty()) tokens += current.toString()
-    // Walk tokens: accumulate digit clusters with small bridgeable gaps.
-    val candidates = mutableListOf<String>()
+    return tokens
+}
+
+/**
+ * Walks digit/gap tokens and accumulates digit groups bridged across small gaps.
+ *
+ * Each gap character is handled three ways (all tried):
+ * - Confusion-mapped digits are always included.
+ * - Unmappable non-whitespace characters produce two variants: one that treats
+ *   the character as a misread digit (`?` wildcard) and one that drops it
+ *   (the character was noise, not a digit). This handles the fundamental
+ *   ambiguity of whether a gap char represents a missing digit or not.
+ * - Whitespace and dashes are formatting separators and always dropped.
+ */
+private fun collectStitchGroups(tokens: List<String>): List<String> {
+    val groups = mutableListOf<String>()
     var i = 0
     while (i < tokens.size) {
-        if (!tokens[i].firstOrNull()?.isDigit().let { it == true }) { i++; continue }
-        // Start a new group from this digit cluster.
-        val digitParts = mutableListOf(tokens[i])
-        var digitCount = tokens[i].length
+        if (tokens[i].firstOrNull()?.isDigit() != true) { i++; continue }
+        // Track both the "with wildcards" and "without wildcards" variants.
+        var withWild = StringBuilder(tokens[i])
+        var withoutWild = StringBuilder(tokens[i])
+        var posWithWild = tokens[i].length
+        var posWithout = tokens[i].length
+        var hasUnmappable = false
         var j = i + 1
         while (j + 1 < tokens.size) {
             val gap = tokens[j]
             val nextDigits = tokens[j + 1]
-            if (!nextDigits.firstOrNull()?.isDigit().let { it == true }) break
-            // Gap must be short and not contain newlines (line breaks signal
-            // separate text regions, not a misread within one number).
+            if (nextDigits.firstOrNull()?.isDigit() != true) break
             if (gap.length > MAX_STITCH_GAP || gap.contains('\n') || gap.contains('\r')) break
-            // Map confusion characters in the gap to digits; drop unmappable chars.
-            val gapDigits = gap.mapNotNull { digitConfusions[it] }.joinToString("")
-            digitParts += gapDigits
-            digitParts += nextDigits
-            digitCount += gapDigits.length + nextDigits.length
-            j += 2
-            // Stop growing once we have enough digits for the longest card.
-            if (digitCount > MAX_STITCH_DIGITS) break
-        }
-        if (digitCount >= MIN_STITCH_DIGITS) {
-            val joined = digitParts.joinToString("")
-            // Also try with confusion-mapped version of the whole join.
-            val confusionMapped = joined.normalizeOcrDigitConfusions()
-                .filter(Char::isDigit)
-            for (candidate in listOf(joined, confusionMapped).distinct()) {
-                if (candidate.length in 12..19) {
-                    if (isLuhnValid(candidate) && looksLikeCard(candidate)) {
-                        candidates += candidate
-                    }
-                } else if (candidate.length > 19) {
-                    candidates += blobCandidates(candidate)
+            for (ch in gap) {
+                val mapped = digitConfusions[ch]
+                if (mapped != null) {
+                    withWild.append(mapped)
+                    withoutWild.append(mapped)
+                    posWithWild++
+                    posWithout++
+                } else if (!ch.isWhitespace() && ch != '-') {
+                    hasUnmappable = true
+                    withWild.append('?')
+                    posWithWild++
+                    // withoutWild: drop the char (it's noise)
                 }
             }
+            withWild.append(nextDigits)
+            withoutWild.append(nextDigits)
+            posWithWild += nextDigits.length
+            posWithout += nextDigits.length
+            j += 2
+            if (posWithWild > MAX_STITCH_DIGITS) break
         }
-        // Advance past the clusters we consumed.
+        if (posWithout >= MIN_STITCH_DIGITS) groups += withoutWild.toString()
+        if (hasUnmappable && posWithWild >= MIN_STITCH_DIGITS) {
+            val wildStr = withWild.toString()
+            if (wildStr != withoutWild.toString()) groups += wildStr
+        }
         i = if (j > i + 1) j else i + 1
+    }
+    return groups
+}
+
+internal fun parseBankCardsFragmentStitch(text: String): List<BankCard> {
+    if (text.isBlank()) return emptyList()
+    val readable = normalizeOcrDigits(text)
+    val tokens = tokenizeForStitch(readable)
+    val groups = collectStitchGroups(tokens)
+    val candidates = mutableListOf<String>()
+    for (group in groups) {
+        val wildcardCount = group.count { it == '?' }
+        if (wildcardCount == 0) {
+            // No wildcards: simple validation.
+            val digits = group.filter(Char::isDigit)
+            validateAndCollect(digits, candidates)
+            // Also try confusion-mapped version of the whole group.
+            val confusionMapped = group.normalizeOcrDigitConfusions().filter(Char::isDigit)
+            if (confusionMapped != digits) validateAndCollect(confusionMapped, candidates)
+        } else if (wildcardCount <= MAX_WILDCARD_POSITIONS && group.length in 12..19) {
+            // Brute-force each wildcard position with digits 0–9.
+            // With ≤2 wildcards × 10 digits = ≤100 candidates — fast.
+            expandWildcards(group, candidates)
+        }
     }
     return candidates.distinct()
         .sortedWith(compareByDescending<String> { it.length })
@@ -299,14 +341,51 @@ internal fun parseBankCardsFragmentStitch(text: String): List<BankCard> {
         }
 }
 
+/** Validates a digit string and adds it to [out] if it passes all gates. */
+private fun validateAndCollect(digits: String, out: MutableList<String>) {
+    if (digits.length in 12..19) {
+        if (isLuhnValid(digits) && looksLikeCard(digits)) out += digits
+    } else if (digits.length > 19) {
+        out += blobCandidates(digits)
+    }
+}
+
+/**
+ * Expands `?` wildcards in [template] by trying every digit 0–9 in each
+ * wildcard position. Only Luhn-valid candidates with a known scheme are kept.
+ */
+private fun expandWildcards(template: String, out: MutableList<String>) {
+    val positions = template.indices.filter { template[it] == '?' }
+    val base = template.toCharArray()
+    fun recurse(depth: Int) {
+        if (depth == positions.size) {
+            val candidate = String(base)
+            if (candidate.all(Char::isDigit) && isLuhnValid(candidate) && looksLikeCard(candidate)) {
+                out += candidate
+            }
+            return
+        }
+        val pos = positions[depth]
+        for (d in '0'..'9') {
+            base[pos] = d
+            recurse(depth + 1)
+        }
+        base[pos] = '?'
+    }
+    recurse(0)
+}
+
 /** Maximum non-digit characters allowed in a gap between digit clusters. */
 private const val MAX_STITCH_GAP = 3
 
-/** Minimum total digits a stitched group must reach to attempt validation. */
+/** Minimum total positions (digits + wildcards) a group must reach. */
 private const val MIN_STITCH_DIGITS = 12
 
-/** Maximum total digits to accumulate before stopping (avoid runaway joins). */
+/** Maximum total positions to accumulate before stopping (avoid runaway joins). */
 private const val MAX_STITCH_DIGITS = 22
+
+/** Maximum wildcard positions to brute-force (keeps the search ≤ 10^N). */
+private const val MAX_WILDCARD_POSITIONS = 2
 
 /** First (longest) Luhn-valid card in [text], or null. Live scan uses this. */
 fun firstBankCard(text: String): BankCard? = parseBankCards(text).firstOrNull()
@@ -316,48 +395,22 @@ fun firstBankCard(text: String): BankCard? = parseBankCards(text).firstOrNull()
  * readings do NOT require Luhn — they go to the vote path, which applies
  * its own per-position majority and Luhn check. This gives the voter
  * material even when no single pass reads the full number cleanly.
+ *
+ * Wildcard positions (`?` from unmappable gap characters) are dropped from
+ * readings — the vote path needs digit-only strings. The resulting shorter
+ * reading still carries the correctly-read digit positions, which is enough
+ * for per-position majority voting when multiple passes each drop different
+ * positions.
  */
 internal fun cardNumberRunsWithStitch(text: String): List<String> {
     if (text.isBlank()) return emptyList()
     val base = cardNumberRuns(text)
     val readable = normalizeOcrDigits(text)
-    // Build stitched digit strings by joining adjacent fragments across small gaps.
-    val stitched = mutableListOf<String>()
-    val tokens = mutableListOf<String>()
-    val current = StringBuilder()
-    var inDigits = readable.firstOrNull()?.isDigit() == true
-    for (ch in readable) {
-        val isDigit = ch.isDigit()
-        if (isDigit == inDigits) {
-            current.append(ch)
-        } else {
-            tokens += current.toString()
-            current.clear()
-            current.append(ch)
-            inDigits = isDigit
-        }
-    }
-    if (current.isNotEmpty()) tokens += current.toString()
-    var i = 0
-    while (i < tokens.size) {
-        if (!tokens[i].firstOrNull()?.isDigit().let { it == true }) { i++; continue }
-        val digitParts = mutableListOf(tokens[i])
-        var digitCount = tokens[i].length
-        var j = i + 1
-        while (j + 1 < tokens.size) {
-            val gap = tokens[j]
-            val nextDigits = tokens[j + 1]
-            if (!nextDigits.firstOrNull()?.isDigit().let { it == true }) break
-            if (gap.length > MAX_STITCH_GAP || gap.contains('\n') || gap.contains('\r')) break
-            val gapDigits = gap.mapNotNull { digitConfusions[it] }.joinToString("")
-            digitParts += gapDigits
-            digitParts += nextDigits
-            digitCount += gapDigits.length + nextDigits.length
-            j += 2
-            if (digitCount > MAX_STITCH_DIGITS) break
-        }
-        if (digitCount in 12..19) stitched += digitParts.joinToString("")
-        i = if (j > i + 1) j else i + 1
+    val tokens = tokenizeForStitch(readable)
+    val groups = collectStitchGroups(tokens)
+    val stitched = groups.mapNotNull { group ->
+        val digits = group.filter(Char::isDigit)
+        if (digits.length in 12..19) digits else null
     }
     return (base + stitched).distinct()
 }
@@ -450,14 +503,26 @@ internal data class BankCardReading(val number: String, val source: String)
 internal fun voteCardReadings(readings: List<String>): String? =
     voteBankCardReadings(readings.mapIndexed { index, number -> BankCardReading(number, index.toString()) })
 
-internal fun voteBankCardReadings(readings: List<BankCardReading>): String? =
-    readings.filter { it.number.length in 12..19 }
-        .distinctBy { it.source }
-        .map { it.number }
+internal fun voteBankCardReadings(readings: List<BankCardReading>): String? {
+    val filtered = readings.filter { it.number.length in 12..19 }
+    // Same-length voting deduplicates by source: the same pass name at
+    // different rotations should not inflate vote counts, because the
+    // recognizer may read the same wrong digit at every rotation.
+    val distinctBySource = filtered.distinctBy { it.source }.map { it.number }
+    val sameLengthResult = distinctBySource
         .groupBy { it.length }
         .entries
         .sortedByDescending { it.key }
         .firstNotNullOfOrNull { (_, sameLength) -> voteSameLength(largestCluster(sameLength)) }
+    if (sameLengthResult != null) return sameLengthResult
+    // Left-aligned voting uses ALL readings (not deduped by source) because
+    // the same pass at different rotations may read different-length substrings.
+    // The left-aligned voter groups by BIN prefix and needs distinct digit
+    // strings, so a pass that reads the same digits at every rotation still
+    // collapses to one entry.
+    val allDistinctNumbers = filtered.map { it.number }.distinct()
+    return voteLeftAligned(allDistinctNumbers)
+}
 
 /** The biggest group of readings that differ only in a couple of glyphs. */
 private fun largestCluster(readings: List<String>): List<String> {
@@ -499,6 +564,64 @@ private fun voteSameLength(readings: List<String>): String? {
 }
 
 private const val MIN_VOTE_READINGS = 4
+
+/**
+ * Left-aligned cross-length voting. Shorter readings that are prefixes of the
+ * card number contribute to leading positions, while only the longest readings
+ * determine the trailing digits.
+ *
+ * Position acceptance rules:
+ * - Positions covered by ≥ 3 readings: standard strict majority.
+ * - Positions covered by 2 readings: both must agree (unanimity).
+ * - Positions covered by 1 reading: accepted only when that single reading's
+ *   full length matches the target (the reader saw the complete number once).
+ * - Positions with 0 readings: fail.
+ */
+private fun voteLeftAligned(readings: List<String>): String? {
+    if (readings.size < MIN_ALIGNED_READINGS) return null
+    // Group by BIN prefix (first 6 digits). Only the largest group is considered.
+    val byBin = readings.filter { it.length >= 6 }.groupBy { it.take(6) }
+    val (bin, group) = byBin.maxByOrNull { it.value.size } ?: return null
+    if (group.size < MIN_ALIGNED_READINGS) return null
+    // The BIN must map to a known scheme with canonical lengths.
+    val scheme = schemeFor(bin + "0".repeat(10))
+    if (scheme == BankCardScheme.UNKNOWN) return null
+    val validLengths = canonicalLengths[scheme] ?: return null
+    val maxReading = group.maxOf { it.length }
+    // Try each valid length from longest to shortest.
+    for (targetLen in validLengths.sortedDescending()) {
+        if (targetLen > maxReading + MAX_VOTE_DISTANCE) continue
+        val merged = StringBuilder(targetLen)
+        var valid = true
+        for (pos in 0 until targetLen) {
+            val voters = group.filter { it.length > pos }.map { it[pos] }
+            if (voters.isEmpty()) { valid = false; break }
+            val counts = voters.groupingBy { it }.eachCount()
+            val winner = counts.maxByOrNull { it.value } ?: run { valid = false; break }
+            when {
+                // ≥3 voters: standard strict majority.
+                voters.size >= 3 -> if (winner.value * 2 <= voters.size) { valid = false; break }
+                // 2 voters: both must agree.
+                voters.size == 2 -> if (winner.value < 2) { valid = false; break }
+                // 1 voter: accept only if that reading is exactly the target length
+                // (meaning the reader saw the complete number at least once).
+                else -> {
+                    val singleReader = group.first { it.length > pos }
+                    if (singleReader.length != targetLen) { valid = false; break }
+                }
+            }
+            merged.append(winner.key)
+        }
+        if (!valid) continue
+        val number = merged.toString()
+        if (!isLuhnValid(number) || !hasAcceptedLength(number)) continue
+        if (schemeFor(number) == BankCardScheme.UNKNOWN) continue
+        return number
+    }
+    return null
+}
+
+private const val MIN_ALIGNED_READINGS = 4
 
 /** Glyphs a cluster may disagree on; a real second number differs in far more. */
 private const val MAX_VOTE_DISTANCE = 2

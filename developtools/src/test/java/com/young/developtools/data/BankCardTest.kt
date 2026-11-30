@@ -508,6 +508,58 @@ class BankCardTest {
         assertEquals("4000000000000002", firstBankCard("4C00 0000 0000 0002")?.number)
     }
 
+    // --- Left-aligned cross-length voting tests ---
+
+    @Test
+    fun `left-aligned vote recovers a 19-digit UnionPay from varying-length readings`() {
+        // Simulates what the OCR trace shows: different passes read different
+        // subsets of the same 19-digit card number 6222620110038083300.
+        // Each reading is a left-aligned prefix of different length.
+        val readings = listOf(
+            "6222620110038083300",   // full 19 (rare lucky pass)
+            "622262011003808330",    // 18 — last digit lost
+            "62226201100380833",     // 17 — last 2 lost
+            "6222620110038083",      // 16 — last 3 lost
+            "622262011003808",       // 15 — last 4 lost (most common from trace)
+            "62226201100380",        // 14
+        )
+        assertEquals("6222620110038083300", voteCardReadings(readings))
+    }
+
+    @Test
+    fun `left-aligned vote needs minimum readings`() {
+        // Only 3 readings — below MIN_ALIGNED_READINGS=4.
+        val readings = listOf(
+            "6222620110038083300",
+            "622262011003808330",
+            "62226201100380833",
+        )
+        assertNull(voteCardReadings(readings))
+    }
+
+    @Test
+    fun `left-aligned vote needs strict majority at each position`() {
+        // Position 7 (the '1' in '011...') disagrees: two say '1', two say '7'.
+        // No strict majority → should fail.
+        val readings = listOf(
+            "6222620110038083300",
+            "6222620110038083300",
+            "6222620710038083300",
+            "6222620710038083300",
+        )
+        // Same-length path also fails (tied), and cross-length can't break the tie.
+        assertNull(voteCardReadings(readings))
+    }
+
+    @Test
+    fun `left-aligned vote rejects unknown IIN`() {
+        val body = "999999999999999"
+        val unknown = body + (0..9).first { isLuhnValid(body + it) }
+        val readings = listOf(unknown, unknown.dropLast(1), unknown.dropLast(2), unknown.dropLast(3))
+        // Unknown IIN is never accepted from voting.
+        assertNull(voteCardReadings(readings))
+    }
+
     private fun generatedUnknownLuhnNumber(): String {
         val body = "999999999999999"
         return body + (0..9).first { isLuhnValid(body + it) }

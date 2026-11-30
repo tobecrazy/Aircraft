@@ -1251,7 +1251,17 @@ internal object ImagePreprocessor {
         }
     }
 
-    /** OpenCV path: min(R,G,B) → CLAHE → Gaussian → soft + binary variants. */
+    /**
+     * OpenCV path: min(R,G,B) → CLAHE → Gaussian → soft + binary variants,
+     * plus morphological-gradient and illumination-normalized variants for
+     * very low-contrast embossing on gradient backgrounds.
+     *
+     * Returns up to 4 bitmaps:
+     * 0. Soft inverted (standard CLAHE clip=3.0)
+     * 1. Otsu binary (standard CLAHE clip=3.0)
+     * 2. Morphological gradient (edge extraction of embossed strokes)
+     * 3. Illumination-normalized binary (gradient-free, then Otsu)
+     */
     private fun openCvSilverEmbossed(input: Bitmap): List<Bitmap> {
         val rgba = Mat()
         val rgb = Mat()
@@ -1267,12 +1277,12 @@ internal object ImagePreprocessor {
             Core.min(silver, channels[2], silver)
             channels.forEach { it.release() }
 
-            // CLAHE: real OpenCV implementation, clip=3.0, 8×8 tiles
+            val results = mutableListOf<Bitmap>()
+
+            // --- Standard CLAHE (clip=3.0) variants ---
             val enhanced = Mat()
             Imgproc.createCLAHE(3.0, Size(8.0, 8.0)).apply(silver, enhanced)
             Imgproc.GaussianBlur(enhanced, enhanced, Size(3.0, 3.0), 0.0)
-
-            val results = mutableListOf<Bitmap>()
 
             // Variant A: soft inverted (black text on white, retains gradients)
             val soft = Mat()
@@ -1291,14 +1301,75 @@ internal object ImagePreprocessor {
             results += addOcrBorderMat(binary).toBitmap()
             binary.release()
 
-            silver.release()
+            // --- Variant C: morphological gradient ---
+            // Embossed digits catch light along their raised edges even when
+            // the digit interior blends into the card face. The morphological
+            // gradient (dilate − erode) extracts exactly those edge highlights,
+            // producing a clean outline the recognizer can read as a glyph.
+            val morphGrad = Mat()
+            val kernel = Imgproc.getStructuringElement(
+                Imgproc.MORPH_ELLIPSE, Size(3.0, 3.0),
+            )
+            Imgproc.morphologyEx(enhanced, morphGrad, Imgproc.MORPH_GRADIENT, kernel)
+            kernel.release()
+            // Normalize to full 0-255 range so faint gradients become visible.
+            Core.normalize(morphGrad, morphGrad, 0.0, 255.0, Core.NORM_MINMAX)
+            // Invert: OCR expects dark text on light background.
+            Core.bitwise_not(morphGrad, morphGrad)
+            results += addOcrBorderMat(morphGrad).toBitmap()
+            morphGrad.release()
             enhanced.release()
+
+            // --- Variant D: illumination-normalized ---
+            // Dividing the silver channel by its own heavily blurred copy
+            // cancels the background gradient (a blue card whose left side is
+            // darker than the right becomes uniformly grey). CLAHE on the
+            // flat result then treats every digit equally, and Otsu no longer
+            // loses digits on the dark end of the gradient.
+            val blurBig = Mat()
+            // Large kernel ≫ digit size so digits vanish into the blur,
+            // leaving only the slow illumination gradient.
+            Imgproc.GaussianBlur(silver, blurBig, Size(ILLUM_NORM_BLUR, ILLUM_NORM_BLUR), 0.0)
+            val silverFloat = Mat()
+            val blurFloat = Mat()
+            silver.convertTo(silverFloat, CvType.CV_32F)
+            blurBig.convertTo(blurFloat, CvType.CV_32F, 1.0, 1.0) // +1 avoids div-by-zero
+            blurBig.release()
+            val divided = Mat()
+            Core.divide(silverFloat, blurFloat, divided, 255.0)
+            silverFloat.release()
+            blurFloat.release()
+            val normalized = Mat()
+            divided.convertTo(normalized, CvType.CV_8U)
+            divided.release()
+            // CLAHE on the now-flat image.
+            val normEnhanced = Mat()
+            Imgproc.createCLAHE(4.0, Size(8.0, 8.0)).apply(normalized, normEnhanced)
+            normalized.release()
+            // Otsu threshold + blob removal + invert.
+            val normBin = Mat()
+            Imgproc.threshold(
+                normEnhanced, normBin, 0.0, 255.0,
+                Imgproc.THRESH_BINARY or Imgproc.THRESH_OTSU,
+            )
+            normEnhanced.release()
+            removeSmallBlobsMat(normBin, (normBin.total() * SILVER_MIN_BLOB_RATIO).toInt())
+            Core.bitwise_not(normBin, normBin)
+            results += addOcrBorderMat(normBin).toBitmap()
+            normBin.release()
+
+            silver.release()
             return results
         } finally {
             rgba.release()
             rgb.release()
         }
     }
+
+    // Gaussian kernel size for the illumination-normalization divisor.
+    // Must be odd. Large enough to blur out digit strokes entirely so only
+    // the slow background gradient remains (~51 at 2048px long side).
+    private const val ILLUM_NORM_BLUR = 51.0
 
     /** Remove white connected components smaller than [minArea] pixels. */
     private fun removeSmallBlobsMat(bw: Mat, minArea: Int) {

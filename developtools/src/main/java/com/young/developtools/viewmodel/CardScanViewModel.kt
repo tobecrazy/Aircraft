@@ -557,10 +557,8 @@ class CardScanViewModel : ViewModel() {
                                 cards = runBankPass(
                                     bitmap = variant,
                                     recognizer = latinRecognizer,
-                                    pass = if (idx == 0) {
+                                    pass = SILVER_PASS_NAMES.getOrElse(idx) {
                                         BankCardOcrPass.SILVER_SOFT_FULL
-                                    } else {
-                                        BankCardOcrPass.SILVER_BINARY_FULL
                                     },
                                     rotation = orientation,
                                     crop = null,
@@ -599,6 +597,10 @@ class CardScanViewModel : ViewModel() {
             // may have 4+ readings total when every rotation is counted.
             if (cards.isEmpty()) {
                 cards = confirmer.voteAllRotations()
+            }
+            // Log vote diagnostics: how many readings per length were collected.
+            if (DevLog.enabled && cards.isEmpty()) {
+                confirmer.logReadingStats()
             }
             lastScanTrace = trace
             val selectedCandidate = cards.firstOrNull()?.let(confirmer::candidateTrace)
@@ -801,35 +803,9 @@ class CardScanViewModel : ViewModel() {
         lineGuided: Boolean = false,
     ): BankPassOutcome {
         val text = recognizer.process(InputImage.fromBitmap(bitmap, 0)).await()
-        // Redacted stitch diagnostics: gap lengths between digit fragments, never
-        // the OCR text itself. Helps diagnose why stitching might skip a gap.
-        if (DevLog.enabled) {
-            for (line in text.textBlocks.flatMap { it.lines }) {
-                val normalized = normalizeOcrDigits(line.text)
-                val digitSum = normalized.count(Char::isDigit)
-                if (digitSum >= 10) {
-                    val gaps = mutableListOf<Int>()
-                    var inGap = false
-                    var gapLen = 0
-                    for (ch in normalized) {
-                        if (ch.isDigit()) {
-                            if (inGap && gapLen > 0) gaps += gapLen
-                            inGap = false
-                            gapLen = 0
-                        } else {
-                            inGap = true
-                            gapLen++
-                        }
-                    }
-                    if (gaps.isNotEmpty()) {
-                        DevLog.d(TRACE_TAG) {
-                            "${pass.name} rot=${rotation.toInt()} stitch: " +
-                                "lineDigits=$digitSum gaps=$gaps"
-                        }
-                    }
-                }
-            }
-        }
+        // Compact redacted diagnostics: only the card-number line (most digits).
+        // Never records OCR text itself.
+
         val parsed = bankCardCandidates(text)
         var accepted = confirmer.observe(
             candidates = parsed,
@@ -1083,28 +1059,23 @@ private fun logOcrTrace(
             "maxDigits=${trace.maxOfOrNull { it.longestDigitRun } ?: 0} " +
             "cand=${trace.sumOf { it.candidateCount }}$selected",
     )
+    // Only log passes with ≥6 digits — the rest carry no useful signal.
     for (entry in trace) {
+        if (entry.fragmentLengths.sum() < 6 && entry.candidateCount == 0) continue
         DevLog.d(TRACE_TAG) {
             buildString {
                 append(entry.pass.name)
                 append(" rot=").append(entry.rotation.toInt())
-                append(' ').append(entry.sourceWidth).append('x').append(entry.sourceHeight)
-                entry.crop?.let { crop -> append(" crop=").append(crop[1]).append("..").append(crop[3]) }
-                append(" blk=").append(entry.blockCount)
-                append(" ln=").append(entry.lineCount)
                 append(" max=").append(entry.longestDigitRun)
                 if (entry.digitRunLengths.isNotEmpty()) append(" runs=").append(entry.digitRunLengths)
                 append(" cand=").append(entry.candidateCount)
                 if (entry.acceptedCount > 0) append(" ok=").append(entry.acceptedCount)
-                if (entry.fragmentLengths.isNotEmpty()) {
-                    append(" frags=").append(entry.fragmentLengths)
-                    append(" sum=").append(entry.fragmentLengths.sum())
-                }
+                append(" frags=").append(entry.fragmentLengths)
+                    .append(" sum=").append(entry.fragmentLengths.sum())
                 for (candidate in entry.candidates) {
-                    append(" candidate=").append(candidate.origin.name)
+                    append(" ").append(candidate.origin.name)
                         .append(":").append(candidate.length)
                         .append("/").append(candidate.scheme)
-                        .append("/p").append(candidate.acceptedPassCount)
                 }
             }
         }
@@ -1181,9 +1152,13 @@ private fun bankCardCandidates(text: Text): List<BankCardOcrCandidate> {
                 candidates += BankCardOcrCandidate(it, BankCardCandidateOrigin.CROSS_LINE_STITCH)
             }
         }
-        // Also try the full text in case fragments span OCR line boundaries.
+        // Cross-line stitch: ML Kit sometimes splits one physical number line
+        // into multiple OCR lines (tilted print, hologram reflection, embossing
+        // shadow). Join ALL text blocks with spaces instead of newlines so the
+        // stitch can bridge across OCR line boundaries.
         if (candidates.isEmpty()) {
-            parseBankCardsFragmentStitch(text.text).forEach {
+            val crossLineText = lines.joinToString(" ") { it.text }
+            parseBankCardsFragmentStitch(crossLineText).forEach {
                 candidates += BankCardOcrCandidate(it, BankCardCandidateOrigin.CROSS_LINE_STITCH)
             }
         }
@@ -1198,14 +1173,18 @@ private fun bankCardCandidates(text: Text): List<BankCardOcrCandidate> {
 
 private fun bankCardReadings(text: Text): List<String> {
     val lines = text.textBlocks.flatMap { it.lines }
-    return lines.flatMap { line ->
+    val perLine = lines.flatMap { line ->
         cardNumberRunsWithStitch(line.text) + geometrySupportedCardRuns(
             line.elements.mapNotNull { element ->
                 val box = element.boundingBox ?: return@mapNotNull null
                 BankCardTextFragment(element.text, box.left, box.top, box.right, box.bottom)
             }
         ).flatMap(::cardNumberRunsWithStitch)
-    }.distinct()
+    }
+    // Cross-line: join all text blocks with spaces so the stitch can bridge
+    // across OCR line boundaries (ML Kit splits embossed numbers across lines).
+    val crossLine = cardNumberRunsWithStitch(lines.joinToString(" ") { it.text })
+    return (perLine + crossLine).distinct()
 }
 
 internal class BankCardRotationConfirmer {
@@ -1281,6 +1260,24 @@ internal class BankCardRotationConfirmer {
         }
     }
 
+    /** Redacted vote diagnostics: reading count per length, never the digits. */
+    /** Redacted vote diagnostics: reading count per source and length. */
+    fun logReadingStats() {
+        val allReadings = readingsByRotation.values.flatten()
+        val distinct = allReadings.distinctBy { it.source }
+        // Group by BIN prefix to show which cards the readings aim at.
+        val byBin = distinct.filter { it.number.length >= 6 }
+            .groupBy { it.number.take(6) }
+        val binSummary = byBin.map { (bin, reads) ->
+            val lengths = reads.map { it.number.length }.sorted()
+            "$bin×${reads.size}:$lengths"
+        }
+        DevLog.d(TRACE_TAG) {
+            "vote: total=${allReadings.size} distinct=${distinct.size} " +
+                "bins=$binSummary"
+        }
+    }
+
     fun candidateTrace(candidate: BankCardOcrCandidate): BankCardCandidateTrace =
         candidateTrace(candidate.card, candidate.origin)
 
@@ -1326,4 +1323,14 @@ internal enum class BankCardOcrPass {
     LINE_GUIDED_FLAT,
     SILVER_SOFT_FULL,
     SILVER_BINARY_FULL,
+    SILVER_AGGRESSIVE_FULL,
+    SILVER_ADAPTIVE_FULL,
 }
+
+/** Maps the index in the [ImagePreprocessor.enhanceForOcrSilverEmbossed] result list to a pass name. */
+private val SILVER_PASS_NAMES = arrayOf(
+    BankCardOcrPass.SILVER_SOFT_FULL,
+    BankCardOcrPass.SILVER_BINARY_FULL,
+    BankCardOcrPass.SILVER_AGGRESSIVE_FULL,
+    BankCardOcrPass.SILVER_ADAPTIVE_FULL,
+)
