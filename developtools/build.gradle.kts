@@ -50,6 +50,8 @@ dependencies {
     implementation(libs.mlkit.text.recognition.chinese)
     // Local-contrast filters for embossed card numbers whose ink matches the card face.
     implementation(libs.opencv)
+    // On-device Gemma 4 vision fallback for cards ML Kit cannot read; the model file is side-loaded.
+    implementation(libs.litertlm.android)
     implementation(libs.coroutines.play.services)
 
     implementation(libs.coil.compose)

@@ -195,6 +195,17 @@ Installed browsers:
     <string name="card_scan_hint_glare">Glare detected — tilt the card slightly.</string>
     <string name="card_scan_torch_on">Turn flashlight on</string>
     <string name="card_scan_torch_off">Turn flashlight off</string>
+    <string name="card_scan_ai_reading">On-device AI is reading the card…</string>
+    <string name="card_scan_ai_ready">On-device AI fallback ready: %1$s</string>
+    <string name="card_scan_ai_missing">On-device AI fallback is off. Import gemma-4-E4B-it.litertlm to read cards that OCR misses.</string>
+    <string name="card_scan_ai_import">Import AI model</string>
+    <string name="card_scan_ai_importing">Importing AI model… %1$d%%</string>
+    <string name="card_scan_ai_import_done">AI model imported.</string>
+    <string name="card_scan_ai_import_unsupported">Pick gemma-4-E4B-it.litertlm or gemma-4-E2B-it.litertlm.</string>
+    <string name="card_scan_ai_import_no_space">Not enough storage to import the model.</string>
+    <string name="card_scan_ai_import_failed">Could not import the model file.</string>
+    <string name="card_scan_ai_failed">On-device AI could not read this image.</string>
+    <string name="card_scan_ai_review_title">Read by on-device AI — check it against the card</string>
     <string name="camera_scan_back">Back</string>
     <string name="camera_scan_permission_hint">Camera access is required for live QR scanning.</string>
     <string name="camera_scan_grant">Grant Camera Access</string>

@@ -55,6 +55,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -114,8 +115,10 @@ import com.young.developtools.ui.theme.AircraftTheme
 import com.young.developtools.ui.theme.BackgroundDark
 import com.young.developtools.ui.theme.TextSubtle
 import com.young.developtools.utils.DeveloperMode
+import com.young.developtools.utils.GemmaCardReader
 import com.young.developtools.utils.ImagePreprocessor
 import com.young.developtools.utils.ImageQuality
+import com.young.developtools.viewmodel.AiModelStatus
 import com.young.developtools.viewmodel.CardScanUiState
 import com.young.developtools.viewmodel.CardScanViewModel
 import com.young.developtools.viewmodel.ScanLens
@@ -139,8 +142,9 @@ private const val FRAME_INTERVAL_MS = 180L
 /**
  * Debug-only live card scanner: CameraX preview + ML Kit Text Recognition v2
  * (Latin for bank cards, bundled Chinese for ID cards), Luhn / GB 11643 checks
- * and cross-frame confirmation. Gallery images go through the same parsers.
- * On-device only — results are never stored or uploaded.
+ * and cross-frame confirmation. Gallery images go through the same parsers,
+ * then fall back to an on-device Gemma model ([GemmaCardReader]) when OCR
+ * finds no valid card. On-device only — results are never stored or uploaded.
  */
 class CardScanActivity : BaseAircraftActivity() {
 
@@ -199,6 +203,14 @@ class CardScanActivity : BaseAircraftActivity() {
         }
     }
 
+    // A .litertlm file has no registered MIME type, so any document is offered;
+    // the reader rejects names it does not support.
+    private val modelPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) viewModel.importAiModel(uri)
+    }
+
     private fun calculateInSampleSize(width: Int, height: Int, maxDimension: Int): Int {
         var sampleSize = 1
         var longSide = max(width, height)
@@ -228,7 +240,10 @@ class CardScanActivity : BaseAircraftActivity() {
             finish()
             return
         }
-        viewModel = ViewModelProvider(this, CardScanViewModel.Factory())[CardScanViewModel::class.java]
+        viewModel = ViewModelProvider(
+            this,
+            CardScanViewModel.Factory(GemmaCardReader(applicationContext))
+        )[CardScanViewModel::class.java]
     }
 
     override fun initializeUI() {
@@ -239,6 +254,12 @@ class CardScanActivity : BaseAircraftActivity() {
         setContent {
             AircraftTheme {
                 val uiState by viewModel.uiState.collectAsState()
+                LaunchedEffect(uiState.messageRes) {
+                    uiState.messageRes?.let { res ->
+                        ThemedMessage.makeText(this@CardScanActivity, res, ThemedMessage.LENGTH_SHORT).show()
+                        viewModel.consumeMessage()
+                    }
+                }
                 CardScanScreen(
                     uiState = uiState,
                     hasCameraPermission = hasCameraPermission,
@@ -267,6 +288,9 @@ class CardScanActivity : BaseAircraftActivity() {
                     },
                     onPickImage = {
                         imagePickerLauncher.launch(arrayOf("image/*"))
+                    },
+                    onImportAiModel = {
+                        modelPickerLauncher.launch(arrayOf("*/*"))
                     },
                     onCopy = ::copySensitiveText,
                     onCompletePartial = viewModel::completePartialBankCard,
@@ -307,6 +331,7 @@ private fun CardScanScreen(
     onGrantPermission: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onPickImage: () -> Unit,
+    onImportAiModel: () -> Unit,
     onCopy: (String) -> Unit,
     onCompletePartial: (String) -> Boolean,
     onRescan: () -> Unit,
@@ -447,6 +472,13 @@ private fun CardScanScreen(
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             )
 
+            AiFallbackStatus(
+                status = uiState.aiModel,
+                modelName = uiState.aiModelName,
+                progress = uiState.aiImportProgress,
+                onImport = onImportAiModel,
+            )
+
             uiState.errorRes?.let { res ->
                 ErrorCard(
                     message = stringResource(res),
@@ -472,6 +504,7 @@ private fun CardScanScreen(
             uiState.partialBankCard?.let { partial ->
                 PartialBankResultCard(
                     partial = partial,
+                    fromAi = uiState.partialFromAi,
                     onConfirm = onCompletePartial,
                     onRescan = onRescan
                 )
@@ -480,6 +513,7 @@ private fun CardScanScreen(
             uiState.bankCard?.let { card ->
                 BankResultCard(
                     card = card,
+                    fromAi = uiState.bankCardFromAi,
                     onCopy = { onCopy(card.number) },
                     onRescan = onRescan
                 )
@@ -539,7 +573,13 @@ private fun CardScanScreen(
                 ) {
                     CircularProgressIndicator(color = AccentGreen)
                     Text(
-                        text = stringResource(R.string.card_scan_recognizing_image),
+                        text = stringResource(
+                            if (uiState.isAiRecognitionInProgress) {
+                                R.string.card_scan_ai_reading
+                            } else {
+                                R.string.card_scan_recognizing_image
+                            }
+                        ),
                         color = Color.White,
                         fontSize = 14.sp,
                     )
@@ -983,6 +1023,7 @@ private fun ResultField(labelRes: Int, value: String, highlight: Boolean = false
 @Composable
 private fun BankResultCard(
     card: BankCard,
+    fromAi: Boolean,
     onCopy: () -> Unit,
     onRescan: () -> Unit
 ) {
@@ -1009,6 +1050,15 @@ private fun BankResultCard(
             fontSize = 12.sp,
             fontFamily = FontFamily.Monospace
         )
+        if (fromAi) {
+            Text(
+                text = stringResource(R.string.card_scan_ai_review_title),
+                color = DoubtfulDigit,
+                fontSize = 12.sp,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.testTag("txt_card_from_ai")
+            )
+        }
         ResultButtons(
             primaryText = stringResource(R.string.card_scan_copy_number),
             primaryTag = "btn_copy_card_number",
@@ -1019,13 +1069,86 @@ private fun BankResultCard(
 }
 
 /**
+ * State of the on-device AI fallback: ready (with the model name), missing
+ * (with an import button), or importing (with progress). Hidden when the
+ * device cannot run the model.
+ */
+@Composable
+private fun AiFallbackStatus(
+    status: AiModelStatus,
+    modelName: String?,
+    progress: Int,
+    onImport: () -> Unit,
+) {
+    if (status == AiModelStatus.UNAVAILABLE) return
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(BackgroundDark.copy(alpha = 0.72f), RoundedCornerShape(10.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag("card_scan_ai_status"),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        when (status) {
+            AiModelStatus.READY -> Text(
+                text = stringResource(
+                    R.string.card_scan_ai_ready,
+                    modelName.orEmpty().removeSuffix(".litertlm")
+                ),
+                color = AccentGreen,
+                fontSize = 11.sp,
+                fontFamily = FontFamily.Monospace,
+            )
+            AiModelStatus.MISSING -> {
+                Text(
+                    text = stringResource(R.string.card_scan_ai_missing),
+                    color = TextSubtle,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                )
+                Button(
+                    onClick = onImport,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(40.dp)
+                        .testTag("btn_import_ai_model"),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AccentGreen.copy(alpha = 0.18f),
+                        contentColor = AccentGreen
+                    )
+                ) {
+                    Text(stringResource(R.string.card_scan_ai_import), fontSize = 12.sp)
+                }
+            }
+            AiModelStatus.IMPORTING -> {
+                Text(
+                    text = stringResource(R.string.card_scan_ai_importing, progress),
+                    color = AccentGreen,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                )
+                LinearProgressIndicator(
+                    progress = { progress / 100f },
+                    color = AccentGreen,
+                    trackColor = AccentGreen.copy(alpha = 0.2f),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            AiModelStatus.UNAVAILABLE -> Unit
+        }
+    }
+}
+
+/**
  * A gallery number read except for a glyph or two: unread digits show as `?`
- * and doubtful ones are highlighted. The completed number must pass the same
- * Luhn and scheme-length checks as a recognized one.
+ * and doubtful ones are highlighted. Also shows an unverified on-device AI
+ * reading ([fromAi]). The completed number must pass the same Luhn and
+ * scheme-length checks as a recognized one.
  */
 @Composable
 private fun PartialBankResultCard(
     partial: PartialCardNumber,
+    fromAi: Boolean,
     onConfirm: (String) -> Boolean,
     onRescan: () -> Unit
 ) {
@@ -1034,7 +1157,9 @@ private fun PartialBankResultCard(
     val doubtful = SpanStyle(color = DoubtfulDigit, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline)
     ResultCardContainer {
         Text(
-            text = stringResource(R.string.card_scan_partial_title),
+            text = stringResource(
+                if (fromAi) R.string.card_scan_ai_review_title else R.string.card_scan_partial_title
+            ),
             color = DoubtfulDigit,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,

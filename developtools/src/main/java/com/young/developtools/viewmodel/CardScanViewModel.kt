@@ -2,6 +2,8 @@ package com.young.developtools.viewmodel
 
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.net.Uri
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -12,6 +14,7 @@ import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.young.developtools.R
+import com.young.developtools.data.AiBankReading
 import com.young.developtools.data.BankCard
 import com.young.developtools.data.BankCardReading
 import com.young.developtools.data.BankCardScheme
@@ -30,14 +33,21 @@ import com.young.developtools.data.decodeEmbossedSlots
 import com.young.developtools.data.embossedDigitVotes
 import com.young.developtools.data.geometrySupportedCardRuns
 import com.young.developtools.data.longestDigitRun
+import com.young.developtools.data.aiBankReplyTrace
+import com.young.developtools.data.aiIdReplyTrace
 import com.young.developtools.data.normalizeOcrDigits
+import com.young.developtools.data.parseAiBankReply
+import com.young.developtools.data.parseAiIdEmblemReply
+import com.young.developtools.data.parseAiIdPortraitReply
 import com.young.developtools.data.parseBankCards
 import com.young.developtools.data.parseBankCardsFragmentStitch
 import com.young.developtools.data.parseIdCardEmblem
 import com.young.developtools.data.parseIdCardPortrait
 import com.young.developtools.data.voteBankCardReadings
+import com.young.developtools.utils.CardAiReader
 import com.young.developtools.utils.DevLog
 import com.young.developtools.utils.ImagePreprocessor
+import com.young.developtools.utils.ModelImportResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,10 +86,26 @@ data class CardScanUiState(
     val isImageRecognitionInProgress: Boolean = false,
     /** Gallery number read except for a glyph or two, awaiting the user's completion. */
     val partialBankCard: PartialCardNumber? = null,
+    /** True when [partialBankCard] is the on-device model's reading awaiting review. */
+    val partialFromAi: Boolean = false,
+    /** True when [bankCard] came from the on-device model rather than OCR. */
+    val bankCardFromAi: Boolean = false,
+    val aiModel: AiModelStatus = AiModelStatus.UNAVAILABLE,
+    /** File name of the installed model while [aiModel] is READY. */
+    val aiModelName: String? = null,
+    /** 0–100 while [aiModel] is IMPORTING. */
+    val aiImportProgress: Int = 0,
+    /** The on-device model is reading a gallery image after OCR found no card. */
+    val isAiRecognitionInProgress: Boolean = false,
+    /** One-shot message for the screen to show and then [CardScanViewModel.consumeMessage]. */
+    val messageRes: Int? = null,
 ) {
     val hasResult: Boolean
         get() = bankCard != null || idPortrait != null || idEmblem != null
 }
+
+/** Availability of the on-device AI fallback; UNAVAILABLE hides it entirely. */
+enum class AiModelStatus { UNAVAILABLE, MISSING, IMPORTING, READY }
 
 /**
  * Shared state machine for the bank card and ID card scanner.
@@ -95,11 +121,22 @@ data class CardScanUiState(
  *
  * The Latin recognizer handles bank cards; ID cards use the bundled Chinese
  * model, which also covers the Latin digits on the number.
+ *
+ * When a gallery image yields no valid card, [aiReader] (an on-device Gemma
+ * model, when installed) reads the image once more; its reply passes the same
+ * checksum gates before it is shown. Live frames never use it: one read takes
+ * seconds.
  */
-class CardScanViewModel : ViewModel() {
+class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CardScanUiState())
     val uiState: StateFlow<CardScanUiState> = _uiState.asStateFlow()
+
+    init {
+        if (aiReader?.isSupported == true) {
+            viewModelScope.launch(Dispatchers.IO) { refreshAiModel(aiReader) }
+        }
+    }
 
     // Lazily created so the state machine stays constructible in plain JVM tests,
     // where MlKitContext is never initialized.
@@ -117,6 +154,9 @@ class CardScanViewModel : ViewModel() {
     private val bankCandidateCounts = mutableMapOf<String, Int>()
     private val idPortraitFrames = ArrayDeque<IdCardPortrait>()
     private val idEmblemFrames = ArrayDeque<IdCardEmblem>()
+
+    /** Numbers AI fallbacks in the trace so reader and ViewModel lines can be matched. */
+    private var aiFallbackCount = 0
 
     /** One recognition at a time; frames arriving meanwhile are dropped. */
     private val recognitionBusy = AtomicBoolean(false)
@@ -138,7 +178,15 @@ class CardScanViewModel : ViewModel() {
     fun selectCardType(cardType: CardType) {
         if (_uiState.value.cardType == cardType) return
         clearVotes()
-        _uiState.update { CardScanUiState(cardType = cardType, lens = it.lens) }
+        _uiState.update {
+            CardScanUiState(
+                cardType = cardType,
+                lens = it.lens,
+                aiModel = it.aiModel,
+                aiModelName = it.aiModelName,
+                aiImportProgress = it.aiImportProgress,
+            )
+        }
     }
 
     /** Live camera path: dispatches the recognized text to the active parser. */
@@ -435,7 +483,15 @@ class CardScanViewModel : ViewModel() {
      */
     fun recognizeImage(image: InputImage, ownedBitmap: Bitmap? = null) {
         val cardType = _uiState.value.cardType
-        _uiState.update { it.copy(isImageRecognitionInProgress = true, errorRes = null, partialBankCard = null) }
+        _uiState.update {
+            it.copy(
+                isImageRecognitionInProgress = true,
+                errorRes = null,
+                partialBankCard = null,
+                partialFromAi = false,
+                bankCardFromAi = false,
+            )
+        }
         lastScanTrace = emptyList()
         viewModelScope.launch(Dispatchers.Default) {
             try {
@@ -456,15 +512,25 @@ class CardScanViewModel : ViewModel() {
                                 )
                             }
                         } else {
-                            recognizeBankCardFromGallery(ownedBitmap)
+                            val ocrOrigin = recognizeBankCardFromGallery(ownedBitmap)?.origin
+                            if (needsAiBankRead(_uiState.value.bankCard != null, ocrOrigin)) {
+                                readBankCardWithAi(ownedBitmap, ocrOrigin)
+                            }
                         }
                     }
                     CardType.ID_CARD -> {
                         val visionText = recognizerFor(cardType).process(image).await()
                         val text = visionText.text
                         val parseLines = visionText.toOcrLines().ifEmpty { text.toOcrLines() }
-                        val portrait = parseIdCardPortrait(parseLines)
-                        val emblem = if (portrait == null) parseIdCardEmblem(parseLines) else null
+                        var portrait = parseIdCardPortrait(parseLines)
+                        var emblem = if (portrait == null) parseIdCardEmblem(parseLines) else null
+                        if (portrait == null && emblem == null && ownedBitmap != null) {
+                            readWithAi(ownedBitmap, cardType, "lines${parseLines.size}")?.let { reply ->
+                                portrait = parseAiIdPortraitReply(reply)
+                                emblem = if (portrait == null) parseAiIdEmblemReply(reply) else null
+                                DevLog.d(AI_TAG) { aiIdReplyTrace(reply) }
+                            }
+                        }
                         _uiState.update {
                             it.copy(
                                 idPortrait = portrait,
@@ -494,8 +560,10 @@ class CardScanViewModel : ViewModel() {
      * first, and only then the bounded enhancement variants. A card that was
      * not localized keeps the rotation sweep as its fallback. All temporary
      * bitmaps are recycled as soon as their awaited ML Kit task completes.
+     *
+     * Returns the provenance of the accepted card, or null when none was accepted.
      */
-    private suspend fun recognizeBankCardFromGallery(source: Bitmap) {
+    private suspend fun recognizeBankCardFromGallery(source: Bitmap): BankCardCandidateTrace? {
         val confirmer = BankCardRotationConfirmer()
         val trace = mutableListOf<BankCardScanTraceEntry>()
         var cards: List<BankCard> = emptyList()
@@ -630,6 +698,7 @@ class CardScanViewModel : ViewModel() {
                     errorRes = if (cards.isEmpty() && partials.isEmpty()) R.string.card_scan_no_card else null,
                 )
             }
+            return selectedCandidate
         } finally {
             if (card !== source && !card.isRecycled) card.recycle()
         }
@@ -1050,13 +1119,157 @@ class CardScanViewModel : ViewModel() {
     }
 
     /**
+     * AI read after the OCR pipeline found no valid number, or found one only
+     * by stitching fragments ([ocrOrigin]). A verified reading becomes the
+     * result, replacing an inferred OCR number it disagrees with; an
+     * unverified one never replaces an OCR card and replaces an OCR partial
+     * only when it leaves the user fewer digits to check.
+     */
+    private suspend fun readBankCardWithAi(bitmap: Bitmap, ocrOrigin: BankCardCandidateOrigin?) {
+        val ocrCard = _uiState.value.bankCard
+        val ocrPartial = _uiState.value.partialBankCard
+        val trigger = if (ocrCard != null) "inferred(${ocrOrigin?.name})" else ocrPartial.ocrTraceLabel()
+        val reply = readWithAi(bitmap, CardType.BANK_CARD, trigger) ?: return
+        val decision = when (val reading = parseAiBankReply(reply, ocrPartial)) {
+            is AiBankReading.Verified -> when {
+                ocrCard == null -> {
+                    _uiState.update {
+                        it.copy(
+                            bankCard = reading.card,
+                            bankCardFromAi = true,
+                            partialBankCard = null,
+                            partialFromAi = false,
+                            errorRes = null,
+                        )
+                    }
+                    "card"
+                }
+                reading.card.number == ocrCard.number -> "confirmedOcr"
+                else -> {
+                    _uiState.update { it.copy(bankCard = reading.card, bankCardFromAi = true) }
+                    "replacedOcr(ocrLen=${ocrCard.number.length},ocrScheme=${ocrCard.scheme.name})"
+                }
+            }
+            is AiBankReading.NeedsReview -> when {
+                ocrCard != null -> if (reading.partial.text == ocrCard.number) "confirmedOcr" else "keptOcr"
+                else -> {
+                    val ocrDoubts = ocrPartial?.let { it.unreadCount + it.uncertain.size }
+                    if (ocrDoubts == null || reading.partial.uncertain.size <= ocrDoubts) {
+                        _uiState.update {
+                            it.copy(partialBankCard = reading.partial, partialFromAi = true, errorRes = null)
+                        }
+                        "aiReview"
+                    } else {
+                        "keptOcrPartial(ocrDoubts=$ocrDoubts)"
+                    }
+                }
+            }
+            null -> when {
+                ocrCard != null -> "keptOcr"
+                ocrPartial != null -> "keptOcrPartial"
+                else -> "none"
+            }
+        }
+        DevLog.d(AI_TAG) { "${aiBankReplyTrace(reply, ocrPartial)} shown=$decision" }
+    }
+
+    /**
+     * One on-device model read; null when the model is not ready or the read
+     * failed. The reply is card data: it is never logged.
+     */
+    private suspend fun readWithAi(bitmap: Bitmap, cardType: CardType, ocrLabel: String): String? {
+        val reader = aiReader ?: return null
+        val status = _uiState.value.aiModel
+        if (status != AiModelStatus.READY) {
+            DevLog.d(AI_TAG) { "fallback ${cardType.name} skipped ocr=$ocrLabel aiStatus=${status.name}" }
+            return null
+        }
+        val scan = ++aiFallbackCount
+        val startedAt = SystemClock.elapsedRealtime()
+        DevLog.d(AI_TAG) {
+            "fallback ${cardType.name} #$scan start ocr=$ocrLabel model=${_uiState.value.aiModelName} " +
+                "image=${bitmap.width}x${bitmap.height}"
+        }
+        _uiState.update { it.copy(isAiRecognitionInProgress = true) }
+        return try {
+            reader.read(bitmap, cardType).also { reply ->
+                DevLog.d(AI_TAG) {
+                    "fallback ${cardType.name} #$scan done reply=${reply != null} " +
+                        "ms=${SystemClock.elapsedRealtime() - startedAt}"
+                }
+            }
+        } catch (cancellation: CancellationException) {
+            DevLog.d(AI_TAG) {
+                "fallback ${cardType.name} #$scan cancelled ms=${SystemClock.elapsedRealtime() - startedAt}"
+            }
+            throw cancellation
+        } catch (error: Exception) {
+            DevLog.w(
+                AI_TAG,
+                "fallback ${cardType.name} #$scan failed ms=${SystemClock.elapsedRealtime() - startedAt} " +
+                    error.javaClass.simpleName,
+            )
+            _uiState.update { it.copy(messageRes = R.string.card_scan_ai_failed) }
+            null
+        } catch (error: LinkageError) {
+            DevLog.w(AI_TAG, "fallback ${cardType.name} #$scan native runtime unavailable: ${error.javaClass.simpleName}")
+            // The native runtime did not load on this device; stop offering the fallback.
+            _uiState.update {
+                it.copy(aiModel = AiModelStatus.UNAVAILABLE, messageRes = R.string.card_scan_ai_failed)
+            }
+            null
+        } finally {
+            _uiState.update { it.copy(isAiRecognitionInProgress = false) }
+            // The reader may have skipped a model that failed to load.
+            refreshAiModel(reader)
+        }
+    }
+
+    /** Copies a picked model file into place; the screen shows progress and the outcome. */
+    fun importAiModel(source: Uri) {
+        val reader = aiReader ?: return
+        if (!reader.isSupported || _uiState.value.aiModel == AiModelStatus.IMPORTING) return
+        _uiState.update { it.copy(aiModel = AiModelStatus.IMPORTING, aiImportProgress = 0) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = try {
+                reader.importModel(source) { progress ->
+                    _uiState.update { it.copy(aiImportProgress = progress) }
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                ModelImportResult.FAILED
+            }
+            refreshAiModel(reader)
+            _uiState.update { it.copy(messageRes = result.messageRes()) }
+        }
+    }
+
+    private fun refreshAiModel(reader: CardAiReader) {
+        val model = reader.installedModel()
+        _uiState.update {
+            it.copy(
+                aiModel = if (model != null) AiModelStatus.READY else AiModelStatus.MISSING,
+                aiModelName = model?.name,
+                aiImportProgress = 0,
+            )
+        }
+    }
+
+    fun consumeMessage() {
+        _uiState.update { it.copy(messageRes = null) }
+    }
+
+    /**
      * Accepts the user's completion of [CardScanUiState.partialBankCard] when it
      * passes the same Luhn and scheme-length checks as a recognized number.
      */
     fun completePartialBankCard(input: String): Boolean {
         if (_uiState.value.partialBankCard == null || input.any { !it.isDigit() }) return false
         val card = parseBankCards(input).firstOrNull { it.number == input } ?: return false
-        _uiState.update { it.copy(bankCard = card, partialBankCard = null, errorRes = null) }
+        _uiState.update {
+            it.copy(bankCard = card, bankCardFromAi = false, partialBankCard = null, partialFromAi = false, errorRes = null)
+        }
         return true
     }
 
@@ -1071,6 +1284,8 @@ class CardScanViewModel : ViewModel() {
             it.copy(
                 bankCard = null,
                 partialBankCard = null,
+                partialFromAi = false,
+                bankCardFromAi = false,
                 idPortrait = null,
                 idEmblem = null,
                 hint = null,
@@ -1115,12 +1330,13 @@ class CardScanViewModel : ViewModel() {
     override fun onCleared() {
         if (latinRecognizerDelegate.isInitialized()) latinRecognizer.close()
         if (chineseRecognizerDelegate.isInitialized()) chineseRecognizer.close()
+        aiReader?.close()
     }
 
-    class Factory : ViewModelProvider.Factory {
+    class Factory(private val aiReader: CardAiReader? = null) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return CardScanViewModel() as T
+            return CardScanViewModel(aiReader) as T
         }
     }
 
@@ -1163,6 +1379,34 @@ private fun String.toOcrLines(): List<OcrLine> =
 private data class BankPassOutcome(val text: Text, val accepted: List<BankCard>)
 
 private const val TRACE_TAG = "CardScanTrace"
+private const val AI_TAG = "CardScanAi"
+
+/**
+ * Whether a gallery bank scan goes to the on-device model: always when OCR
+ * accepted no card, and also when its card was stitched or voted from
+ * fragments rather than read as one run. Such an inferred number passes the
+ * checksum often enough to be wrong (a 19-digit UnionPay number read as a
+ * 16-digit Mastercard), so the model reads the card too.
+ */
+internal fun needsAiBankRead(ocrHasCard: Boolean, ocrOrigin: BankCardCandidateOrigin?): Boolean =
+    !ocrHasCard || ocrOrigin in INFERRED_ORIGINS
+
+private val INFERRED_ORIGINS = setOf(
+    BankCardCandidateOrigin.SAME_LINE_STITCH,
+    BankCardCandidateOrigin.CROSS_LINE_STITCH,
+    BankCardCandidateOrigin.VOTE,
+)
+
+/** Redacted OCR state that triggered the AI fallback: counts only, never digits. */
+private fun PartialCardNumber?.ocrTraceLabel(): String =
+    if (this == null) "none" else "partial(len=${digits.size},unread=$unreadCount,doubt=${uncertain.size})"
+
+private fun ModelImportResult.messageRes(): Int = when (this) {
+    ModelImportResult.SUCCESS -> R.string.card_scan_ai_import_done
+    ModelImportResult.UNSUPPORTED_FILE -> R.string.card_scan_ai_import_unsupported
+    ModelImportResult.NO_SPACE -> R.string.card_scan_ai_import_no_space
+    ModelImportResult.FAILED -> R.string.card_scan_ai_import_failed
+}
 
 /**
  * Logs the full redacted OCR trace to logcat. Each pass gets its own log line

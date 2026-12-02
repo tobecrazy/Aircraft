@@ -61,6 +61,18 @@ android {
                 "lib/x86/libopencv_java5.so",
                 "lib/x86_64/libopencv_java5.so",
             )
+            // LiteRT-LM backs the card scanner's on-device AI fallback, which only
+            // runs on arm64 (CardAiReader checks the ABI). The JNI library ships no
+            // armeabi-v7a build, so its LiteRT runtime is dead weight there too.
+            excludes += listOf(
+                "lib/armeabi-v7a/libLiteRt.so",
+                "lib/armeabi-v7a/libLiteRtClGlAccelerator.so",
+                "lib/armeabi-v7a/liblitert_jni.so",
+                "lib/x86_64/libLiteRt.so",
+                "lib/x86_64/libLiteRtClGlAccelerator.so",
+                "lib/x86_64/liblitert_jni.so",
+                "lib/x86_64/liblitertlm_jni.so",
+            )
         }
     }
     namespace = "com.young.aircraft"

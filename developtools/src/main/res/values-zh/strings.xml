@@ -195,6 +195,17 @@ UA：%5$s
     <string name="card_scan_hint_glare">检测到反光，请稍微倾斜卡片。</string>
     <string name="card_scan_torch_on">打开补光灯</string>
     <string name="card_scan_torch_off">关闭补光灯</string>
+    <string name="card_scan_ai_reading">端侧 AI 正在识别卡片…</string>
+    <string name="card_scan_ai_ready">端侧 AI 兜底已就绪：%1$s</string>
+    <string name="card_scan_ai_missing">端侧 AI 兜底未启用。导入 gemma-4-E4B-it.litertlm 后，可识别 OCR 读不出的卡片。</string>
+    <string name="card_scan_ai_import">导入 AI 模型</string>
+    <string name="card_scan_ai_importing">正在导入 AI 模型… %1$d%%</string>
+    <string name="card_scan_ai_import_done">AI 模型已导入。</string>
+    <string name="card_scan_ai_import_unsupported">请选择 gemma-4-E4B-it.litertlm 或 gemma-4-E2B-it.litertlm。</string>
+    <string name="card_scan_ai_import_no_space">存储空间不足，无法导入模型。</string>
+    <string name="card_scan_ai_import_failed">无法导入模型文件。</string>
+    <string name="card_scan_ai_failed">端侧 AI 无法识别这张图片。</string>
+    <string name="card_scan_ai_review_title">由端侧 AI 识别，请对照卡片核对</string>
     <string name="camera_scan_back">返回</string>
     <string name="camera_scan_permission_hint">实时扫码需要相机权限。</string>
     <string name="camera_scan_grant">授予相机权限</string>

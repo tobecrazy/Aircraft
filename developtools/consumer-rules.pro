@@ -1,6 +1,6 @@
 # Consumer rules for :developtools.
 #
-# One keep rule is required:
+# Two keep rules are required:
 #
 # - OpenCV resolves its Java entry points (org.opencv.android.Utils, Imgproc,
 #   Mat, ...) from the native library by name through JNI. Renaming or
@@ -8,6 +8,10 @@
 #   whole org.opencv tree stays. ImagePreprocessor only reaches OpenCV through
 #   these classes; when the native library is absent (non-arm64 APK, unit
 #   tests) the pure-Kotlin fallbacks run instead.
+#
+# - LiteRT-LM (the card scanner's on-device AI fallback) calls back into its
+#   Kotlin classes from native code by name, and its AAR ships no consumer
+#   rules, so the com.google.ai.edge.litertlm tree stays as well.
 #
 # Everything else needs no rules:
 #
@@ -32,3 +36,4 @@
 #   Map<String, List<String>> / Any, so no model-class keeps are needed either.
 
 -keep class org.opencv.** { *; }
+-keep class com.google.ai.edge.litertlm.** { *; }

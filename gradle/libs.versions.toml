@@ -37,6 +37,7 @@ camerax = "1.7.0"
 mlkit-barcode = "17.3.0"
 mlkit-text = "16.0.1"
 opencv = "5.1.0"
+litertlm = "0.20.0"
 graphics-path = "1.1.0"
 compile-sdk = "37.1"
 min-sdk = "33"
@@ -101,6 +102,7 @@ mlkit-barcode-scanning = { group = "com.google.mlkit", name = "barcode-scanning"
 mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkit-text" }
 mlkit-text-recognition-chinese = { group = "com.google.mlkit", name = "text-recognition-chinese", version.ref = "mlkit-text" }
 opencv = { group = "org.opencv", name = "opencv", version.ref = "opencv" }
+litertlm-android = { group = "com.google.ai.edge.litertlm", name = "litertlm-android", version.ref = "litertlm" }
 graphics-path = { module = "androidx.graphics:graphics-path", version.ref = "graphics-path" }
 android-gradle = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 androidx-runner = { group = "androidx.test", name = "runner", version.ref = "runner" }

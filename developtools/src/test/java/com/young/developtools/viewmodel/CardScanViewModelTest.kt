@@ -3,6 +3,7 @@ package com.young.developtools.viewmodel
 import com.young.developtools.data.CardType
 import com.young.developtools.data.OcrLine
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -270,5 +271,14 @@ class CardScanViewModelTest {
 
         assertNull(viewModel.uiState.value.bankCard)
         assertEquals(CardType.ID_CARD, viewModel.uiState.value.cardType)
+    }
+
+    @Test
+    fun `AI reads gallery cards OCR missed or only inferred from fragments`() {
+        assertTrue(needsAiBankRead(ocrHasCard = false, ocrOrigin = null))
+        assertTrue(needsAiBankRead(ocrHasCard = true, ocrOrigin = BankCardCandidateOrigin.CROSS_LINE_STITCH))
+        assertTrue(needsAiBankRead(ocrHasCard = true, ocrOrigin = BankCardCandidateOrigin.SAME_LINE_STITCH))
+        assertTrue(needsAiBankRead(ocrHasCard = true, ocrOrigin = BankCardCandidateOrigin.VOTE))
+        assertFalse(needsAiBankRead(ocrHasCard = true, ocrOrigin = BankCardCandidateOrigin.CONTIGUOUS))
     }
 }
