@@ -447,38 +447,46 @@ internal fun geometrySupportedCardRuns(fragments: List<BankCardTextFragment>): L
                 fragment.text.any(Char::isDigit) &&
                 fragment.text.all { it.isDigit() || it.isWhitespace() || it == '-' || it in digitConfusions }
         }
-        .sortedBy { it.left }
+        .sortedBy { (it.top + it.bottom) / 2f }
     if (digitLike.size < 2) return emptyList()
 
+    // Separate physical rows before sorting by x: an expiry below the PAN
+    // can otherwise land between two number fragments and split their run.
+    val rows = mutableListOf<MutableList<BankCardTextFragment>>()
+    for (fragment in digitLike) {
+        val row = rows.lastOrNull()
+        if (row != null && onSameCardRow(row.first(), fragment)) {
+            row += fragment
+        } else {
+            rows += mutableListOf(fragment)
+        }
+    }
     val runs = mutableListOf<String>()
     var group = mutableListOf<BankCardTextFragment>()
     fun flush() {
         if (group.size >= 2) runs += group.joinToString(" ") { it.text }
         group = mutableListOf()
     }
-    for (fragment in digitLike) {
-        val previous = group.lastOrNull()
-        if (previous == null) {
-            group += fragment
-            continue
-        }
-        val previousHeight = previous.bottom - previous.top
-        val currentHeight = fragment.bottom - fragment.top
-        val referenceHeight = maxOf(previousHeight, currentHeight).coerceAtLeast(1)
-        val previousCenter = (previous.top + previous.bottom) / 2f
-        val currentCenter = (fragment.top + fragment.bottom) / 2f
-        val gap = fragment.left - previous.right
-        val sameLine = kotlin.math.abs(currentCenter - previousCenter) <= referenceHeight * 0.45f
-        val adjacent = gap in (-referenceHeight / 5)..(referenceHeight * 4 / 5)
-        if (sameLine && adjacent) {
-            group += fragment
-        } else {
-            flush()
+    for (row in rows) {
+        flush()
+        for (fragment in row.sortedBy { it.left }) {
+            val previous = group.lastOrNull()
+            if (previous != null) {
+                val height = maxOf(previous.bottom - previous.top, fragment.bottom - fragment.top)
+                val gap = fragment.left - previous.right
+                if (gap !in (-height / 5)..(height * 5 / 4)) flush()
+            }
             group += fragment
         }
     }
     flush()
     return runs
+}
+
+private fun onSameCardRow(first: BankCardTextFragment, second: BankCardTextFragment): Boolean {
+    val height = minOf(first.bottom - first.top, second.bottom - second.top)
+    val centerDistance = kotlin.math.abs((first.top + first.bottom) - (second.top + second.bottom)) / 2f
+    return centerDistance <= height * 0.45f
 }
 
 /**
@@ -579,12 +587,23 @@ private const val MIN_VOTE_READINGS = 4
  */
 private fun voteLeftAligned(readings: List<String>): String? {
     if (readings.size < MIN_ALIGNED_READINGS) return null
-    // Group by BIN prefix (first 6 digits). Only the largest group is considered.
-    val byBin = readings.filter { it.length >= 6 }.groupBy { it.take(6) }
-    val (bin, group) = byBin.maxByOrNull { it.value.size } ?: return null
+    val eligible = readings.filter { it.length >= 6 }
+    if (eligible.size < MIN_ALIGNED_READINGS) return null
+    // Fuzzy clustering: embossed digits misread the same position differently
+    // across passes (e.g. '6' read as '5' or '3'), so an exact BIN match
+    // splits readings that belong to the same card into singleton groups.
+    // Cluster by prefix Hamming distance ≤ 2 on the common prefix length.
+    val group = fuzzyPrefixCluster(eligible)
     if (group.size < MIN_ALIGNED_READINGS) return null
-    // The BIN must map to a known scheme with canonical lengths.
-    val scheme = schemeFor(bin + "0".repeat(10))
+    // Determine the scheme from the per-position majority of the first 6 digits.
+    val votedBin = StringBuilder(6)
+    for (pos in 0 until 6) {
+        val winner = group.map { it[pos] }
+            .groupingBy { it }.eachCount()
+            .maxByOrNull { it.value } ?: return null
+        votedBin.append(winner.key)
+    }
+    val scheme = schemeFor(votedBin.toString() + "0".repeat(10))
     if (scheme == BankCardScheme.UNKNOWN) return null
     val validLengths = canonicalLengths[scheme] ?: return null
     val maxReading = group.maxOf { it.length }
@@ -603,8 +622,7 @@ private fun voteLeftAligned(readings: List<String>): String? {
                 voters.size >= 3 -> if (winner.value * 2 <= voters.size) { valid = false; break }
                 // 2 voters: both must agree.
                 voters.size == 2 -> if (winner.value < 2) { valid = false; break }
-                // 1 voter: accept only if that reading is exactly the target length
-                // (meaning the reader saw the complete number at least once).
+                // 1 voter: accept only if that reading is exactly the target length.
                 else -> {
                     val singleReader = group.first { it.length > pos }
                     if (singleReader.length != targetLen) { valid = false; break }
@@ -614,14 +632,78 @@ private fun voteLeftAligned(readings: List<String>): String? {
         }
         if (!valid) continue
         val number = merged.toString()
-        if (!isLuhnValid(number) || !hasAcceptedLength(number)) continue
-        if (schemeFor(number) == BankCardScheme.UNKNOWN) continue
-        return number
+        if (isLuhnValid(number) && hasAcceptedLength(number) &&
+            schemeFor(number) != BankCardScheme.UNKNOWN
+        ) {
+            return number
+        }
+        // The voted number failed Luhn — common when embossed digits are
+        // systematically misread (e.g. '6' as '5'). Try single-digit
+        // corrections at each position: if exactly one correction produces
+        // a Luhn-valid number with a known scheme, accept it.
+        val corrected = singleDigitLuhnRepair(number)
+        if (corrected != null) return corrected
     }
     return null
 }
 
+/**
+ * Groups readings by fuzzy prefix similarity. Two readings are in the same
+ * cluster when their prefixes (up to the shorter length) differ in at most
+ * [ALIGNED_PREFIX_DISTANCE] positions. Returns the largest cluster.
+ */
+private fun fuzzyPrefixCluster(readings: List<String>): List<String> {
+    val clusters = mutableListOf<MutableList<String>>()
+    for (reading in readings) {
+        val cluster = clusters.firstOrNull { existing ->
+            val ref = existing.first()
+            val minLen = minOf(ref.length, reading.length, 8) // compare up to 8 leading digits
+            var diff = 0
+            for (i in 0 until minLen) {
+                if (ref[i] != reading[i]) diff++
+                if (diff > ALIGNED_PREFIX_DISTANCE) break
+            }
+            diff <= ALIGNED_PREFIX_DISTANCE
+        }
+        if (cluster != null) cluster += reading else clusters += mutableListOf(reading)
+    }
+    return clusters.maxByOrNull { it.size }.orEmpty()
+}
+
+/**
+ * Tries changing exactly one digit at a time to find a Luhn-valid card with a
+ * known scheme. Returns the corrected number only when exactly one single-digit
+ * change produces a valid result — ambiguity (multiple valid corrections)
+ * means the readings are too noisy to trust.
+ *
+ * This handles the case where OCR systematically misreads one embossed digit
+ * (e.g. `6` as `5`) and the majority vote preserves the wrong digit.
+ * With 10 × N positions checked, this is fast (< 200 checks for a 19-digit card).
+ */
+private fun singleDigitLuhnRepair(number: String): String? {
+    if (number.length !in 12..19 || !number.all(Char::isDigit)) return null
+    val candidates = mutableListOf<String>()
+    val chars = number.toCharArray()
+    for (pos in number.indices) {
+        val original = chars[pos]
+        for (d in '0'..'9') {
+            if (d == original) continue
+            chars[pos] = d
+            val candidate = String(chars)
+            if (isLuhnValid(candidate) && looksLikeCard(candidate)) {
+                candidates += candidate
+            }
+        }
+        chars[pos] = original
+    }
+    // Accept only when exactly one correction works — ambiguity means the
+    // readings are too noisy and any "repair" could be wrong.
+    return candidates.singleOrNull()
+}
+
 private const val MIN_ALIGNED_READINGS = 4
+/** Max prefix differences allowed to cluster readings together. */
+private const val ALIGNED_PREFIX_DISTANCE = 2
 
 /** Glyphs a cluster may disagree on; a real second number differs in far more. */
 private const val MAX_VOTE_DISTANCE = 2

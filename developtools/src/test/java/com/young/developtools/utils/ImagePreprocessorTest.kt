@@ -132,6 +132,7 @@ class ImagePreprocessorTest {
     fun `line guided crop keeps the located line and enlarges it`() {
         val source = solidBitmap(Color.rgb(90, 90, 90), width = 800, height = 600)
         for (y in 300..320) for (x in 200..500) source.setPixel(x, y, Color.WHITE)
+        for (y in 300..320) for (x in 710..740) source.setPixel(x, y, Color.WHITE)
 
         val crop = ImagePreprocessor.cropLineForOcr(
             source = source,
@@ -140,12 +141,13 @@ class ImagePreprocessorTest {
             flatten = false,
         )
 
-        // Padded horizontally and vertically, then scaled to the cap.
+        // A second group outside the detected fragment must survive the crop.
         assertEquals(1024, crop.width)
         assertTrue("height ${crop.height}", crop.height < crop.width / 3)
         // The line's own pixels survive the crop and the enlargement.
         val strokeRow = (crop.height / 2f).toInt()
         assertTrue(luminance(crop.getPixel(crop.width / 2, strokeRow)) > 200)
+        assertTrue(luminance(crop.getPixel(725 * crop.width / source.width, strokeRow)) > 200)
         assertTrue(luminance(crop.getPixel(2, 2)) < 140)
         source.recycle()
         crop.recycle()
@@ -314,6 +316,42 @@ class ImagePreprocessorTest {
         }
         card.recycle()
         return photo
+    }
+
+    @Test
+    fun `number line strip levels a tilted line and normalizes glyph height`() {
+        val card = solidBitmap(Color.rgb(40, 110, 180), width = 1000, height = 630)
+        // A 60 px tall white bar tilted by 4 degrees around (500, 380).
+        Canvas(card).apply {
+            rotate(4f, 500f, 380f)
+            drawRect(200f, 350f, 800f, 410f, Paint().apply { color = Color.WHITE })
+        }
+
+        val strip = ImagePreprocessor.numberLineStrip(card, 500f, 380f, 4f, glyphHeight = 60)
+
+        // Glyphs are scaled to 125 px; the strip is 1.6 glyphs tall.
+        assertEquals(200, strip.height)
+        assertEquals((1000 * 125f / 60).roundToInt().coerceAtMost(2400), strip.width)
+        // Level after deskewing: the bar fills the middle row at both ends.
+        val middle = strip.height / 2
+        assertTrue(luminance(strip.getPixel((300 * 125f / 60).toInt(), middle)) > 200)
+        assertTrue(luminance(strip.getPixel((700 * 125f / 60).toInt(), middle)) > 200)
+        assertTrue(luminance(strip.getPixel((500 * 125f / 60).toInt(), 10)) < 140)
+        card.recycle()
+        strip.recycle()
+    }
+
+    @Test
+    fun `shadow variants need OpenCV and the anchor stacks above the line`() {
+        val line = solidBitmap(Color.rgb(90, 90, 90), width = 400, height = 100)
+
+        // Robolectric never loads the native library; the slot pass is skipped.
+        assertTrue(ImagePreprocessor.embossedShadowVariants(line).isEmpty())
+        val anchored = ImagePreprocessor.withOrientationAnchor(line)
+        assertEquals(200, anchored.height)
+        assertEquals(line.getPixel(200, 50), anchored.getPixel(200, 150))
+        line.recycle()
+        anchored.recycle()
     }
 
     private fun luminance(pixel: Int): Int =

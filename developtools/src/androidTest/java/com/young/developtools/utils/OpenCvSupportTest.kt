@@ -64,6 +64,33 @@ class OpenCvSupportTest {
         binary.recycle()
     }
 
+    @Test
+    fun shadowVariantsKeepReliefAndDropArtworkEdges() {
+        // Blue face with white printed artwork on the right half: a step edge at
+        // x = 400. A thin dark relief shadow sits on each side of the edge.
+        val strip = Bitmap.createBitmap(800, 200, Bitmap.Config.ARGB_8888)
+        strip.eraseColor(CARD_FACE)
+        for (y in 0 until 200) for (x in 400 until 800) strip.setPixel(x, y, Color.WHITE)
+        for (y in 40..160) for (x in listOf(200, 201, 202, 203, 600, 601, 602, 603)) {
+            strip.setPixel(x, y, Color.rgb(20, 30, 40))
+        }
+
+        val variants = ImagePreprocessor.embossedShadowVariants(strip)
+        if (!OpenCvSupport.isAvailable()) {
+            assertTrue(variants.isEmpty())
+            strip.recycle()
+            return
+        }
+        val ink = ImagePreprocessor.glyphInkMap(variants[2])
+
+        // Both shadows stay dark whatever is printed behind them; the step edge does not.
+        assertTrue(ink.inkAt(201.5f, 2f) > 100f)
+        assertTrue(ink.inkAt(601.5f, 2f) > 100f)
+        assertTrue(ink.inkAt(400f, 6f) < 30f)
+        strip.recycle()
+        variants.forEach(Bitmap::recycle)
+    }
+
     /**
      * Blue card with a small gold chip, a printed light graphic over the right
      * third, and narrow embossed strokes crossing both.

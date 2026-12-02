@@ -166,6 +166,10 @@ UA：%5$s
     <string name="card_scan_permission_hint">即時掃描卡片需要相機許可權。</string>
     <string name="card_scan_pick_image">選擇圖片檔案</string>
     <string name="card_scan_no_card">未在文字中發現通過 Luhn 檢驗的卡號。</string>
+    <string name="card_scan_partial_title">部分數字無法辨識</string>
+    <string name="card_scan_partial_hint">請對照卡片補全「?」並核對標黃的數字，然後確認。</string>
+    <string name="card_scan_partial_confirm">確認</string>
+    <string name="card_scan_partial_invalid">卡號檢驗未通過，請核對標黃的數字。</string>
     <string name="card_scan_no_id">未在文字中發現有效的身分證號碼。</string>
     <string name="card_scan_error">文字辨識失敗。</string>
     <string name="card_scan_bank_number_label">卡號</string>

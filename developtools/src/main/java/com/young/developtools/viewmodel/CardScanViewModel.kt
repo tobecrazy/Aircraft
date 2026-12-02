@@ -20,10 +20,14 @@ import com.young.developtools.data.CardType
 import com.young.developtools.data.IdCardEmblem
 import com.young.developtools.data.IdCardPortrait
 import com.young.developtools.data.OcrLine
+import com.young.developtools.data.PartialCardNumber
 import com.young.developtools.data.ScanHint
+import com.young.developtools.data.SlotSymbol
 import com.young.developtools.data.birthDateFromIdNumber
 import com.young.developtools.data.cardNumberRuns
 import com.young.developtools.data.cardNumberRunsWithStitch
+import com.young.developtools.data.decodeEmbossedSlots
+import com.young.developtools.data.embossedDigitVotes
 import com.young.developtools.data.geometrySupportedCardRuns
 import com.young.developtools.data.longestDigitRun
 import com.young.developtools.data.normalizeOcrDigits
@@ -44,6 +48,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
 import kotlin.math.max
 
 // shortcut: five-degree sampling can miss a narrow OCR tolerance; reduce the step if field testing shows misses.
@@ -69,6 +74,8 @@ data class CardScanUiState(
     val errorRes: Int? = null,
     val lens: ScanLens = ScanLens.BACK,
     val isImageRecognitionInProgress: Boolean = false,
+    /** Gallery number read except for a glyph or two, awaiting the user's completion. */
+    val partialBankCard: PartialCardNumber? = null,
 ) {
     val hasResult: Boolean
         get() = bankCard != null || idPortrait != null || idEmblem != null
@@ -428,7 +435,7 @@ class CardScanViewModel : ViewModel() {
      */
     fun recognizeImage(image: InputImage, ownedBitmap: Bitmap? = null) {
         val cardType = _uiState.value.cardType
-        _uiState.update { it.copy(isImageRecognitionInProgress = true, errorRes = null) }
+        _uiState.update { it.copy(isImageRecognitionInProgress = true, errorRes = null, partialBankCard = null) }
         lastScanTrace = emptyList()
         viewModelScope.launch(Dispatchers.Default) {
             try {
@@ -492,6 +499,7 @@ class CardScanViewModel : ViewModel() {
         val confirmer = BankCardRotationConfirmer()
         val trace = mutableListOf<BankCardScanTraceEntry>()
         var cards: List<BankCard> = emptyList()
+        val partials = mutableListOf<PartialCardNumber>()
         val region = withContext(Dispatchers.Default) {
             ImagePreprocessor.localizeCardForOcr(source, MAX_OCR_LONG_SIDE)
         }
@@ -527,6 +535,9 @@ class CardScanViewModel : ViewModel() {
                         trace = trace,
                     )
                     cards = full.accepted
+                    if (cards.isEmpty()) {
+                        cards = runEmbossedSlotPass(oriented, full.text, orientation, trace, partials)
+                    }
                     if (cards.isEmpty()) {
                         val enhanced = withContext(Dispatchers.Default) {
                             ImagePreprocessor.enhanceForOcr(oriented, MAX_OCR_LONG_SIDE)
@@ -590,7 +601,7 @@ class CardScanViewModel : ViewModel() {
             // from an imprecise quad, so the full-image rotation route stays as
             // the last resort instead of failing the scan outright.
             if (cards.isEmpty()) {
-                cards = runBankRotationFallback(source, confirmer, trace)
+                cards = runBankRotationFallback(source, confirmer, trace, partials)
             }
             // Last resort: pool stitched readings across all rotations and
             // vote. A card that only produced 1-2 stitched runs per rotation
@@ -610,7 +621,13 @@ class CardScanViewModel : ViewModel() {
             _uiState.update {
                 it.copy(
                     bankCard = cards.firstOrNull(),
-                    errorRes = if (cards.isEmpty()) R.string.card_scan_no_card else null,
+                    // Fewest unread glyphs first, then fewest doubtful ones.
+                    partialBankCard = if (cards.isEmpty()) {
+                        partials.minWithOrNull(compareBy({ p -> p.unreadCount }, { p -> p.uncertain.size }))
+                    } else {
+                        null
+                    },
+                    errorRes = if (cards.isEmpty() && partials.isEmpty()) R.string.card_scan_no_card else null,
                 )
             }
         } finally {
@@ -756,13 +773,14 @@ class CardScanViewModel : ViewModel() {
         source: Bitmap,
         confirmer: BankCardRotationConfirmer,
         trace: MutableList<BankCardScanTraceEntry>,
+        partials: MutableList<PartialCardNumber>,
     ): List<BankCard> {
         for (rotation in BANK_CARD_GALLERY_ROTATION_ANGLES) {
             val raw = withContext(Dispatchers.Default) {
                 ImagePreprocessor.rotateForOcr(source, rotation, MAX_OCR_LONG_SIDE)
             }
             try {
-                var cards = runBankPass(
+                val full = runBankPass(
                     bitmap = raw,
                     recognizer = latinRecognizer,
                     pass = BankCardOcrPass.FULL,
@@ -770,7 +788,11 @@ class CardScanViewModel : ViewModel() {
                     crop = null,
                     confirmer = confirmer,
                     trace = trace,
-                ).accepted
+                )
+                var cards = full.accepted
+                if (cards.isEmpty() && rotation % 90f == 0f) {
+                    cards = runEmbossedSlotPass(raw, full.text, rotation, trace, partials)
+                }
                 if (cards.isEmpty() && rotation % 90f == 0f) {
                     // One row only: the full sweep already spends a raw pass on
                     // every angle, so the heavier variants stay bounded.
@@ -791,6 +813,92 @@ class CardScanViewModel : ViewModel() {
         return emptyList()
     }
 
+    /**
+     * Re-reads the embossed number line through several shadow maps and votes
+     * per glyph slot. Needed when the card artwork behind the digits (a map, a
+     * photo) makes every whole-line reading drop or misread a few glyphs. A
+     * line read except for a glyph or two is added to [partials] for the user.
+     */
+    private suspend fun runEmbossedSlotPass(
+        card: Bitmap,
+        text: Text,
+        rotation: Float,
+        trace: MutableList<BankCardScanTraceEntry>,
+        partials: MutableList<PartialCardNumber>,
+    ): List<BankCard> {
+        val line = text.textBlocks
+            .flatMap { it.lines }
+            .filter { abs(it.angle) < MAX_SLOT_LINE_ANGLE && it.cornerPoints?.size == 4 }
+            .maxByOrNull { line -> line.text.count { embossedDigitVotes(it).isNotEmpty() } }
+            ?: return emptyList()
+        if (line.text.count(Char::isDigit) < MIN_SLOT_LINE_DIGITS) return emptyList()
+        val corners = line.cornerPoints ?: return emptyList()
+        val glyphHeight = line.elements
+            .flatMap { it.symbols }
+            .mapNotNull { it.boundingBox?.height() }
+            .sorted()
+            .let { it.getOrNull(it.size / 2) }
+            ?: return emptyList()
+        val strip = withContext(Dispatchers.Default) {
+            ImagePreprocessor.numberLineStrip(
+                card = card,
+                centerX = corners.map { it.x }.average().toFloat(),
+                centerY = corners.map { it.y }.average().toFloat(),
+                angleDegrees = line.angle,
+                glyphHeight = glyphHeight,
+            )
+        }
+        val variants = withContext(Dispatchers.Default) { ImagePreprocessor.embossedShadowVariants(strip) }
+        val readings = mutableListOf<List<SlotSymbol>>()
+        val ink = variants.getOrNull(INK_MAP_VARIANT)?.let(ImagePreprocessor::glyphInkMap)
+        try {
+            if (ink == null) return emptyList()
+            for (variant in listOf(strip) + variants) {
+                for (anchored in booleanArrayOf(false, true)) {
+                    val input = if (anchored) ImagePreprocessor.withOrientationAnchor(variant) else variant
+                    try {
+                        val result = latinRecognizer.process(InputImage.fromBitmap(input, 0)).await()
+                        val stripTop = if (anchored) variant.height else 0
+                        readings += result.textBlocks
+                            .flatMap { it.lines }
+                            .filter { abs(it.angle) < MAX_SLOT_LINE_ANGLE }
+                            .flatMap { it.elements }
+                            .flatMap { it.symbols }
+                            .mapNotNull { symbol ->
+                                val box = symbol.boundingBox ?: return@mapNotNull null
+                                val char = symbol.text.singleOrNull() ?: return@mapNotNull null
+                                if (box.centerY() < stripTop) return@mapNotNull null
+                                SlotSymbol(char, box.exactCenterX())
+                            }
+                    } finally {
+                        if (input !== variant) input.recycle()
+                    }
+                }
+            }
+        } finally {
+            variants.forEach(Bitmap::recycle)
+            strip.recycle()
+        }
+        val decode = decodeEmbossedSlots(readings, ink)
+        decode.partial?.let { partials += it }
+        val cards = decode.number?.let { decoded -> parseBankCards(decoded).filter { it.number == decoded } }.orEmpty()
+        trace += BankCardScanTraceEntry(
+            pass = BankCardOcrPass.EMBOSSED_SLOTS,
+            rotation = rotation,
+            sourceWidth = card.width,
+            sourceHeight = card.height,
+            crop = null,
+            blockCount = readings.count { it.isNotEmpty() },
+            lineCount = readings.size,
+            digitRunLengths = emptyList(),
+            longestDigitRun = readings.maxOfOrNull { it.size } ?: 0,
+            candidateCount = cards.size,
+            acceptedCount = cards.size,
+            fragmentLengths = readings.map { it.size }.sortedDescending(),
+        )
+        return cards
+    }
+
     /** One OCR pass plus its redacted trace entry. Never records OCR text. */
     private suspend fun runBankPass(
         bitmap: Bitmap,
@@ -806,10 +914,14 @@ class CardScanViewModel : ViewModel() {
         // Compact redacted diagnostics: only the card-number line (most digits).
         // Never records OCR text itself.
 
-        val parsed = bankCardCandidates(text)
+        val spatialRuns = geometrySupportedCardRuns(text.toOcrLines().map {
+            BankCardTextFragment(it.text, it.left, it.top, it.right, it.bottom)
+        })
+        val parsed = bankCardCandidates(text, spatialRuns)
+        val readings = bankCardReadings(text, spatialRuns)
         var accepted = confirmer.observe(
             candidates = parsed,
-            readings = bankCardReadings(text),
+            readings = readings,
             rotation = rotation,
             pass = pass,
         )
@@ -839,7 +951,8 @@ class CardScanViewModel : ViewModel() {
         // A card-length run that still failed validation means the recognizer
         // found the number line but dropped or misread part of it. Re-read that
         // strip alone, enlarged, rather than trying more blind crops.
-        if (!lineGuided && accepted.isEmpty() && bankCardReadings(text).isNotEmpty()) {
+        val uprightFullPass = pass == BankCardOcrPass.FULL && rotation % 90f == 0f
+        if (!lineGuided && accepted.isEmpty() && (uprightFullPass || readings.isNotEmpty())) {
             val line = cardDigitLine(text)
             if (line != null) {
                 accepted = runLineGuidedPass(bitmap, recognizer, rotation, line, confirmer, trace)
@@ -929,11 +1042,22 @@ class CardScanViewModel : ViewModel() {
                     lineGuided = true,
                 ).accepted
             } finally {
-                if (!crop.isRecycled) crop.recycle()
+                if (crop !== source && !crop.isRecycled) crop.recycle()
             }
             if (accepted.isNotEmpty()) break
         }
         return accepted
+    }
+
+    /**
+     * Accepts the user's completion of [CardScanUiState.partialBankCard] when it
+     * passes the same Luhn and scheme-length checks as a recognized number.
+     */
+    fun completePartialBankCard(input: String): Boolean {
+        if (_uiState.value.partialBankCard == null || input.any { !it.isDigit() }) return false
+        val card = parseBankCards(input).firstOrNull { it.number == input } ?: return false
+        _uiState.update { it.copy(bankCard = card, partialBankCard = null, errorRes = null) }
+        return true
     }
 
     fun setImageRecognitionInProgress(inProgress: Boolean) {
@@ -946,6 +1070,7 @@ class CardScanViewModel : ViewModel() {
         _uiState.update {
             it.copy(
                 bankCard = null,
+                partialBankCard = null,
                 idPortrait = null,
                 idEmblem = null,
                 hint = null,
@@ -1008,13 +1133,15 @@ class CardScanViewModel : ViewModel() {
         const val MAX_OCR_LONG_SIDE = 2048
         // A line needs a few digits to count as a fragment of the number; the
         // cluster it joins must then carry enough of them to be worth cropping.
-        const val MIN_GUIDED_LINE_DIGITS = 4
+        const val MIN_GUIDED_LINE_DIGITS = 2
         const val MIN_GUIDED_CLUSTER_DIGITS = 8
         // Line centres further apart than this many line heights are separate
-        // rows (the expiry date), not fragments of one number. A tilted print
-        // line drifts by more than one line height across the card, so the gap
-        // has to tolerate that or the fragments never merge.
-        const val GUIDED_CLUSTER_GAP = 2.2f
+        // rows (the expiry date), not fragments of one number.
+        const val GUIDED_CLUSTER_GAP = 0.75f
+        const val MAX_SLOT_LINE_ANGLE = 30f
+        const val MIN_SLOT_LINE_DIGITS = 6
+        // Shadow variant with the cleanest glyph ink: smaller median window, light blur.
+        const val INK_MAP_VARIANT = 2
     }
 }
 
@@ -1117,7 +1244,7 @@ internal data class BankCardOcrCandidate(
     val origin: BankCardCandidateOrigin,
 )
 
-private fun bankCardCandidates(text: Text): List<BankCardOcrCandidate> {
+private fun bankCardCandidates(text: Text, spatialRuns: List<String>): List<BankCardOcrCandidate> {
     val lines = text.textBlocks.flatMap { it.lines }
     if (lines.isEmpty()) {
         val contiguous = parseBankCards(text.text).map {
@@ -1142,6 +1269,9 @@ private fun bankCardCandidates(text: Text): List<BankCardOcrCandidate> {
             candidates += BankCardOcrCandidate(it, BankCardCandidateOrigin.SAME_LINE_STITCH)
         }
     }
+    spatialRuns.flatMap(::parseBankCards).forEach {
+        candidates += BankCardOcrCandidate(it, BankCardCandidateOrigin.CROSS_LINE_STITCH)
+    }
     // Fallback: stitch digit fragments on each line when standard parsing
     // found nothing. Embossed numbers on patterned backgrounds often lose
     // 1-2 digits to misreads outside the confusion map, leaving the number
@@ -1149,16 +1279,6 @@ private fun bankCardCandidates(text: Text): List<BankCardOcrCandidate> {
     if (candidates.isEmpty()) {
         for (line in lines) {
             parseBankCardsFragmentStitch(line.text).forEach {
-                candidates += BankCardOcrCandidate(it, BankCardCandidateOrigin.CROSS_LINE_STITCH)
-            }
-        }
-        // Cross-line stitch: ML Kit sometimes splits one physical number line
-        // into multiple OCR lines (tilted print, hologram reflection, embossing
-        // shadow). Join ALL text blocks with spaces instead of newlines so the
-        // stitch can bridge across OCR line boundaries.
-        if (candidates.isEmpty()) {
-            val crossLineText = lines.joinToString(" ") { it.text }
-            parseBankCardsFragmentStitch(crossLineText).forEach {
                 candidates += BankCardOcrCandidate(it, BankCardCandidateOrigin.CROSS_LINE_STITCH)
             }
         }
@@ -1171,7 +1291,7 @@ private fun bankCardCandidates(text: Text): List<BankCardOcrCandidate> {
         )
 }
 
-private fun bankCardReadings(text: Text): List<String> {
+private fun bankCardReadings(text: Text, spatialRuns: List<String>): List<String> {
     val lines = text.textBlocks.flatMap { it.lines }
     val perLine = lines.flatMap { line ->
         cardNumberRunsWithStitch(line.text) + geometrySupportedCardRuns(
@@ -1181,9 +1301,7 @@ private fun bankCardReadings(text: Text): List<String> {
             }
         ).flatMap(::cardNumberRunsWithStitch)
     }
-    // Cross-line: join all text blocks with spaces so the stitch can bridge
-    // across OCR line boundaries (ML Kit splits embossed numbers across lines).
-    val crossLine = cardNumberRunsWithStitch(lines.joinToString(" ") { it.text })
+    val crossLine = spatialRuns.flatMap(::cardNumberRunsWithStitch)
     return (perLine + crossLine).distinct()
 }
 
@@ -1260,21 +1378,12 @@ internal class BankCardRotationConfirmer {
         }
     }
 
-    /** Redacted vote diagnostics: reading count per length, never the digits. */
     /** Redacted vote diagnostics: reading count per source and length. */
     fun logReadingStats() {
         val allReadings = readingsByRotation.values.flatten()
-        val distinct = allReadings.distinctBy { it.source }
-        // Group by BIN prefix to show which cards the readings aim at.
-        val byBin = distinct.filter { it.number.length >= 6 }
-            .groupBy { it.number.take(6) }
-        val binSummary = byBin.map { (bin, reads) ->
-            val lengths = reads.map { it.number.length }.sorted()
-            "$bin×${reads.size}:$lengths"
-        }
         DevLog.d(TRACE_TAG) {
-            "vote: total=${allReadings.size} distinct=${distinct.size} " +
-                "bins=$binSummary"
+            val lengths = allReadings.groupingBy { it.number.length }.eachCount().toSortedMap()
+            "vote: total=${allReadings.size} sources=${allReadings.distinctBy { it.source }.size} lengths=$lengths"
         }
     }
 
@@ -1325,6 +1434,7 @@ internal enum class BankCardOcrPass {
     SILVER_BINARY_FULL,
     SILVER_AGGRESSIVE_FULL,
     SILVER_ADAPTIVE_FULL,
+    EMBOSSED_SLOTS,
 }
 
 /** Maps the index in the [ImagePreprocessor.enhanceForOcrSilverEmbossed] result list to a pass name. */

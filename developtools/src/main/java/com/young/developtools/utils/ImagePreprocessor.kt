@@ -7,6 +7,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PointF
 import android.graphics.Rect
+import com.young.developtools.data.GlyphInkMap
 import com.young.developtools.data.OcrLine
 import org.opencv.android.OpenCVLoader
 import org.opencv.android.Utils
@@ -290,8 +291,7 @@ internal object ImagePreprocessor {
      * A pass that already read part of the number has located the line, which is
      * better information than any fixed card ratio. Re-reading just that strip,
      * larger, is the cheapest way to pick up the digits the first pass dropped.
-     * Horizontal padding is small so neighbouring labels stay out; vertical
-     * padding is generous because the line box may clip the glyph edges.
+     * A fragment identifies the baseline, not the horizontal extent of the PAN.
      */
     internal fun cropLineForOcr(
         source: Bitmap,
@@ -300,16 +300,13 @@ internal object ImagePreprocessor {
         flatten: Boolean,
     ): Bitmap {
         val padY = (line.height() * 0.45f).roundToInt().coerceAtLeast(2)
-        val padX = (line.width() * 0.04f).roundToInt().coerceAtLeast(2)
-        val left = (line.left - padX).coerceIn(0, source.width - 1)
-        val right = (line.right + padX).coerceIn(left + 1, source.width)
         val top = (line.top - padY).coerceIn(0, source.height - 1)
         val bottom = (line.bottom + padY).coerceIn(top + 1, source.height)
-        val crop = Bitmap.createBitmap(source, left, top, right - left, bottom - top)
+        val crop = Bitmap.createBitmap(source, 0, top, source.width, bottom - top)
         val scaled = scaleToCap(crop, maxLongSide)
-        if (scaled !== crop) crop.recycle()
+        if (scaled !== crop && crop !== source) crop.recycle()
         if (!flatten) return scaled
-        return flattenIllumination(scaled).also { if (it !== scaled) scaled.recycle() }
+        return flattenIllumination(scaled).also { if (it !== scaled && scaled !== source) scaled.recycle() }
     }
 
     /**
@@ -1061,6 +1058,169 @@ internal object ImagePreprocessor {
             binary.release()
         }
     }
+
+    /**
+     * Cuts the number line out of [card] as a level strip spanning the card's
+     * full width, scaled so glyphs are [EMBOSSED_GLYPH_HEIGHT] px tall. The
+     * fixed glyph height is what makes the shadow-filter windows below valid
+     * for every photo resolution. Returns a new bitmap owned by the caller.
+     */
+    internal fun numberLineStrip(
+        card: Bitmap,
+        centerX: Float,
+        centerY: Float,
+        angleDegrees: Float,
+        glyphHeight: Int,
+    ): Bitmap {
+        val scale = minOf(
+            EMBOSSED_GLYPH_HEIGHT / glyphHeight.coerceAtLeast(1).toFloat(),
+            MAX_STRIP_WIDTH / card.width.toFloat(),
+        )
+        val halfHeight = glyphHeight * STRIP_HALF_HEIGHT_RATIO
+        val width = (card.width * scale).roundToInt().coerceAtLeast(1)
+        val height = (halfHeight * 2 * scale).roundToInt().coerceAtLeast(1)
+        val matrix = Matrix().apply {
+            postTranslate(-centerX, -centerY)
+            postRotate(-angleDegrees)
+            postTranslate(centerX, halfHeight)
+            postScale(scale, scale)
+        }
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { strip ->
+            Canvas(strip).apply {
+                drawColor(Color.WHITE)
+                drawBitmap(card, matrix, Paint(Paint.FILTER_BITMAP_FLAG))
+            }
+        }
+    }
+
+    /**
+     * Shadow maps of an embossed [strip] from [numberLineStrip]: the median
+     * background minus the luminance, inverted to dark glyphs on white.
+     *
+     * A median window wider than an embossed stroke erases the stroke but keeps
+     * the straight step edges of printed artwork, so the difference holds the
+     * relief shadows and little of a map or photo printed behind the digits.
+     * Two windows, two contrast stretches and three blurs give the slot decoder
+     * independent readings. Empty when OpenCV is unavailable.
+     */
+    internal fun embossedShadowVariants(strip: Bitmap): List<Bitmap> {
+        if (!OpenCvSupport.isAvailable()) return emptyList()
+        val rgba = Mat()
+        val gray = Mat()
+        val results = mutableListOf<Bitmap>()
+        return try {
+            Utils.bitmapToMat(strip, rgba)
+            Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
+            for (window in SHADOW_MEDIAN_WINDOWS) {
+                val background = Mat()
+                val shadow = Mat()
+                try {
+                    Imgproc.medianBlur(gray, background, window)
+                    Core.subtract(background, gray, shadow)
+                    for (blur in SHADOW_BLURS) {
+                        val smoothed = Mat()
+                        try {
+                            if (blur > 0) {
+                                Imgproc.GaussianBlur(shadow, smoothed, Size(blur.toDouble(), blur.toDouble()), 0.0)
+                            } else {
+                                shadow.copyTo(smoothed)
+                            }
+                            for (percentile in SHADOW_STRETCH_PERCENTILES) {
+                                val ceiling = percentileOf(smoothed, percentile).coerceAtLeast(1)
+                                val stretched = Mat()
+                                val rgbaOut = Mat()
+                                try {
+                                    smoothed.convertTo(stretched, -1, 255.0 / ceiling, 0.0)
+                                    Core.bitwise_not(stretched, stretched)
+                                    Imgproc.cvtColor(stretched, rgbaOut, Imgproc.COLOR_GRAY2RGBA)
+                                    results += rgbaOut.toBitmap()
+                                } finally {
+                                    stretched.release()
+                                    rgbaOut.release()
+                                }
+                            }
+                        } finally {
+                            smoothed.release()
+                        }
+                    }
+                } finally {
+                    background.release()
+                    shadow.release()
+                }
+            }
+            results
+        } catch (error: Exception) {
+            results.forEach(Bitmap::recycle)
+            emptyList()
+        } finally {
+            rgba.release()
+            gray.release()
+        }
+    }
+
+    /**
+     * Stacks a printed upright label above [line]. ML Kit picks one reading
+     * direction per image, and a lone strip of embossed 0/3/8 glyphs is close
+     * to symmetric, so it is often read upside down; the label pins the
+     * direction. The strip starts at y = [line] height in the result.
+     */
+    internal fun withOrientationAnchor(line: Bitmap): Bitmap =
+        Bitmap.createBitmap(line.width, line.height * 2, Bitmap.Config.ARGB_8888).also { out ->
+            Canvas(out).apply {
+                drawColor(Color.WHITE)
+                drawBitmap(line, 0f, line.height.toFloat(), null)
+                drawText(
+                    ORIENTATION_ANCHOR_TEXT,
+                    line.height * 0.2f,
+                    line.height * 0.7f,
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = Color.BLACK
+                        textSize = line.height * 0.45f
+                    },
+                )
+            }
+        }
+
+    /**
+     * Ink map of a shadow variant from [embossedShadowVariants] (dark glyphs on
+     * white), for [decodeEmbossedSlots]. Glyphs fill the middle of a
+     * [numberLineStrip], 1 / (2 * [STRIP_HALF_HEIGHT_RATIO]) of its height.
+     */
+    internal fun glyphInkMap(shadow: Bitmap): GlyphInkMap {
+        val pixels = IntArray(shadow.width * shadow.height)
+        shadow.getPixels(pixels, 0, shadow.width, 0, 0, shadow.width, shadow.height)
+        val glyphHalf = shadow.height / (4 * STRIP_HALF_HEIGHT_RATIO)
+        return GlyphInkMap(
+            width = shadow.width,
+            height = shadow.height,
+            ink = FloatArray(pixels.size) { 255f - Color.red(pixels[it]) },
+            glyphTop = (shadow.height / 2f - glyphHalf).roundToInt().coerceIn(0, shadow.height - 1),
+            glyphBottom = (shadow.height / 2f + glyphHalf).roundToInt().coerceIn(1, shadow.height),
+        )
+    }
+
+    private fun percentileOf(gray: Mat, percentile: Double): Int {
+        val bytes = ByteArray((gray.total() * gray.channels()).toInt())
+        gray.get(0, 0, bytes)
+        val histogram = IntArray(256)
+        for (value in bytes) histogram[value.toInt() and 0xFF]++
+        val target = (bytes.size * percentile).toLong()
+        var seen = 0L
+        for (level in 0..255) {
+            seen += histogram[level]
+            if (seen >= target) return level
+        }
+        return 255
+    }
+
+    private const val EMBOSSED_GLYPH_HEIGHT = 125f
+    private const val STRIP_HALF_HEIGHT_RATIO = 0.8f
+    private const val MAX_STRIP_WIDTH = 2400f
+    private const val ORIENTATION_ANCHOR_TEXT = "CARD NUMBER"
+    // Tuned at a 125 px glyph: a quarter to a third of the glyph height.
+    private val SHADOW_MEDIAN_WINDOWS = intArrayOf(25, 41)
+    private val SHADOW_BLURS = intArrayOf(0, 3, 5)
+    private val SHADOW_STRETCH_PERCENTILES = doubleArrayOf(0.97, 0.99)
 
     private fun Mat.toBitmap(): Bitmap =
         Bitmap.createBitmap(cols(), rows(), Bitmap.Config.ARGB_8888).also {

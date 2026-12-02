@@ -41,18 +41,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -77,9 +81,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -95,6 +105,7 @@ import com.young.developtools.data.BankCard
 import com.young.developtools.data.CardType
 import com.young.developtools.data.IdCardEmblem
 import com.young.developtools.data.IdCardPortrait
+import com.young.developtools.data.PartialCardNumber
 import com.young.developtools.data.ScanHint
 import com.young.developtools.data.label
 import com.young.developtools.ui.maxContentWidth
@@ -258,6 +269,7 @@ class CardScanActivity : BaseAircraftActivity() {
                         imagePickerLauncher.launch(arrayOf("image/*"))
                     },
                     onCopy = ::copySensitiveText,
+                    onCompletePartial = viewModel::completePartialBankCard,
                     onRescan = { viewModel.resetScan() },
                     onBack = { finish() }
                 )
@@ -296,10 +308,12 @@ private fun CardScanScreen(
     onOpenAppSettings: () -> Unit,
     onPickImage: () -> Unit,
     onCopy: (String) -> Unit,
+    onCompletePartial: (String) -> Boolean,
     onRescan: () -> Unit,
     onBack: () -> Unit
 ) {
-    val scanning = hasCameraPermission && uiState.errorRes == null && !uiState.hasResult
+    val awaitingCompletion = uiState.partialBankCard != null
+    val scanning = hasCameraPermission && uiState.errorRes == null && !uiState.hasResult && !awaitingCompletion
     val view = LocalView.current
     val successTone = remember { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }
     var hasFlashUnit by remember { mutableStateOf(false) }
@@ -372,6 +386,7 @@ private fun CardScanScreen(
                         Modifier
                     }
                 )
+                .imePadding()
                 .navigationBarsPadding()
                 // Reserve the fixed Pick button's height so content never slides underneath it.
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 74.dp),
@@ -446,11 +461,19 @@ private fun CardScanScreen(
                 )
             }
 
-            if (!hasCameraPermission && uiState.errorRes == null && !uiState.hasResult) {
+            if (!hasCameraPermission && uiState.errorRes == null && !uiState.hasResult && !awaitingCompletion) {
                 ErrorCard(
                     message = stringResource(R.string.card_scan_permission_hint),
                     primaryText = stringResource(R.string.camera_scan_grant),
                     onPrimary = onGrantPermission
+                )
+            }
+
+            uiState.partialBankCard?.let { partial ->
+                PartialBankResultCard(
+                    partial = partial,
+                    onConfirm = onCompletePartial,
+                    onRescan = onRescan
                 )
             }
 
@@ -994,6 +1017,87 @@ private fun BankResultCard(
         )
     }
 }
+
+/**
+ * A gallery number read except for a glyph or two: unread digits show as `?`
+ * and doubtful ones are highlighted. The completed number must pass the same
+ * Luhn and scheme-length checks as a recognized one.
+ */
+@Composable
+private fun PartialBankResultCard(
+    partial: PartialCardNumber,
+    onConfirm: (String) -> Boolean,
+    onRescan: () -> Unit
+) {
+    var input by remember(partial) { mutableStateOf(partial.text) }
+    var invalid by remember(partial) { mutableStateOf(false) }
+    val doubtful = SpanStyle(color = DoubtfulDigit, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline)
+    ResultCardContainer {
+        Text(
+            text = stringResource(R.string.card_scan_partial_title),
+            color = DoubtfulDigit,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace
+        )
+        Text(
+            text = buildAnnotatedString {
+                partial.digits.forEachIndexed { index, digit ->
+                    if (digit == null || index in partial.uncertain) {
+                        withStyle(doubtful) { append(digit ?: '?') }
+                    } else {
+                        append(digit)
+                    }
+                }
+            },
+            color = AccentGreen,
+            fontSize = 16.sp,
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier.testTag("txt_partial_card_number")
+        )
+        Text(
+            text = stringResource(R.string.card_scan_partial_hint),
+            color = TextSubtle,
+            fontSize = 12.sp,
+            fontFamily = FontFamily.Monospace
+        )
+        OutlinedTextField(
+            value = input,
+            onValueChange = { value ->
+                input = value.filter { it.isDigit() || it == '?' }.take(MAX_CARD_DIGITS)
+                invalid = false
+            },
+            singleLine = true,
+            isError = invalid,
+            supportingText = if (invalid) {
+                { Text(stringResource(R.string.card_scan_partial_invalid)) }
+            } else {
+                null
+            },
+            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 16.sp),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                focusedBorderColor = AccentGreen,
+                unfocusedBorderColor = AccentGreen.copy(alpha = 0.5f),
+                cursorColor = AccentGreen
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("input_partial_card_number")
+        )
+        ResultButtons(
+            primaryText = stringResource(R.string.card_scan_partial_confirm),
+            primaryTag = "btn_confirm_partial_number",
+            onPrimary = { invalid = !onConfirm(input) },
+            onRescan = onRescan
+        )
+    }
+}
+
+private val DoubtfulDigit = Color(0xFFFFC107)
+private const val MAX_CARD_DIGITS = 19
 
 @Composable
 private fun IdPortraitResultCard(
