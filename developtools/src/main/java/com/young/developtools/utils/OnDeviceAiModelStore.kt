@@ -74,7 +74,7 @@ data class OnDeviceAiModel(
     val installed: Boolean,
     /** Null when the file is a language model that accepts images; otherwise why it is not. */
     val problem: ModelProblem? = null,
-    /** Valid, but every backend failed to load it in this process. */
+    /** Valid, but every backend failed to load this file version on this device. */
     val unusable: Boolean = false,
     /** The model the card scanner loads next. */
     val active: Boolean = false,
@@ -126,6 +126,9 @@ interface AiModelStore {
     /** Makes [fileName] the scanner's model; false when it is not a valid, loadable model. */
     suspend fun select(fileName: String): Boolean
 
+    /** Records that no backend could load this version of [model] on this device. */
+    fun markUnloadable(model: File)
+
     /** Copies a picked model file into the model folder, reporting 0–100 progress. */
     suspend fun import(source: Uri, onProgress: (Int) -> Unit): ModelImportResult
 
@@ -140,9 +143,13 @@ interface AiModelStore {
  * folder (a folder created by the shell is unreadable for the app).
  *
  * A model is valid when its metadata says it is a language model that accepts
- * images; the result is cached per file version ([loadKey]). The user's choice
- * ([select]) is kept in [DevPrefs] and only reorders [usableModels]: when the
- * chosen model is deleted or fails to load, the scanner falls back to the next.
+ * images; the result is cached per file version ([loadKey]). A valid model can
+ * still fail to load on a given device (an op its GPU driver lacks, a graph the
+ * CPU runtime cannot prepare); [markUnloadable] keeps that verdict in [DevPrefs]
+ * until the file changes or the app is updated, so later launches neither offer
+ * it nor spend seconds retrying it. The user's choice ([select]) is kept in
+ * [DevPrefs] and only reorders [usableModels]: when the chosen model is deleted
+ * or fails to load, the scanner falls back to the next.
  *
  * Replacing or deleting a file a loaded engine still maps is safe: the old
  * inode lives until the engine closes, and the reader compares [loadKey]s, so
@@ -177,7 +184,7 @@ class OnDeviceAiModelStore(
                     sizeBytes = file.length(),
                     installed = true,
                     problem = problemOf(file),
-                    unusable = file.loadKey() in unloadableModels,
+                    unusable = isUnloadable(file),
                     active = name == active,
                     selected = name == selected,
                 )
@@ -188,7 +195,7 @@ class OnDeviceAiModelStore(
     override fun usableModels(): List<File> {
         if (!isSupported) return emptyList()
         val candidates = installedCardAiModels(directory())
-            .filter { problemOf(it) == null && it.loadKey() !in unloadableModels }
+            .filter { problemOf(it) == null && !isUnloadable(it) }
             .associateBy { it.name }
         return orderCardAiModels(candidates.keys.toList(), prefs.getSelectedCardAiModel())
             .mapNotNull(candidates::get)
@@ -200,6 +207,12 @@ class OnDeviceAiModelStore(
         if (accepted) prefs.setSelectedCardAiModel(fileName)
         DevLog.i(TAG, "select model=$fileName accepted=$accepted")
         accepted
+    }
+
+    override fun markUnloadable(model: File) {
+        val entry = model.unloadableEntry()
+        updateUnloadable { it += entry }
+        DevLog.i(TAG, "model=${model.name} marked unloadable until the file changes or the app is updated")
     }
 
     override suspend fun import(source: Uri, onProgress: (Int) -> Unit): ModelImportResult {
@@ -225,10 +238,11 @@ class OnDeviceAiModelStore(
     override suspend fun delete(fileName: String): Boolean = withContext(Dispatchers.IO) {
         if (!isModelFileName(fileName)) return@withContext false
         val file = directory()?.let { File(it, fileName) }?.takeIf(File::isFile) ?: return@withContext false
+        val entry = file.unloadableEntry()
         val key = file.loadKey()
         val deleted = file.delete()
         if (deleted) {
-            unloadableModels.remove(key)
+            updateUnloadable { it -= entry }
             problems.remove(key)
             if (prefs.getSelectedCardAiModel() == fileName) prefs.setSelectedCardAiModel(null)
         }
@@ -238,6 +252,26 @@ class OnDeviceAiModelStore(
 
     private fun problemOf(file: File): ModelProblem? =
         problems.getOrPut(file.loadKey()) { ProblemCheck(inspector.problemOf(file)) }.problem
+
+    /**
+     * Install time of this app build: a load failure is recorded against it, so an
+     * update (which may bring a LiteRT-LM release that loads the model) retries.
+     */
+    private val installStamp: Long by lazy {
+        runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).lastUpdateTime }
+            .getOrDefault(0L)
+    }
+
+    private fun File.unloadableEntry(): String = "${loadKey()}|$installStamp"
+
+    private fun isUnloadable(file: File): Boolean = file.unloadableEntry() in prefs.getUnloadableCardAiModels()
+
+    /** Edits the recorded failures, dropping any from an earlier install of the app. */
+    private fun updateUnloadable(edit: (MutableSet<String>) -> Unit) = synchronized(unloadableLock) {
+        val entries = prefs.getUnloadableCardAiModels().filterTo(mutableSetOf()) { it.endsWith("|$installStamp") }
+        edit(entries)
+        prefs.setUnloadableCardAiModels(entries)
+    }
 
     private suspend fun copy(
         source: Uri,
@@ -270,7 +304,7 @@ class OnDeviceAiModelStore(
         // stale build can share it with a current one, so a copy that is invalid or
         // failed to load is still replaced.
         if (size > 0 && existing.isFile && existing.length() == size &&
-            problemOf(existing) == null && existing.loadKey() !in unloadableModels
+            problemOf(existing) == null && !isUnloadable(existing)
         ) {
             return@withContext ModelImportResult.ALREADY_INSTALLED
         }
@@ -309,7 +343,8 @@ class OnDeviceAiModelStore(
             target.delete()
             if (!partial.renameTo(target)) return@withContext ModelImportResult.FAILED
             // A fresh copy gets a fresh chance even if the old file failed to load.
-            unloadableModels.remove(target.loadKey())
+            val entry = target.unloadableEntry()
+            updateUnloadable { it -= entry }
             ModelImportResult.SUCCESS
         } finally {
             partial.delete()
@@ -331,20 +366,13 @@ class OnDeviceAiModelStore(
         private const val IMPORT_BUFFER_BYTES = 1 shl 20
         private const val IMPORT_SPACE_MARGIN_BYTES = 256L shl 20
 
-        // Process-wide: the reader marks a model here when no backend loads it, so
-        // the settings screen and later scan screens see it without reloading.
-        private val unloadableModels: MutableSet<String> = ConcurrentHashMap.newKeySet()
+        private val unloadableLock = Any()
 
         // Metadata checks per file version; a file is only inspected once per process.
         private val problems = ConcurrentHashMap<String, ProblemCheck>()
 
-        fun markUnloadable(model: File) {
-            unloadableModels += model.loadKey()
-        }
-
         @VisibleForTesting
         fun clearProcessState() {
-            unloadableModels.clear()
             problems.clear()
         }
 

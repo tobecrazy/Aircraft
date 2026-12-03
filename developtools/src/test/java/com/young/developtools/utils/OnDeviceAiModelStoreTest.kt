@@ -48,6 +48,7 @@ class OnDeviceAiModelStoreTest {
         folder = requireNotNull(context.getExternalFilesDir(null))
         folder.listFiles()?.forEach(File::delete)
         DevPrefs(context).setSelectedCardAiModel(null)
+        DevPrefs(context).setUnloadableCardAiModels(emptySet())
         OnDeviceAiModelStore.clearProcessState()
         Robolectric.setupContentProvider(PickedFileProvider::class.java, PickedFileProvider.AUTHORITY)
     }
@@ -119,7 +120,7 @@ class OnDeviceAiModelStoreTest {
         noVision += QWEN
         install(QWEN)
         val broken = install(E4B)
-        OnDeviceAiModelStore.markUnloadable(broken)
+        store().markUnloadable(broken)
         val store = store()
 
         assertFalse(store.select(QWEN))
@@ -159,7 +160,7 @@ class OnDeviceAiModelStoreTest {
     @Test
     fun `a same-size copy still replaces an installed model that failed to load`() = runBlocking {
         val broken = install(E4B, bytes = 64)
-        OnDeviceAiModelStore.markUnloadable(broken)
+        store().markUnloadable(broken)
         pick(E4B, bytes = 64, fill = 2)
 
         val result = store().import(PickedFileProvider.uri) {}
@@ -183,6 +184,38 @@ class OnDeviceAiModelStoreTest {
         assertEquals(ModelImportResult.INVALID_MODEL, result)
         assertEquals(64L, File(folder, E2B).length())
         assertTrue(folder.listFiles().orEmpty().none { it.name.endsWith(".part") })
+    }
+
+    @Test
+    fun `a model no backend loads stays skipped after a restart until the file changes`() {
+        install(E4B)
+        install(E2B)
+        store().markUnloadable(File(folder, E4B))
+        // A new process: only the persisted record remains.
+        OnDeviceAiModelStore.clearProcessState()
+
+        val reopened = store()
+        val e4b = reopened.models().single { it.fileName == E4B }
+        assertTrue(e4b.unusable)
+        assertFalse(e4b.active)
+        assertFalse(e4b.canSwitchTo)
+        assertEquals(listOf(E2B), reopened.usableModels().map { it.name })
+
+        install(E4B, bytes = 32)
+        assertEquals(listOf(E4B, E2B), store().usableModels().map { it.name })
+    }
+
+    @Test
+    fun `deleting an unloadable model forgets the failure`() = runBlocking {
+        val broken = install(E4B)
+        val modified = broken.lastModified()
+        store().markUnloadable(broken)
+
+        assertTrue(store().delete(E4B))
+
+        assertTrue(DevPrefs(context).getUnloadableCardAiModels().isEmpty())
+        install(E4B).setLastModified(modified)
+        assertFalse(store().models().single { it.fileName == E4B }.unusable)
     }
 
     @Test

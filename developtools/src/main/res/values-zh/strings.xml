@@ -248,7 +248,7 @@ UA：%5$s
     <string name="ai_model_settings_status_active">使用中</string>
     <string name="ai_model_settings_status_installed">已安装</string>
     <string name="ai_model_settings_status_missing">未安装</string>
-    <string name="ai_model_settings_status_unusable">加载失败：请导入最新版本</string>
+    <string name="ai_model_settings_status_unusable">本机无法加载：请改用其他模型</string>
     <string name="ai_model_settings_note_e4b">首选：识别细小凸印数字效果最好。</string>
     <string name="ai_model_settings_note_e2b">备选：体积更小，加载更快。</string>
     <string name="ai_model_settings_delete">删除</string>

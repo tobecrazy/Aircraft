@@ -242,6 +242,8 @@ class OnDeviceAiSettingsViewModelTest {
             return true
         }
 
+        override fun markUnloadable(model: File) = Unit
+
         override suspend fun import(source: Uri, onProgress: (Int) -> Unit): ModelImportResult {
             importCalls++
             onProgress(40)

@@ -248,7 +248,7 @@ Installed browsers:
     <string name="ai_model_settings_status_active">In use</string>
     <string name="ai_model_settings_status_installed">Installed</string>
     <string name="ai_model_settings_status_missing">Not installed</string>
-    <string name="ai_model_settings_status_unusable">Failed to load: import a current copy</string>
+    <string name="ai_model_settings_status_unusable">Cannot load on this device: use another model</string>
     <string name="ai_model_settings_note_e4b">Preferred: best on small embossed digits.</string>
     <string name="ai_model_settings_note_e2b">Fallback: smaller and faster to load.</string>
     <string name="ai_model_settings_delete">Delete</string>

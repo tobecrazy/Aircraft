@@ -191,8 +191,9 @@ class GemmaCardReader(
 
     /**
      * The loaded engine, or the first installed model that loads. A model whose
-     * every backend fails (e.g. a file from an older LiteRT-LM release) is
-     * skipped for the rest of the process so later reads do not pay for it again.
+     * every backend fails (an older file, or one this device's GPU driver or CPU
+     * runtime cannot prepare) is recorded in [store], so neither this nor a later
+     * launch pays for it again until the file changes or the app is updated.
      */
     private fun loadEngine(): Engine? {
         val models = store.usableModels()
@@ -210,8 +211,8 @@ class GemmaCardReader(
                     engineKey = model.loadKey()
                 }
             } catch (error: Exception) {
-                DevLog.w(TAG, "load model=${model.name} unusable on every backend; skipped for this process")
-                OnDeviceAiModelStore.markUnloadable(model)
+                DevLog.w(TAG, "load model=${model.name} unusable on every backend; skipped")
+                store.markUnloadable(model)
                 lastError = error
             }
         }

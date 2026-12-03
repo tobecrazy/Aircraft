@@ -50,6 +50,16 @@ class DevPrefs(context: Context) {
         prefs.edit { if (fileName == null) remove(KEY_CARD_AI_MODEL) else putString(KEY_CARD_AI_MODEL, fileName) }
     }
 
+    /** Model file versions no backend could load, as written by [setUnloadableCardAiModels]. */
+    fun getUnloadableCardAiModels(): Set<String> =
+        prefs.getStringSet(KEY_CARD_AI_UNLOADABLE, null)?.toSet().orEmpty()
+
+    fun setUnloadableCardAiModels(entries: Set<String>) {
+        prefs.edit {
+            if (entries.isEmpty()) remove(KEY_CARD_AI_UNLOADABLE) else putStringSet(KEY_CARD_AI_UNLOADABLE, entries)
+        }
+    }
+
     fun unregisterListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
         prefs.unregisterOnSharedPreferenceChangeListener(listener)
     }
@@ -73,5 +83,8 @@ class DevPrefs(context: Context) {
 
         // Module-only key (no SettingsRepository counterpart): the card scanner's chosen model.
         const val KEY_CARD_AI_MODEL = "card_ai_selected_model"
+
+        // Module-only key: card AI model versions that failed to load on every backend.
+        const val KEY_CARD_AI_UNLOADABLE = "card_ai_unloadable_models"
     }
 }
