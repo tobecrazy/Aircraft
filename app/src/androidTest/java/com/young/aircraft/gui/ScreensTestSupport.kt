@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.test.platform.app.InstrumentationRegistry
 import com.young.aircraft.ui.GameCoreView
 
@@ -205,30 +206,43 @@ internal fun Activity.hasTagNow(tag: String): Boolean {
     return found
 }
 
-/** Clicks the first node carrying [tag]; false when absent. */
-internal fun Activity.clickTag(tag: String): Boolean {
-    var clicked = false
-    runCatching {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val root = window.decorView.findSemanticsOwner()?.rootSemanticsNode
-            clicked = root?.clickOnTag(tag) ?: false
-        }
-    }
-    return clicked
-}
+/**
+ * Clicks the first node carrying [tag]; false when it never becomes clickable.
+ *
+ * Polls rather than trying once: a test clicks as soon as its activity is
+ * RESUMED, while the first Compose frame — and with it the semantics tree —
+ * only lands on a later Choreographer pass. A software-rendered CI emulator
+ * needs seconds for that frame, so a single attempt fails there while passing
+ * on a fast device.
+ */
+internal fun Activity.clickTag(tag: String, timeoutMs: Long = 10_000): Boolean =
+    pollClick(timeoutMs) { root -> root.clickOnTag(tag) }
 
 /** Clicks the first clickable node whose text contains [res]; false when absent. */
 internal fun Activity.clickText(res: Int): Boolean = clickText(scenarioString(res))
 
-internal fun Activity.clickText(text: String): Boolean {
-    var clicked = false
-    runCatching {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val root = window.decorView.findSemanticsOwner()?.rootSemanticsNode
-            clicked = root?.clickOnText(text) ?: false
+internal fun Activity.clickText(text: String, timeoutMs: Long = 10_000): Boolean =
+    pollClick(timeoutMs) { root -> root.clickOnText(text) }
+
+/** Retries [attempt] against the live semantics tree until it succeeds or time runs out. */
+private fun Activity.pollClick(
+    timeoutMs: Long,
+    attempt: (SemanticsNode) -> Boolean
+): Boolean {
+    val deadline = SystemClock.elapsedRealtime() + timeoutMs
+    while (true) {
+        var clicked = false
+        runCatching {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                val root = window.decorView.findSemanticsOwner()?.rootSemanticsNode
+                    ?: return@runOnMainSync
+                clicked = attempt(root)
+            }
         }
+        if (clicked) return true
+        if (SystemClock.elapsedRealtime() >= deadline) return false
+        Thread.sleep(100)
     }
-    return clicked
 }
 
 private fun Activity.hasTextNow(text: String): Boolean {
