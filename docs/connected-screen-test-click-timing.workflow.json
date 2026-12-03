@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Connected 屏幕测试的点击时序",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1180,
+      520
+    ]
+  },
+  "lanes": [
+    {
+      "id": "harness",
+      "label": "测试线程"
+    },
+    {
+      "id": "app",
+      "label": "Activity 主线程"
+    },
+    {
+      "id": "compose",
+      "label": "Compose 渲染"
+    }
+  ],
+  "phases": [
+    {
+      "id": "launch",
+      "label": "启动",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "frame",
+      "label": "首帧",
+      "fromCol": 2,
+      "toCol": 3
+    },
+    {
+      "id": "click",
+      "label": "轮询点击",
+      "fromCol": 4,
+      "toCol": 4,
+      "variant": "emphasis"
+    },
+    {
+      "id": "verify",
+      "label": "断言收尾",
+      "fromCol": 5,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "mainPath": [
+    "h_open",
+    "a_launch",
+    "a_resume",
+    "c_frame",
+    "h_poll",
+    "a_click",
+    "h_assert"
+  ],
+  "nodes": [
+    {
+      "id": "h_open",
+      "lane": "harness",
+      "col": 0,
+      "type": "frontend",
+      "label": "openScreen",
+      "sublabel": "启动 + 等待"
+    },
+    {
+      "id": "a_launch",
+      "lane": "app",
+      "col": 0,
+      "type": "backend",
+      "label": "startActivity",
+      "sublabel": "NEW_TASK"
+    },
+    {
+      "id": "a_resume",
+      "lane": "app",
+      "col": 1,
+      "type": "backend",
+      "label": "onResume",
+      "sublabel": "生命周期回调"
+    },
+    {
+      "id": "c_frame",
+      "lane": "compose",
+      "col": 3,
+      "width": 150,
+      "type": "backend",
+      "label": "首个 Choreographer 帧",
+      "sublabel": "语义树才可遍历"
+    },
+    {
+      "id": "h_poll",
+      "lane": "harness",
+      "col": 4,
+      "type": "frontend",
+      "label": "pollClick",
+      "sublabel": "100ms × 10s"
+    },
+    {
+      "id": "a_click",
+      "lane": "app",
+      "col": 5,
+      "type": "backend",
+      "label": "触发 OnClick",
+      "sublabel": "随后 finish()"
+    },
+    {
+      "id": "h_assert",
+      "lane": "harness",
+      "col": 5,
+      "type": "frontend",
+      "label": "断言收尾",
+      "sublabel": "closeScreen"
+    }
+  ],
+  "edges": [
+    {
+      "from": "h_open",
+      "to": "a_launch",
+      "label": "startActivity",
+      "variant": "emphasis"
+    },
+    {
+      "from": "a_launch",
+      "to": "a_resume"
+    },
+    {
+      "from": "a_resume",
+      "to": "c_frame",
+      "label": "setContent"
+    },
+    {
+      "from": "c_frame",
+      "to": "h_poll",
+      "label": "tag 可见"
+    },
+    {
+      "from": "h_poll",
+      "to": "a_click",
+      "label": "invoke OnClick"
+    },
+    {
+      "from": "a_click",
+      "to": "h_assert"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "为什么单次点击会失败",
+      "items": [
+        "RESUMED 早于第一个 Compose 帧",
+        "软渲染的 CI 模拟器首帧要数秒，此时语义树还是空的",
+        "旧 clickTag 只尝试一次就返回 false"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "轮询修复",
+      "items": [
+        "clickTag / clickText 都走 pollClick",
+        "100ms 重试，默认 10s 上限",
+        "clickTagScrolling 每次只等 300ms 再滚动，避免折叠区外的行卡住"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "验证范围",
+      "items": [
+        "本地 Pixel 9 Pro AVD 整类通过",
+        "CI（API 35 + swiftshader）曾在该用例首条断言失败",
+        "修复后 app + developtools 全部 connected 套件通过"
+      ]
+    }
+  ]
+}
