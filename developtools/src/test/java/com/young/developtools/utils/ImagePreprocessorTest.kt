@@ -5,7 +5,9 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.RadialGradient
 import android.graphics.Rect
+import android.graphics.Shader
 import com.young.developtools.data.OcrLine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -111,10 +113,10 @@ class ImagePreprocessorTest {
     }
 
     @Test
-    fun `live crop keeps the card and nothing around it`() {
+    fun `a still is cropped to the card and nothing around it`() {
         val photo = framedCard()
 
-        val crop = checkNotNull(ImagePreprocessor.cropCard(photo, maxLongSide = 1600))
+        val crop = checkNotNull(ImagePreprocessor.rectifyStillCard(photo, maxLongSide = 1600)).bitmap
         val withMargin = ImagePreprocessor.localizeCardForOcr(photo, maxLongSide = 1600).bitmap
 
         assertEquals(1.586f, crop.width.toFloat() / crop.height, 0.02f)
@@ -122,7 +124,7 @@ class ImagePreprocessorTest {
         val middle = crop.height / 2
         assertTrue(Color.red(crop.getPixel(2, middle)) < 120)
         assertTrue(Color.red(crop.getPixel(crop.width - 3, middle)) < 215)
-        // The OCR rectification keeps a margin of table around the card.
+        // The gallery's OCR rectification keeps a margin of table around the card.
         assertTrue(Color.red(withMargin.getPixel(1, withMargin.height / 2)) > 215)
         crop.recycle()
         withMargin.recycle()
@@ -130,19 +132,29 @@ class ImagePreprocessorTest {
     }
 
     @Test
-    fun `a frame without a card has nothing to crop`() {
-        val frame = solidBitmap(Color.rgb(210, 210, 210), width = 800, height = 600)
+    fun `a card running off the frame is not located as a whole card`() {
+        val frame = solidBitmap(TABLE, width = 800, height = 600)
+        Canvas(frame).drawRect(480f, 170f, 900f, 435f, Paint().apply { color = CARD_FACE })
 
-        assertNull(ImagePreprocessor.cropCard(frame, maxLongSide = 1600))
+        assertNull(ImagePreprocessor.detectCardQuad(frame))
         frame.recycle()
     }
 
     @Test
-    fun `a card running off the frame is not cropped as a whole card`() {
-        val frame = solidBitmap(TABLE, width = 800, height = 600)
-        Canvas(frame).drawRect(480f, 170f, 900f, 435f, Paint().apply { color = CARD_FACE })
+    fun `vignetting on an empty scene is not taken for a card`() {
+        // Bright centre falling off to dark corners, stretched to the frame's
+        // aspect: the colour mask sees a card-shaped blob, but it has no edge.
+        val frame = Bitmap.createBitmap(800, 600, Bitmap.Config.ARGB_8888)
+        val shader = RadialGradient(
+            0f, 0f, 300f,
+            Color.rgb(200, 200, 200), Color.rgb(90, 90, 90),
+            Shader.TileMode.CLAMP,
+        ).apply {
+            setLocalMatrix(Matrix().apply { setScale(1.333f, 1f); postTranslate(400f, 300f) })
+        }
+        Canvas(frame).drawRect(0f, 0f, 800f, 600f, Paint().apply { this.shader = shader })
 
-        assertNull(ImagePreprocessor.cropCard(frame, maxLongSide = 1600))
+        assertNull(ImagePreprocessor.detectCardQuad(frame))
         frame.recycle()
     }
 

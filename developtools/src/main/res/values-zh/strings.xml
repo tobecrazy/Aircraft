@@ -161,6 +161,7 @@ UA：%5$s
     <string name="card_scan_back">返回</string>
     <string name="card_scan_scanning">扫描中，请勿离开扫码内容...</string>
     <string name="card_scan_still_processing">已检测到卡片，正在拍照识别…</string>
+    <string name="card_scan_still_failed">没能从截图中识别出卡片，请调整卡片位置后保持稳定。</string>
     <string name="card_scan_captured_image">识别时拍到的卡片画面</string>
     <string name="card_scan_recognizing_image">正在识别图片…</string>
     <string name="card_scan_hint_bank">将银行卡放入框内。端侧 ML Kit OCR + Luhn 校验。</string>

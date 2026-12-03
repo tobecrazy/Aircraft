@@ -14,6 +14,7 @@ import org.opencv.android.Utils
 import org.opencv.core.Core
 import org.opencv.core.CvType
 import org.opencv.core.Mat
+import org.opencv.core.MatOfInt
 import org.opencv.core.MatOfPoint
 import org.opencv.core.MatOfPoint2f
 import org.opencv.core.Point
@@ -21,6 +22,7 @@ import org.opencv.core.Scalar
 import org.opencv.core.Size
 import org.opencv.geometry.Geometry
 import org.opencv.imgproc.Imgproc
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.hypot
@@ -77,11 +79,28 @@ internal object ImagePreprocessor {
     // to a few source pixels without the connected-component pass getting costly.
     private const val CARD_ANALYSIS_LONG_SIDE = 480
     private const val CARD_BACKGROUND_DISTANCE = 36f
-    private const val MIN_CARD_AREA_RATIO = 0.10f
+    // A landscape card in a portrait live frame covers at most ~35% of it, and
+    // ~8% when held at half the scan frame's width; 5% still leaves a still
+    // about 1000 px across the card. False positives are left to edge support.
+    private const val MIN_CARD_AREA_RATIO = 0.05f
+    // A card's centre must sit in the middle of the frame, where the user aims:
+    // within this fraction of the frame size from the centre on either axis.
+    private const val CENTRE_TOLERANCE = 0.3f
     // A quad covering nearly the whole image is the frame, or the paper or desk
     // the card lies on, not a card: it carries no localization at all.
     private const val MAX_CARD_AREA_RATIO = 0.85f
     private const val BORDER_TOUCH_RATIO = 0.01f
+    // Edge support: probes per side, kept off the rounded corners; each probe
+    // reads a profile reaching this fraction of the short side either way.
+    private const val EDGE_PROBES_PER_SIDE = 12
+    private const val EDGE_PROBE_INSET = 0.15f
+    private const val EDGE_PROFILE_POINTS = 5
+    private const val EDGE_PROFILE_REACH = 0.012f
+    // Low enough for a light card on white paper; a lighting gradient changes
+    // by a few levels across one profile.
+    private const val EDGE_SUPPORT_DISTANCE = 18f
+    private const val EDGE_SUPPORT_RATIO = 0.6f
+    private const val MIN_SUPPORTED_SIDES = 3
     // Aspect band for "looks like an ID-1 card" once perspective is allowed for;
     // wider than ISO's 1.586 but excludes A4 paper seen face-on (1.41) at its edge.
     private const val MIN_CARD_LIKE_ASPECT = 1.35f
@@ -100,12 +119,11 @@ internal object ImagePreprocessor {
     private const val RECTIFIED_MARGIN = 0.02f
     // Edge-path card detection (OpenCV only), tuned at CARD_ANALYSIS_LONG_SIDE.
     private const val EDGE_CLOSE_KERNEL = 5.0
-    // approxPolyDP tolerance as a fraction of the contour perimeter: loose
-    // enough to fold a rounded card corner into one vertex.
-    private const val EDGE_POLY_EPSILON = 0.02
-    private const val MIN_CANNY_LOW = 10.0
-    private const val MAX_CANNY_LOW = 100.0
-    private const val MAX_CANNY_HIGH = 220.0
+    // approxPolyDP tolerances, as fractions of the outline perimeter, tried
+    // from tight to loose until a rounded card corner folds into one vertex.
+    private val EDGE_POLY_EPSILONS = doubleArrayOf(0.02, 0.04, 0.06, 0.08)
+    private const val CANNY_LOW = 20.0
+    private const val CANNY_HIGH = 60.0
     // The live analysis view inside a 4:3 still: the analyzer keeps 92% of a
     // 16:9 frame, and 16:9 is 75% of 4:3 across the short side (0.92 x 0.75).
     private const val ANALYSIS_VIEW_LONG = 0.92f
@@ -194,16 +212,14 @@ internal object ImagePreprocessor {
             return max(horizontal, vertical) / min(horizontal, vertical).coerceAtLeast(1f)
         }
 
-        /** True when ([x], [y]) lies inside this convex quad, whichever way it winds. */
-        fun contains(x: Float, y: Float): Boolean {
-            val corners = listOf(topLeft, topRight, bottomRight, bottomLeft)
-            val sides = corners.indices.map { index ->
-                val start = corners[index]
-                val end = corners[(index + 1) % corners.size]
-                (end.x - start.x) * (y - start.y) - (end.y - start.y) * (x - start.x)
-            }
-            return sides.all { it >= 0f } || sides.all { it <= 0f }
+        /** True when the quad's centre lies in the middle of a [width] x [height] frame. */
+        fun isCentred(width: Int, height: Int): Boolean {
+            val centreX = (topLeft.x + topRight.x + bottomRight.x + bottomLeft.x) / 4f
+            val centreY = (topLeft.y + topRight.y + bottomRight.y + bottomLeft.y) / 4f
+            return abs(centreX - width / 2f) <= width * CENTRE_TOLERANCE &&
+                abs(centreY - height / 2f) <= height * CENTRE_TOLERANCE
         }
+
     }
 
     /**
@@ -238,24 +254,9 @@ internal object ImagePreprocessor {
     }
 
     /**
-     * Crops the card out of a live analysis frame: corners located, perspective
-     * corrected, no margin, so the result is the card and nothing around it.
-     * Live scanning reads only this crop, and shows it with the result. Null
-     * when no card is located. Returns a new bitmap; [source] stays the caller's.
-     */
-    internal fun cropCard(source: Bitmap, maxLongSide: Int): Bitmap? {
-        val bounded = enforceMaxLongSide(source, maxLongSide)
-        try {
-            val quad = runCatching { detectCardQuad(bounded) }.getOrNull() ?: return null
-            return runCatching { rectifyCard(bounded, quad, maxLongSide, margin = 0f) }.getOrNull()
-        } finally {
-            if (bounded !== source) bounded.recycle()
-        }
-    }
-
-    /**
-     * Crops the card out of a full-resolution camera still, like [cropCard].
-     * The corners are found and the warp is sampled on the full [source], and
+     * Crops the card out of a full-resolution camera still: corners located,
+     * perspective corrected, no margin, so the result is the card and nothing
+     * around it. The corners are found and the warp is sampled on the full [source], and
      * only the warped card is capped at [maxLongSide], so a card that fills part
      * of an 8 MP photo keeps up to [maxLongSide] pixels across instead of the
      * fraction left after bounding the whole photo first. Null when no card is
@@ -301,6 +302,14 @@ internal object ImagePreprocessor {
      * Finds the largest card-like quadrilateral in [source]. Coordinates are in
      * source pixels; null when no candidate passes the shape checks.
      */
+    /**
+     * Redacted outcome of the last [detectCardQuad] call: which detector
+     * stopped where, as counts and reason codes. Geometry only, no pixels or
+     * text; read for the live scanner's debug trace.
+     */
+    @Volatile
+    internal var lastDetectionTrace: String = ""
+
     internal fun detectCardQuad(source: Bitmap): CardQuad? {
         if (source.width < 32 || source.height < 32) return null
         val analysis = enforceMaxLongSide(source, CARD_ANALYSIS_LONG_SIDE)
@@ -309,30 +318,50 @@ internal object ImagePreprocessor {
             val height = analysis.height
             val pixels = IntArray(width * height)
             analysis.getPixels(pixels, 0, width, 0, 0, width, height)
+            val trace = StringBuilder()
             val mask = buildCardMask(pixels, width, height)
             // The card must reach the middle of the frame. When the border
             // median is the card itself (a frame-filling photo), the mask marks
             // the background instead and the centre is empty, so warping would
             // capture the table rather than the card.
-            val cleaned = mask?.let { openMask(it, width, height) }?.takeIf { isCentreCovered(it, width, height) }
+            val opened = mask?.let { openMask(it, width, height) }
+            val cleaned = opened?.takeIf { isCentreCovered(it, width, height) }
             val openCvQuad = if (cleaned != null && OpenCvSupport.isAvailable()) {
                 runCatching { openCvLargestQuad(cleaned, width, height) }.getOrNull()
             } else {
                 null
             }
+            // Redacted outcome of one candidate: its shape failure or its edge support.
+            fun describe(quad: CardQuad?): String = when (quad) {
+                null -> "none"
+                else -> plausibilityFailure(quad, width, height)
+                    ?: "sup${edgeSupportSides(pixels, width, height, quad)}"
+            }
             // A contour that fails the shape checks must not shadow the Kotlin
             // component result: both read the same mask, but they can disagree
             // on which blob is largest when a shadow touches the card.
-            val maskQuad = openCvQuad?.takeIf { isPlausibleCardQuad(it, width, height) }
-                ?: cleaned?.let { kotlinLargestQuad(it, width, height) }
-                    ?.takeIf { isPlausibleCardQuad(it, width, height) }
+            val isCard = { quad: CardQuad ->
+                isPlausibleCardQuad(quad, width, height) && hasEdgeSupport(pixels, width, height, quad)
+            }
+            val kotlinQuad = if (openCvQuad?.let(isCard) == true) null else cleaned?.let { kotlinLargestQuad(it, width, height) }
+            val maskQuad = openCvQuad?.takeIf(isCard) ?: kotlinQuad?.takeIf(isCard)
+            trace.append(
+                when {
+                    mask == null -> "mask=none"
+                    cleaned == null -> "mask=offCentre"
+                    else -> "mask cv=${describe(openCvQuad)} kt=${describe(kotlinQuad)}"
+                }
+            )
             // The colour mask fails when the card is close to its background or a
             // hand breaks the border sample; its outline edges usually survive.
             val edgeQuad = if (maskQuad == null && OpenCvSupport.isAvailable()) {
-                runCatching { openCvEdgeQuad(analysis) }.getOrNull()
+                trace.append(" edge ")
+                runCatching { openCvEdgeQuad(analysis, trace) { hasEdgeSupport(pixels, width, height, it) } }.getOrNull()
             } else {
                 null
             }
+            if (maskQuad == null && !OpenCvSupport.isAvailable()) trace.append(" edge=noOpenCv")
+            lastDetectionTrace = trace.append(if (maskQuad != null) " -> mask" else if (edgeQuad != null) " -> edge" else " -> none").toString()
             val quad = maskQuad ?: edgeQuad ?: return null
             return quad.scaled(
                 source.width.toFloat() / width,
@@ -740,6 +769,12 @@ internal object ImagePreprocessor {
             var largest: MatOfPoint? = null
             var largestArea = 0.0
             for (contour in contours) {
+                // A card in view does not reach the frame edge; background the mask
+                // also marked (a hand, the desk) usually does and would swallow it.
+                val box = Geometry.boundingRect(contour)
+                if (box.x <= 1 || box.y <= 1 || box.x + box.width >= width - 1 || box.y + box.height >= height - 1) {
+                    continue
+                }
                 val area = Geometry.contourArea(contour)
                 if (area > largestArea) {
                     largestArea = area
@@ -763,12 +798,12 @@ internal object ImagePreprocessor {
      * blurred grey copy, closed so a rounded corner or a finger over the edge
      * does not break the outline, then every contour that simplifies
      * (`approxPolyDP`) to a convex four-to-six-point polygon is a candidate.
-     * Candidates must cover the frame centre, which keeps a monitor or book
+     * Candidates must be centred in the frame, which keeps a monitor or book
      * edge off to the side from being taken for the card. Among those, the
      * innermost card-shaped one wins, so a card held over paper or a book is
      * preferred to the larger rectangle around it.
      */
-    private fun openCvEdgeQuad(analysis: Bitmap): CardQuad? {
+    private fun openCvEdgeQuad(analysis: Bitmap, trace: StringBuilder, supported: (CardQuad) -> Boolean): CardQuad? {
         val width = analysis.width
         val height = analysis.height
         val rgba = Mat()
@@ -781,41 +816,69 @@ internal object ImagePreprocessor {
             Utils.bitmapToMat(analysis, rgba)
             Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
             Imgproc.GaussianBlur(gray, gray, Size(5.0, 5.0), 0.0)
-            // Thresholds follow the scene's median brightness so a dim room and a
-            // bright desk both keep the card outline and drop sensor noise.
-            val median = percentileOf(gray, 0.5).toDouble()
-            val lower = (median * 0.66).coerceIn(MIN_CANNY_LOW, MAX_CANNY_LOW)
-            val upper = (median * 1.33).coerceIn(lower * 2, MAX_CANNY_HIGH)
-            Imgproc.Canny(gray, edges, lower, upper)
+            // Low fixed thresholds: a light card on white paper changes by only
+            // 20-40 grey levels at its edge. Brightness-scaled thresholds put that
+            // out of reach on a bright desk; the blur keeps sensor noise below them,
+            // and shape plus edge support filter the extra contours.
+            Imgproc.Canny(gray, edges, CANNY_LOW, CANNY_HIGH)
             Imgproc.morphologyEx(edges, edges, Imgproc.MORPH_CLOSE, kernel)
             Imgproc.findContours(edges, contours, hierarchy, Imgproc.RETR_LIST, Imgproc.CHAIN_APPROX_SIMPLE)
             val minPerimeter = 2.0 * (width + height) * MIN_CARD_EDGE_RATIO
             val candidates = mutableListOf<Pair<CardQuad, Float>>()
+            var polygons = 0
+            val shapes = mutableListOf<String>()
+            var offCentre = 0
+            var unsupported = 0
+            val shapeFailures = mutableMapOf<String, Int>()
             for (contour in contours) {
-                val curve = MatOfPoint2f(*contour.toArray())
-                val approx = MatOfPoint2f()
-                var polygon: MatOfPoint? = null
+                val points = contour.toArray()
+                if (points.size < 4) continue
+                val hullIndices = MatOfInt()
+                var hull: MatOfPoint2f? = null
                 try {
+                    // The hull bridges what breaks a card outline in practice: a
+                    // finger, glare or printing that touches the edge.
+                    Geometry.convexHull(contour, hullIndices)
+                    val hullPoints = hullIndices.toArray().map { points[it] }
+                    if (hullPoints.size < 4) continue
+                    val curve = MatOfPoint2f(*hullPoints.toTypedArray())
+                    hull = curve
                     val perimeter = Geometry.arcLength(curve, true)
                     if (perimeter < minPerimeter) continue
-                    Geometry.approxPolyDP(curve, approx, perimeter * EDGE_POLY_EPSILON, true)
-                    val points = approx.toArray()
-                    if (points.size !in 4..6) continue
-                    val convex = MatOfPoint(*points.map { Point(it.x, it.y) }.toTypedArray())
-                    polygon = convex
-                    if (!Geometry.isContourConvex(convex)) continue
+                    val corners = simplifyToCorners(curve, perimeter)
+                    polygons++
                     val accumulator = QuadAccumulator()
-                    points.forEach { accumulator.add(it.x.toFloat(), it.y.toFloat()) }
+                    corners.forEach { accumulator.add(it.x.toFloat(), it.y.toFloat()) }
                     val quad = accumulator.toQuad() ?: continue
-                    if (!isPlausibleCardQuad(quad, width, height)) continue
-                    if (!quad.contains(width / 2f, height / 2f)) continue
+                    if (DevLog.enabled) shapes += String.format(
+                        Locale.ROOT,
+                        "%.1f%%/r%.2f%s",
+                        polygonArea(listOf(quad.topLeft, quad.topRight, quad.bottomRight, quad.bottomLeft)) * 100f /
+                            (width * height),
+                        quad.aspect(),
+                        if (quad.isCentred(width, height)) "/c" else "",
+                    )
+                    val failure = plausibilityFailure(quad, width, height)
+                    if (failure != null) {
+                        shapeFailures[failure] = (shapeFailures[failure] ?: 0) + 1
+                        continue
+                    }
+                    if (!quad.isCentred(width, height)) {
+                        offCentre++
+                        continue
+                    }
+                    if (!supported(quad)) {
+                        unsupported++
+                        continue
+                    }
                     candidates += quad to polygonArea(listOf(quad.topLeft, quad.topRight, quad.bottomRight, quad.bottomLeft))
                 } finally {
-                    curve.release()
-                    approx.release()
-                    polygon?.release()
+                    hullIndices.release()
+                    hull?.release()
                 }
             }
+            trace.append("contours=${contours.size} polys=$polygons ${shapes.sortedDescending().take(6)} shape=$shapeFailures ")
+                .append("offCentre=$offCentre unsupported=$unsupported ok=${candidates.size}")
             // A card lying on paper, a book or a screen nests inside that object's
             // outline: the innermost card-shaped candidate is the card itself.
             return candidates.filter { (quad, _) -> quad.aspect() in MIN_CARD_LIKE_ASPECT..MAX_CARD_LIKE_ASPECT }
@@ -829,6 +892,28 @@ internal object ImagePreprocessor {
             hierarchy.release()
             kernel.release()
         }
+    }
+
+    /**
+     * Reduces a convex outline to its corners: the tightest `approxPolyDP`
+     * tolerance that leaves four to six points (a rounded or chipped corner
+     * may keep an extra one), else the minimum-area rectangle around it.
+     */
+    private fun simplifyToCorners(hull: MatOfPoint2f, perimeter: Double): Array<Point> {
+        for (epsilon in EDGE_POLY_EPSILONS) {
+            val approx = MatOfPoint2f()
+            try {
+                Geometry.approxPolyDP(hull, approx, perimeter * epsilon, true)
+                val simplified = approx.toArray()
+                if (simplified.size in 4..6) return simplified
+                if (simplified.size < 4) break
+            } finally {
+                approx.release()
+            }
+        }
+        val box = Array(4) { Point() }
+        Geometry.minAreaRect(hull).points(box)
+        return box
     }
 
     /** Kotlin path: 4-connected components, largest one reduced to its extremes. */
@@ -845,11 +930,13 @@ internal object ImagePreprocessor {
             stack[top++] = start
             labels[start] = label
             var size = 0
+            var touchesBorder = false
             while (top > 0) {
                 val index = stack[--top]
                 size++
                 val x = index % width
                 val y = index / width
+                if (x == 0 || y == 0 || x == width - 1 || y == height - 1) touchesBorder = true
                 if (x > 0) {
                     val next = index - 1
                     if (mask[next].toInt() != 0 && labels[next] == -1) {
@@ -879,7 +966,8 @@ internal object ImagePreprocessor {
                     }
                 }
             }
-            if (size > bestSize) {
+            // As in the OpenCV path: background reaching the frame edge is not the card.
+            if (!touchesBorder && size > bestSize) {
                 bestSize = size
                 bestLabel = label
             }
@@ -937,20 +1025,87 @@ internal object ImagePreprocessor {
         }
     }
 
-    private fun isPlausibleCardQuad(quad: CardQuad, width: Int, height: Int): Boolean {
+    /**
+     * True when the image really changes across at least three of the quad's
+     * sides (one may be under a finger). A card edge is a step, or at least a
+     * thin outline; vignetting, a lamp's falloff or a shadow is a gradient that
+     * changes little across a few pixels, so a quad traced around one by the
+     * colour mask is rejected. Each side is probed at evenly spaced points away
+     * from the rounded corners, with a short profile across the side; a probe
+     * counts when any two profile samples differ by [EDGE_SUPPORT_DISTANCE].
+     */
+    private fun hasEdgeSupport(pixels: IntArray, width: Int, height: Int, quad: CardQuad): Boolean =
+        edgeSupportSides(pixels, width, height, quad) >= MIN_SUPPORTED_SIDES
+
+    private fun edgeSupportSides(pixels: IntArray, width: Int, height: Int, quad: CardQuad): Int {
+        val corners = listOf(quad.topLeft, quad.topRight, quad.bottomRight, quad.bottomLeft)
+        val reach = (minOf(width, height) * EDGE_PROFILE_REACH).coerceAtLeast(2f)
+        val thresholdSq = EDGE_SUPPORT_DISTANCE * EDGE_SUPPORT_DISTANCE
+        val profile = IntArray(EDGE_PROFILE_POINTS)
+        var supportedSides = 0
+        for (side in corners.indices) {
+            val start = corners[side]
+            val end = corners[(side + 1) % corners.size]
+            val length = distance(start, end)
+            if (length < 1f) continue
+            val normalX = -(end.y - start.y) / length
+            val normalY = (end.x - start.x) / length
+            var probes = 0
+            var strong = 0
+            for (step in 0 until EDGE_PROBES_PER_SIDE) {
+                val t = EDGE_PROBE_INSET + (1f - 2 * EDGE_PROBE_INSET) * step / (EDGE_PROBES_PER_SIDE - 1)
+                val x = start.x + (end.x - start.x) * t
+                val y = start.y + (end.y - start.y) * t
+                var inBounds = true
+                for (point in 0 until EDGE_PROFILE_POINTS) {
+                    val along = reach * (2f * point / (EDGE_PROFILE_POINTS - 1) - 1f)
+                    val px = (x + normalX * along).roundToInt()
+                    val py = (y + normalY * along).roundToInt()
+                    if (px !in 0 until width || py !in 0 until height) {
+                        inBounds = false
+                        break
+                    }
+                    profile[point] = pixels[py * width + px]
+                }
+                if (!inBounds) continue
+                probes++
+                if (profileHasStep(profile, thresholdSq)) strong++
+            }
+            if (probes > 0 && strong >= probes * EDGE_SUPPORT_RATIO) supportedSides++
+        }
+        return supportedSides
+    }
+
+    private fun profileHasStep(profile: IntArray, thresholdSq: Float): Boolean {
+        for (first in profile.indices) {
+            for (second in first + 1 until profile.size) {
+                val red = Color.red(profile[first]) - Color.red(profile[second])
+                val green = Color.green(profile[first]) - Color.green(profile[second])
+                val blue = Color.blue(profile[first]) - Color.blue(profile[second])
+                if (red * red + green * green + blue * blue >= thresholdSq) return true
+            }
+        }
+        return false
+    }
+
+    private fun isPlausibleCardQuad(quad: CardQuad, width: Int, height: Int): Boolean =
+        plausibilityFailure(quad, width, height) == null
+
+    /** Why [quad] is not card-shaped, for the redacted detection trace; null when it is. */
+    private fun plausibilityFailure(quad: CardQuad, width: Int, height: Int): String? {
         val points = listOf(quad.topLeft, quad.topRight, quad.bottomRight, quad.bottomLeft)
         if (points.any { it.x < -2f || it.x > width + 2f || it.y < -2f || it.y > height + 2f }) {
-            return false
+            return "bounds"
         }
         val area = polygonArea(points)
-        if (area < width * height * MIN_CARD_AREA_RATIO) return false
-        if (area > width * height * MAX_CARD_AREA_RATIO) return false
+        if (area < width * height * MIN_CARD_AREA_RATIO) return "small"
+        if (area > width * height * MAX_CARD_AREA_RATIO) return "large"
         // A card in view has all four corners inside the frame. A corner on the
         // border means the card runs off the image (or the quad is background the
         // mask marked), so the crop would not be the whole card.
         val margin = (minOf(width, height) * BORDER_TOUCH_RATIO).coerceAtLeast(2f)
         if (points.any { it.x <= margin || it.x >= width - margin || it.y <= margin || it.y >= height - margin }) {
-            return false
+            return "border"
         }
 
         val top = distance(quad.topLeft, quad.topRight)
@@ -958,15 +1113,15 @@ internal object ImagePreprocessor {
         val bottom = distance(quad.bottomLeft, quad.bottomRight)
         val left = distance(quad.topLeft, quad.bottomLeft)
         val minEdge = minOf(top, right, bottom, left)
-        if (minEdge < minOf(width, height) * MIN_CARD_EDGE_RATIO) return false
-        if (max(top, bottom) / min(top, bottom).coerceAtLeast(1f) > MAX_EDGE_PAIR_RATIO) return false
-        if (max(left, right) / min(left, right).coerceAtLeast(1f) > MAX_EDGE_PAIR_RATIO) return false
+        if (minEdge < minOf(width, height) * MIN_CARD_EDGE_RATIO) return "short"
+        if (max(top, bottom) / min(top, bottom).coerceAtLeast(1f) > MAX_EDGE_PAIR_RATIO) return "skew"
+        if (max(left, right) / min(left, right).coerceAtLeast(1f) > MAX_EDGE_PAIR_RATIO) return "skew"
 
         val averageWidth = (top + bottom) / 2f
         val averageHeight = (left + right) / 2f
         val aspect = max(averageWidth, averageHeight) /
             min(averageWidth, averageHeight).coerceAtLeast(1f)
-        if (aspect !in MIN_CARD_ASPECT..MAX_CARD_ASPECT) return false
+        if (aspect !in MIN_CARD_ASPECT..MAX_CARD_ASPECT) return "aspect"
 
         val angles = listOf(
             angleAt(quad.bottomLeft, quad.topLeft, quad.topRight),
@@ -974,7 +1129,7 @@ internal object ImagePreprocessor {
             angleAt(quad.topRight, quad.bottomRight, quad.bottomLeft),
             angleAt(quad.bottomRight, quad.bottomLeft, quad.topLeft),
         )
-        return angles.all { it in MIN_CORNER_ANGLE..MAX_CORNER_ANGLE }
+        return if (angles.all { it in MIN_CORNER_ANGLE..MAX_CORNER_ANGLE }) null else "angle"
     }
 
     private fun polygonArea(points: List<PointF>): Float {

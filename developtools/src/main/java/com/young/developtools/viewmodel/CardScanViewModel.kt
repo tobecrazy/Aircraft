@@ -108,8 +108,8 @@ data class CardScanUiState(
      * [CardScanViewModel.onStillCaptureFailed].
      */
     val stillCaptureRequest: Int = 0,
-    /** A requested still is being captured or read; live frames keep running. */
-    val isStillProcessing: Boolean = false,
+    /** Where the live scanner is in capturing and reading a still. */
+    val stillPhase: StillPhase = StillPhase.NONE,
     /**
      * The card image a live result was read from (rectified and upright when
      * the card was located), shown with the result. In memory only: never
@@ -119,7 +119,18 @@ data class CardScanUiState(
 ) {
     val hasResult: Boolean
         get() = bankCard != null || idPortrait != null || idEmblem != null
+
+    val isStillProcessing: Boolean
+        get() = stillPhase != StillPhase.NONE
 }
+
+/**
+ * Live scanning is sequential: the preview runs until a card outline is
+ * found ([NONE]), stays on while the still is taken ([CAPTURING]), then stops
+ * while the cropped still is read ([RECOGNIZING]). A still that yields nothing
+ * returns to [NONE] and the preview resumes.
+ */
+enum class StillPhase { NONE, CAPTURING, RECOGNIZING }
 
 /** Availability of the on-device AI fallback; UNAVAILABLE hides it entirely. */
 enum class AiModelStatus { UNAVAILABLE, MISSING, READY }
@@ -169,8 +180,6 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     private val bankCandidateCounts = mutableMapOf<String, Int>()
     // Details read from the same frames as recentFrameTexts; voted on when the number locks.
     private val recentFrameDetails = ArrayDeque<BankCardDetails>()
-    // Frame details the locked number was shown with; the lock-time Chinese pass re-votes on them.
-    private var lockedFrameDetails: List<BankCardDetails> = emptyList()
     private val idPortraitFrames = ArrayDeque<IdCardPortrait>()
     private val idEmblemFrames = ArrayDeque<IdCardEmblem>()
 
@@ -185,13 +194,10 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     private val recognitionBusy = AtomicBoolean(false)
 
     private val stillGate = StillCaptureGate()
+    private var lastDetectionLogAt = 0L
     // Assigned on the camera's still executor, cancelled from the main thread.
     @Volatile
     private var stillJob: Job? = null
-    @Volatile
-    private var preferredBankCardRotation: Float? = null
-    @Volatile
-    private var missedPreferredRotationFrames = 0
 
     // Redacted stage summary of the last gallery scan. Never contains OCR text,
     // card digits, bitmaps, or hashes; cleared when a scan starts or resets.
@@ -204,7 +210,6 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     fun selectCardType(cardType: CardType) {
         if (_uiState.value.cardType == cardType) return
         clearVotes()
-        lockedFrameDetails = emptyList()
         cancelStill()
         _uiState.update {
             CardScanUiState(
@@ -256,8 +261,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             val count = (bankCandidateCounts[candidate.number] ?: 0) + 1
             bankCandidateCounts[candidate.number] = count
             if (count >= STABLE_CONFIRM_COUNT) {
-                lockedFrameDetails = recentFrameDetails.toList()
-                val details = mergeLiveBankCardDetails(lockedFrameDetails, lockPass = null)
+                val details = mergeLiveBankCardDetails(recentFrameDetails.toList(), lockPass = null)
                 clearVotes()
                 stopStillForResult()
                 _uiState.update {
@@ -348,11 +352,12 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     }
 
     /**
-     * Live frame handoff. Takes ownership of [bitmap]: it is recycled once
-     * recognition completes, or immediately when the frame is dropped.
+     * Live frame handoff. Takes ownership of [bitmap]: it is recycled once the
+     * frame is checked, or immediately when it is dropped. Frames only look for
+     * the card outline; the card is read from the still taken once it is found.
      */
     fun recognizeFrame(bitmap: Bitmap) {
-        if (_uiState.value.hasResult) {
+        if (_uiState.value.hasResult || _uiState.value.stillPhase == StillPhase.RECOGNIZING) {
             bitmap.recycle()
             return
         }
@@ -360,182 +365,42 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             bitmap.recycle()
             return
         }
-        val cardType = _uiState.value.cardType
         viewModelScope.launch {
-            // Crop first, read second: only a located card is read, and the crop
-            // the result came from is the image shown with it.
-            var card: Bitmap? = null
             try {
-                card = withContext(Dispatchers.Default) {
-                    ImagePreprocessor.cropCard(bitmap, LIVE_OCR_LONG_SIDE)
+                val (cardFound, detection) = withContext(Dispatchers.Default) {
+                    val found = runCatching { ImagePreprocessor.detectCardQuad(bitmap) != null }.getOrDefault(false)
+                    found to ImagePreprocessor.lastDetectionTrace
                 }
-                if (card == null) {
-                    onLiveCardDetection(cardFound = false)
-                    return@launch
+                val now = SystemClock.elapsedRealtime()
+                if (DevLog.enabled && now - lastDetectionLogAt >= DETECTION_LOG_INTERVAL_MS) {
+                    lastDetectionLogAt = now
+                    // Detector stages and counts only: no pixels, text or card data.
+                    DevLog.d(TRACE_TAG) { "detect ${bitmap.width}x${bitmap.height} hint=${_uiState.value.hint} $detection" }
                 }
-                when (cardType) {
-                    CardType.BANK_CARD -> recognizeLiveBankCard(card)
-                    CardType.ID_CARD -> recognizeLiveIdCard(card)
-                }
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (_: Exception) {
-                _uiState.update { it.copy(errorRes = R.string.card_scan_error) }
+                onLiveCardDetection(cardFound)
             } finally {
                 recognitionBusy.set(false)
-                card?.let { if (!it.isRecycled) it.recycle() }
                 if (!bitmap.isRecycled) bitmap.recycle()
             }
         }
     }
 
     /**
-     * Live ID-card path on the cropped card. The crop is landscape but its
-     * upright direction is unknown, so the other orientation is read only when
-     * the first yields neither side.
-     */
-    private suspend fun recognizeLiveIdCard(card: Bitmap) {
-        for (orientation in floatArrayOf(0f, 180f)) {
-            val oriented = if (orientation == 0f) {
-                card
-            } else {
-                withContext(Dispatchers.Default) { ImagePreprocessor.rotateForOcr(card, orientation, LIVE_OCR_LONG_SIDE) }
-            }
-            try {
-                val visionText = chineseRecognizer.process(InputImage.fromBitmap(oriented, 0)).await()
-                val lines = visionText.toOcrLines()
-                if (parseIdCardPortrait(lines) == null && parseIdCardEmblem(lines) == null) continue
-                val wasLocked = _uiState.value.hasResult
-                onTextRecognized(visionText.text, lines)
-                if (!wasLocked && _uiState.value.hasResult) {
-                    val snapshot = withContext(Dispatchers.Default) { ImagePreprocessor.previewSnapshot(oriented, 0f) }
-                    _uiState.update {
-                        if (it.cardType == CardType.ID_CARD && it.hasResult) it.copy(capturedCard = snapshot) else it
-                    }
-                    return
-                }
-                break
-            } finally {
-                if (oriented !== card && !oriented.isRecycled) oriented.recycle()
-            }
-        }
-        onLiveCardDetection(cardFound = true)
-    }
-
-    /**
-     * Live bank-card path on the cropped card. The crop is landscape but its
-     * upright direction is unknown: the orientation that last read a number is
-     * tried first. Raw OCR is always first; the heavier variants only run when
-     * it produced no card.
-     */
-    private suspend fun recognizeLiveBankCard(card: Bitmap) {
-        var recognizedText = ""
-        var detailText = ""
-        var successfulOrientation: Float? = null
-        run {
-            val orientations = if (preferredBankCardRotation == 180f) listOf(180f, 0f) else listOf(0f, 180f)
-            for (orientation in orientations) {
-                val oriented = if (orientation == 0f) {
-                    card
-                } else {
-                    withContext(Dispatchers.Default) {
-                        ImagePreprocessor.rotateForOcr(card, orientation, LIVE_OCR_LONG_SIDE)
-                    }
-                }
-                val rawText: String
-                try {
-                    recognizedText = recognizerFor(CardType.BANK_CARD)
-                        .process(InputImage.fromBitmap(oriented, 0))
-                        .await()
-                        .text
-                    rawText = recognizedText
-                    if (parseBankCards(recognizedText).isEmpty()) {
-                        val enhanced = withContext(Dispatchers.Default) {
-                            ImagePreprocessor.enhanceForOcr(oriented, LIVE_OCR_LONG_SIDE)
-                        }
-                        try {
-                            recognizedText = recognizerFor(CardType.BANK_CARD)
-                                .process(InputImage.fromBitmap(enhanced, 0))
-                                .await()
-                                .text
-                        } finally {
-                            if (!enhanced.isRecycled) enhanced.recycle()
-                        }
-                    }
-                    // Silver-embossed: min(R,G,B) separates silver/white
-                    // digits from coloured backgrounds far better than
-                    // standard grayscale. Try only the first (soft) variant
-                    // in the live path to stay bounded.
-                    if (parseBankCards(recognizedText).isEmpty()) {
-                        val silverVariants = withContext(Dispatchers.Default) {
-                            ImagePreprocessor.enhanceForOcrSilverEmbossed(oriented, LIVE_OCR_LONG_SIDE)
-                        }
-                        for (variant in silverVariants) {
-                            try {
-                                val silverText = recognizerFor(CardType.BANK_CARD)
-                                    .process(InputImage.fromBitmap(variant, 0))
-                                    .await()
-                                    .text
-                                if (parseBankCards(silverText).isNotEmpty()) {
-                                    recognizedText = silverText
-                                    break
-                                }
-                            } finally {
-                                if (!variant.isRecycled) variant.recycle()
-                            }
-                        }
-                    }
-                    if (parseBankCards(recognizedText).isEmpty()) {
-                        liveRowPass(oriented)?.let { recognizedText = it }
-                    }
-                } finally {
-                    if (oriented !== card && !oriented.isRecycled) oriented.recycle()
-                }
-                // The first orientation's text unless a later one is the upright card.
-                if (detailText.isEmpty()) detailText = rawText
-                if (parseBankCards(recognizedText).isNotEmpty()) {
-                    successfulOrientation = orientation
-                    detailText = rawText
-                    break
-                }
-            }
-
-            if (successfulOrientation != null) {
-                preferredBankCardRotation = successfulOrientation
-                missedPreferredRotationFrames = 0
-            } else if (preferredBankCardRotation != null) {
-                missedPreferredRotationFrames++
-                if (missedPreferredRotationFrames >= PREFERRED_ROTATION_MISS_LIMIT) {
-                    preferredBankCardRotation = null
-                    missedPreferredRotationFrames = 0
-                }
-            }
-            val wasLocked = _uiState.value.bankCard != null
-            onTextRecognized(recognizedText, detailText = detailText)
-            val locked = _uiState.value.bankCard
-            if (!wasLocked && locked != null && successfulOrientation != null) {
-                // The orientation that read the number shows the card upright.
-                val snapshot = withContext(Dispatchers.Default) {
-                    ImagePreprocessor.previewSnapshot(card, successfulOrientation)
-                }
-                _uiState.update { if (it.bankCard?.number == locked.number) it.copy(capturedCard = snapshot) else it }
-                readLockedCardIssuer(card, successfulOrientation, locked)
-                return
-            }
-            onLiveCardDetection(cardFound = true)
-        }
-    }
-
-    /**
      * Asks the screen for a full-resolution still once [StillCaptureGate] sees
-     * a sharp card in consecutive frames. The analysis frame is a 1080p crop;
-     * the still gives the card several times the pixels for the same OCR passes.
+     * a sharp card outline in consecutive frames. The analysis frame is a
+     * 1080p crop; the still gives the card several times the pixels.
      */
     private fun onLiveCardDetection(cardFound: Boolean) {
         if (_uiState.value.hasResult) return
         val sharp = _uiState.value.hint != ScanHint.BLUR
-        if (stillGate.onFrame(cardFound, sharp, SystemClock.elapsedRealtime())) {
-            _uiState.update { it.copy(stillCaptureRequest = it.stillCaptureRequest + 1, isStillProcessing = true) }
+        val request = stillGate.onFrame(cardFound, sharp, SystemClock.elapsedRealtime())
+        _uiState.update {
+            when {
+                request -> it.copy(stillCaptureRequest = it.stillCaptureRequest + 1, stillPhase = StillPhase.CAPTURING)
+                // The camera never answered and the gate let the request expire.
+                it.stillPhase == StillPhase.CAPTURING && !stillGate.isInFlight -> it.copy(stillPhase = StillPhase.NONE)
+                else -> it
+            }
         }
     }
 
@@ -555,17 +420,21 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             finishStill()
             return
         }
+        // The still is in hand: the screen stops the preview while it is read.
+        _uiState.update { it.copy(stillPhase = StillPhase.RECOGNIZING) }
         stillJob = viewModelScope.launch(Dispatchers.Default) {
             val startedAt = SystemClock.elapsedRealtime()
+            var cancelled = false
             try {
                 when (cardType) {
                     CardType.BANK_CARD -> recognizeBankCardFromGallery(bitmap, still = true)
                     CardType.ID_CARD -> recognizeIdCardStill(bitmap)
                 }
             } catch (cancellation: CancellationException) {
+                cancelled = true
                 throw cancellation
             } catch (_: Exception) {
-                // Best effort: live frames keep scanning, so no error is shown.
+                // Reported below like any still that read nothing.
             } finally {
                 if (!bitmap.isRecycled) bitmap.recycle()
                 DevLog.d(TRACE_TAG) {
@@ -573,16 +442,24 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                         "result=${_uiState.value.hasResult}"
                 }
                 // An unread still is not kept: only a result's card stays in memory.
-                _uiState.update { if (it.hasResult) it else it.copy(capturedCard = null) }
+                // The preview resumes; a rescan or mode switch needs no message.
+                _uiState.update {
+                    when {
+                        it.hasResult -> it
+                        cancelled -> it.copy(capturedCard = null)
+                        else -> it.copy(capturedCard = null, messageRes = R.string.card_scan_still_failed)
+                    }
+                }
                 finishStill()
             }
         }
     }
 
     /**
-     * Keeps the cropped still card in memory before it is read, so the screen
-     * can show what is being recognized; a result replaces it with the upright
-     * copy, and [recognizeStill] drops it when no result comes of it.
+     * Keeps the cropped still card in memory before it is read; the screen
+     * shows it in place of the stopped preview while it is recognized. A result
+     * replaces it with the upright copy, and [recognizeStill] drops it when no
+     * result comes of it.
      */
     private suspend fun keepStillCapture(card: Bitmap) {
         val snapshot = withContext(Dispatchers.Default) { ImagePreprocessor.previewSnapshot(card, 0f) }
@@ -597,14 +474,14 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
 
     private fun finishStill() {
         stillGate.finish(SystemClock.elapsedRealtime())
-        _uiState.update { it.copy(isStillProcessing = false) }
+        _uiState.update { it.copy(stillPhase = StillPhase.NONE) }
     }
 
     private fun cancelStill() {
         stillJob?.cancel()
         stillJob = null
         stillGate.reset()
-        _uiState.update { it.copy(isStillProcessing = false) }
+        _uiState.update { it.copy(stillPhase = StillPhase.NONE) }
     }
 
     /** A live frame produced the result: scanning stops, so a still being read is no longer needed. */
@@ -657,64 +534,6 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         } finally {
             if (!card.isRecycled) card.recycle()
         }
-    }
-
-    /**
-     * One Chinese OCR pass on the frame that locked [locked]: the Latin model
-     * cannot read Chinese bank names or the 银联 logo. Runs once per lock, so
-     * the live frame rate is unaffected.
-     */
-    private suspend fun readLockedCardIssuer(card: Bitmap, orientation: Float, locked: BankCard) {
-        val frames = lockedFrameDetails
-        val oriented = if (orientation == 0f) {
-            card
-        } else {
-            withContext(Dispatchers.Default) { ImagePreprocessor.rotateForOcr(card, orientation, LIVE_OCR_LONG_SIDE) }
-        }
-        val lockPass = try {
-            parseBankCardDetails(chineseRecognizer.process(InputImage.fromBitmap(oriented, 0)).await().text)
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (_: Exception) {
-            // The number is already shown; a failed extra pass just leaves the details as voted.
-            return
-        } finally {
-            if (oriented !== card && !oriented.isRecycled) oriented.recycle()
-        }
-        val details = mergeLiveBankCardDetails(frames, lockPass)
-        _uiState.update {
-            // A rescan meanwhile cleared or replaced the card: drop the stale details.
-            if (it.bankCard?.number != locked.number) it else it.copy(bankDetails = details.takeUnless(BankCardDetails::isEmpty))
-        }
-    }
-
-    /** Bounded live fallback: wide band, binary band, then the flattened number line. */
-    private suspend fun liveRowPass(card: Bitmap): String? {
-        val variants = listOf<() -> Bitmap?>(
-            { ImagePreprocessor.prepareBankCardNumberBandForOcr(card, LIVE_OCR_LONG_SIDE) },
-            { ImagePreprocessor.prepareBankCardNumberBandBinaryForOcr(card, LIVE_OCR_LONG_SIDE) },
-            { ImagePreprocessor.prepareBankCardNumberLineRawForOcr(card, LIVE_OCR_LONG_SIDE) },
-            { ImagePreprocessor.prepareBankCardNumberLineForOcr(card, LIVE_OCR_LONG_SIDE) },
-            {
-                ImagePreprocessor.prepareBankCardNumberLineAdaptiveForOcr(
-                    card, LIVE_OCR_LONG_SIDE
-                )
-            },
-            { ImagePreprocessor.prepareBankCardNumberLineStrongForOcr(card, LIVE_OCR_LONG_SIDE) },
-        )
-        for (create in variants) {
-            val bitmap = withContext(Dispatchers.Default) { create() } ?: continue
-            try {
-                val text = recognizerFor(CardType.BANK_CARD)
-                    .process(InputImage.fromBitmap(bitmap, 0))
-                    .await()
-                    .text
-                if (parseBankCards(text).isNotEmpty()) return text
-            } finally {
-                if (!bitmap.isRecycled) bitmap.recycle()
-            }
-        }
-        return null
     }
 
     /**
@@ -1642,7 +1461,6 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
 
     fun resetScan() {
         clearVotes()
-        lockedFrameDetails = emptyList()
         cancelStill()
         lastScanTrace = emptyList()
         _uiState.update {
@@ -1667,8 +1485,6 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         bankCandidateCounts.clear()
         idPortraitFrames.clear()
         idEmblemFrames.clear()
-        preferredBankCardRotation = null
-        missedPreferredRotationFrames = 0
     }
 
     /** Advisory only: a hint never blocks recognition. */
@@ -1711,11 +1527,10 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         const val RECENT_FRAME_LIMIT = 30
         const val FRAME_WINDOW = 12
         const val STABLE_CONFIRM_COUNT = 3
-        const val PREFERRED_ROTATION_MISS_LIMIT = 5
-        const val LIVE_OCR_LONG_SIDE = 1600
         const val MAX_OCR_LONG_SIDE = 2048
         // Time a live still may spend on OCR variants before giving up.
         const val STILL_OCR_BUDGET_MS = 8_000L
+        const val DETECTION_LOG_INTERVAL_MS = 1_000L
         // A line needs a few digits to count as a fragment of the number; the
         // cluster it joins must then carry enough of them to be worth cropping.
         const val MIN_GUIDED_LINE_DIGITS = 2

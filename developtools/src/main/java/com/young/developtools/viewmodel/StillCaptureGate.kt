@@ -51,6 +51,10 @@ internal class StillCaptureGate(
         cardFrames = 0
     }
 
+    /** A still was requested and has not finished (expired requests included). */
+    val isInFlight: Boolean
+        @Synchronized get() = inFlight
+
     @Synchronized
     fun reset() {
         cardFrames = 0

@@ -44,8 +44,10 @@ class StillCaptureGateTest {
         gate.onFrame(cardFound = true, sharp = true, now = 0)
         assertTrue(gate.onFrame(cardFound = true, sharp = true, now = 180))
 
+        assertTrue(gate.isInFlight)
         // Expired at 7 000, then the cooldown runs from there.
         assertFalse(gate.onFrame(cardFound = true, sharp = true, now = 7_000))
+        assertFalse(gate.isInFlight)
         assertFalse(gate.onFrame(cardFound = true, sharp = true, now = 7_200))
         assertTrue(gate.onFrame(cardFound = true, sharp = true, now = 9_600))
     }

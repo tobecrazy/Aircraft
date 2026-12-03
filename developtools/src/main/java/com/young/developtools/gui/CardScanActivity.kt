@@ -195,6 +195,7 @@ import com.young.developtools.viewmodel.AiModelStatus
 import com.young.developtools.viewmodel.CardScanUiState
 import com.young.developtools.viewmodel.CardScanViewModel
 import com.young.developtools.viewmodel.ScanLens
+import com.young.developtools.viewmodel.StillPhase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -414,8 +415,11 @@ private fun CardScanScreen(
     onBack: () -> Unit
 ) {
     val awaitingCompletion = uiState.partialBankCard != null
-    val scanning = hasCameraPermission && uiState.errorRes == null && !uiState.hasResult && !awaitingCompletion
-    val idle = !scanning && !uiState.hasResult && !awaitingCompletion
+    // The preview stops once the still is in hand and is read; it resumes if that read fails.
+    val recognizingStill = uiState.stillPhase == StillPhase.RECOGNIZING
+    val scanning = hasCameraPermission && uiState.errorRes == null && !uiState.hasResult &&
+        !awaitingCompletion && !recognizingStill
+    val idle = !scanning && !uiState.hasResult && !awaitingCompletion && !recognizingStill
     val view = LocalView.current
     val successTone = remember { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }
     var hasFlashUnit by remember { mutableStateOf(false) }
@@ -534,8 +538,7 @@ private fun CardScanScreen(
                 ScanStatusPanel(
                     cardType = uiState.cardType,
                     hint = uiState.hint,
-                    stillProcessing = uiState.isStillProcessing,
-                    stillCapture = uiState.capturedCard
+                    stillProcessing = uiState.isStillProcessing
                 )
             }
 
@@ -573,10 +576,12 @@ private fun CardScanScreen(
                 )
             }
 
-            // Scanning has stopped: the frame the result came from replaces the live preview.
-            if (!scanning) {
-                uiState.capturedCard?.let { captured ->
-                    RevealOnEnter { CapturedCardPreview(captured) }
+            // The preview has stopped: the cropped still stands in for it, first while
+            // it is read and then next to the result it produced.
+            uiState.capturedCard?.let { captured ->
+                when {
+                    recognizingStill -> RevealOnEnter { StillRecognizingPanel(captured) }
+                    uiState.hasResult || awaitingCompletion -> RevealOnEnter { CapturedCardPreview(captured) }
                 }
             }
 
@@ -627,7 +632,7 @@ private fun CardScanScreen(
         // Fixed outside the content Column so it stays glued to the bottom.
         Button(
             onClick = onPickImage,
-            enabled = !uiState.isImageRecognitionInProgress,
+            enabled = !uiState.isImageRecognitionInProgress && !uiState.isStillProcessing,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .maxContentWidth()
@@ -743,13 +748,8 @@ private fun ScanStatusPanel(
     cardType: CardType,
     hint: ScanHint?,
     stillProcessing: Boolean,
-    stillCapture: Bitmap?,
 ) {
     OverlayPanel {
-        // The cropped still is kept before it is read; show what is being recognized.
-        if (stillProcessing && stillCapture != null) {
-            StillCaptureThumbnail(stillCapture)
-        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1509,21 +1509,33 @@ private fun ErrorCard(
     }
 }
 
+/** The cropped still, shown in place of the stopped preview while it is read. */
 @Composable
-private fun StillCaptureThumbnail(capture: Bitmap) {
-    val image = remember(capture) { capture.asImageBitmap() }
-    val shape = RoundedCornerShape(8.dp)
-    Image(
-        bitmap = image,
-        contentDescription = stringResource(R.string.card_scan_captured_image),
-        contentScale = ContentScale.Fit,
-        modifier = Modifier
-            .height(56.dp)
-            .aspectRatio(capture.width.toFloat() / capture.height.coerceAtLeast(1))
-            .clip(shape)
-            .border(1.dp, AccentGreen.copy(alpha = 0.45f), shape)
-            .testTag("img_still_capture")
-    )
+private fun StillRecognizingPanel(capture: Bitmap) {
+    OverlayPanel {
+        CapturedCardPreview(capture)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .testTag("txt_still_recognizing")
+                .semantics { liveRegion = LiveRegionMode.Polite }
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(14.dp),
+                color = AccentGreen,
+                strokeWidth = 2.dp,
+            )
+            Text(
+                text = stringResource(R.string.card_scan_recognizing_image),
+                color = AccentGreen,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
 }
 
 /**

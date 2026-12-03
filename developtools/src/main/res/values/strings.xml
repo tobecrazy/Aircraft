@@ -161,6 +161,7 @@ Installed browsers:
     <string name="card_scan_back">Back</string>
     <string name="card_scan_scanning">Scanning. Keep the card in the scan area…</string>
     <string name="card_scan_still_processing">Card found. Reading a sharper photo…</string>
+    <string name="card_scan_still_failed">Could not read the card from the photo. Adjust the card and hold steady.</string>
     <string name="card_scan_captured_image">Captured card image</string>
     <string name="card_scan_recognizing_image">Recognizing image…</string>
     <string name="card_scan_hint_bank">Hold a bank card inside the frame. On-device ML Kit OCR, Luhn-checked.</string>
