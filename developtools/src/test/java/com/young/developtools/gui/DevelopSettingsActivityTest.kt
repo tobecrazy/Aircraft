@@ -116,6 +116,17 @@ class DevelopSettingsActivityTest {
     }
 
     @Test
+    fun `internal tools entry opens the on-device AI model settings`() {
+        ActivityScenario.launch(DevelopSettingsActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                assertTrue(root(activity).clickOnTag("btn_ai_model"))
+                val started = shadowOf(activity).nextStartedActivity
+                assertEquals(OnDeviceAiSettingsActivity::class.java.name, started?.component?.className)
+            }
+        }
+    }
+
+    @Test
     // sw720dp: tablet/foldable width, where the 640dp cap has to kick in.
     @Config(sdk = [34], qualifiers = "sw720dp-w1280dp-h2400dp")
     fun `content column is capped at 640dp and centered on wide screens`() {

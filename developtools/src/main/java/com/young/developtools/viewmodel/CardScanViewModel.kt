@@ -3,7 +3,6 @@ package com.young.developtools.viewmodel
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.Rect
-import android.net.Uri
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -49,7 +48,6 @@ import com.young.developtools.data.voteBankCardReadings
 import com.young.developtools.utils.CardAiReader
 import com.young.developtools.utils.DevLog
 import com.young.developtools.utils.ImagePreprocessor
-import com.young.developtools.utils.ModelImportResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -96,8 +94,6 @@ data class CardScanUiState(
     val aiModel: AiModelStatus = AiModelStatus.UNAVAILABLE,
     /** File name of the installed model while [aiModel] is READY. */
     val aiModelName: String? = null,
-    /** 0–100 while [aiModel] is IMPORTING. */
-    val aiImportProgress: Int = 0,
     /** The on-device model is reading a gallery image after OCR found no card. */
     val isAiRecognitionInProgress: Boolean = false,
     /** One-shot message for the screen to show and then [CardScanViewModel.consumeMessage]. */
@@ -108,7 +104,7 @@ data class CardScanUiState(
 }
 
 /** Availability of the on-device AI fallback; UNAVAILABLE hides it entirely. */
-enum class AiModelStatus { UNAVAILABLE, MISSING, IMPORTING, READY }
+enum class AiModelStatus { UNAVAILABLE, MISSING, READY }
 
 /**
  * Shared state machine for the bank card and ID card scanner.
@@ -136,9 +132,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     val uiState: StateFlow<CardScanUiState> = _uiState.asStateFlow()
 
     init {
-        if (aiReader?.isSupported == true) {
-            viewModelScope.launch(Dispatchers.IO) { refreshAiModel(aiReader) }
-        }
+        refreshAiModel()
     }
 
     // Lazily created so the state machine stays constructible in plain JVM tests,
@@ -157,6 +151,10 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     private val bankCandidateCounts = mutableMapOf<String, Int>()
     private val idPortraitFrames = ArrayDeque<IdCardPortrait>()
     private val idEmblemFrames = ArrayDeque<IdCardEmblem>()
+
+    /** Set when the LiteRT-LM native library failed to load; the fallback stays hidden. */
+    @Volatile
+    private var aiRuntimeBroken = false
 
     /** Numbers AI fallbacks in the trace so reader and ViewModel lines can be matched. */
     private var aiFallbackCount = 0
@@ -187,7 +185,6 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 lens = it.lens,
                 aiModel = it.aiModel,
                 aiModelName = it.aiModelName,
-                aiImportProgress = it.aiImportProgress,
             )
         }
     }
@@ -1247,6 +1244,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             _uiState.update { it.copy(messageRes = R.string.card_scan_ai_failed) }
             null
         } catch (error: LinkageError) {
+            aiRuntimeBroken = true
             DevLog.w(AI_TAG, "fallback ${cardType.name} #$scan native runtime unavailable: ${error.javaClass.simpleName}")
             // The native runtime did not load on this device; stop offering the fallback.
             _uiState.update {
@@ -1260,33 +1258,24 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         }
     }
 
-    /** Copies a picked model file into place; the screen shows progress and the outcome. */
-    fun importAiModel(source: Uri) {
+    /**
+     * Re-reads which model the reader would load. The screen calls this on
+     * resume, because models are imported or deleted on the on-device AI model
+     * settings screen (or copied in with adb) while this one is in the back stack.
+     */
+    fun refreshAiModel() {
         val reader = aiReader ?: return
-        if (!reader.isSupported || _uiState.value.aiModel == AiModelStatus.IMPORTING) return
-        _uiState.update { it.copy(aiModel = AiModelStatus.IMPORTING, aiImportProgress = 0) }
-        viewModelScope.launch(Dispatchers.IO) {
-            val result = try {
-                reader.importModel(source) { progress ->
-                    _uiState.update { it.copy(aiImportProgress = progress) }
-                }
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (_: Exception) {
-                ModelImportResult.FAILED
-            }
-            refreshAiModel(reader)
-            _uiState.update { it.copy(messageRes = result.messageRes()) }
-        }
+        if (!reader.isSupported) return
+        viewModelScope.launch(Dispatchers.IO) { refreshAiModel(reader) }
     }
 
     private fun refreshAiModel(reader: CardAiReader) {
+        if (aiRuntimeBroken) return
         val model = reader.installedModel()
         _uiState.update {
             it.copy(
                 aiModel = if (model != null) AiModelStatus.READY else AiModelStatus.MISSING,
                 aiModelName = model?.name,
-                aiImportProgress = 0,
             )
         }
     }
@@ -1480,12 +1469,6 @@ private const val AI_STRIP_PAD = 1.5f
 private fun PartialCardNumber?.ocrTraceLabel(): String =
     if (this == null) "none" else "partial(len=${digits.size},unread=$unreadCount,doubt=${uncertain.size})"
 
-private fun ModelImportResult.messageRes(): Int = when (this) {
-    ModelImportResult.SUCCESS -> R.string.card_scan_ai_import_done
-    ModelImportResult.UNSUPPORTED_FILE -> R.string.card_scan_ai_import_unsupported
-    ModelImportResult.NO_SPACE -> R.string.card_scan_ai_import_no_space
-    ModelImportResult.FAILED -> R.string.card_scan_ai_import_failed
-}
 
 /**
  * Logs the full redacted OCR trace to logcat. Each pass gets its own log line

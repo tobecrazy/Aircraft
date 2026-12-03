@@ -43,6 +43,13 @@ class DevPrefs(context: Context) {
         prefs.registerOnSharedPreferenceChangeListener(listener)
     }
 
+    /** File name of the model the user chose for card scans, or null for automatic. */
+    fun getSelectedCardAiModel(): String? = prefs.getString(KEY_CARD_AI_MODEL, null)
+
+    fun setSelectedCardAiModel(fileName: String?) {
+        prefs.edit { if (fileName == null) remove(KEY_CARD_AI_MODEL) else putString(KEY_CARD_AI_MODEL, fileName) }
+    }
+
     fun unregisterListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
         prefs.unregisterOnSharedPreferenceChangeListener(listener)
     }
@@ -63,5 +70,8 @@ class DevPrefs(context: Context) {
         // Mirrors SettingsRepository.KEY_INVINCIBLE_MODE / KEY_DEVELOPER_OPTIONS_UNLOCKED.
         const val KEY_INVINCIBLE_MODE = "invincible_mode"
         const val KEY_DEVELOPER_OPTIONS_UNLOCKED = "developer_options_unlocked"
+
+        // Module-only key (no SettingsRepository counterpart): the card scanner's chosen model.
+        const val KEY_CARD_AI_MODEL = "card_ai_selected_model"
     }
 }

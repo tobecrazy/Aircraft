@@ -2,11 +2,8 @@ package com.young.developtools.utils
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
-import android.os.storage.StorageManager
-import android.provider.OpenableColumns
 import androidx.core.graphics.scale
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
@@ -19,13 +16,13 @@ import com.google.ai.edge.litertlm.ExperimentalApi
 import com.google.ai.edge.litertlm.ExperimentalFlags
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.young.developtools.data.CardType
+import com.young.developtools.utils.OnDeviceAiModelStore.Companion.loadKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -47,34 +44,14 @@ interface CardAiReader {
     /** False when this device cannot run the model at all (non-arm64 ABI). */
     val isSupported: Boolean
 
-    /** The installed model file, or null when none has been imported yet. */
+    /** The model the next read loads, or null when none is installed and usable. */
     fun installedModel(): File?
-
-    /** Copies a picked model file into the model directory, reporting 0–100 progress. */
-    suspend fun importModel(source: Uri, onProgress: (Int) -> Unit): ModelImportResult
 
     /** Reads [bitmap] as [cardType]; null when no model is installed. Blocks for seconds. */
     suspend fun read(bitmap: Bitmap, cardType: CardType): String?
 
     /** Releases the engine once any in-flight read has finished. */
     fun close()
-}
-
-enum class ModelImportResult { SUCCESS, UNSUPPORTED_FILE, NO_SPACE, FAILED }
-
-/**
- * Model files the prompts were written for, in preference order. Both are the
- * `litert-community` Gemma 4 builds with a vision encoder; E4B reads small
- * glyphs better, E2B loads faster.
- */
-internal val SUPPORTED_CARD_AI_MODELS = listOf("gemma-4-E4B-it.litertlm", "gemma-4-E2B-it.litertlm")
-
-/** Supported models present in [directory], most preferred first. */
-internal fun installedCardAiModels(directory: File?): List<File> {
-    if (directory == null) return emptyList()
-    return SUPPORTED_CARD_AI_MODELS
-        .map { File(directory, it) }
-        .filter { it.isFile && it.length() > 0 }
 }
 
 internal val BANK_CARD_AI_PROMPT = """
@@ -94,125 +71,31 @@ internal val ID_CARD_AI_PROMPT = """
 """.trimIndent()
 
 /**
- * [CardAiReader] backed by LiteRT-LM and a side-loaded Gemma 4 `.litertlm`
- * file in the app-specific external files directory
- * (`Android/data/<package>/files/`), which needs no storage permission and
- * can be filled either through [importModel] or `adb shell cp`.
+ * [CardAiReader] backed by LiteRT-LM and the Gemma 4 `.litertlm` files that
+ * [store] manages (imported on the on-device AI model settings screen).
  *
  * The engine loads lazily on the first read (several seconds) and is reused
  * until [close]. Every native call runs under one [Mutex], so an engine is
  * never closed while it is decoding.
  */
-class GemmaCardReader(context: Context) : CardAiReader {
+class GemmaCardReader(
+    context: Context,
+    private val store: AiModelStore = OnDeviceAiModelStore(context),
+) : CardAiReader {
 
     private val appContext = context.applicationContext
     private val lock = Mutex()
     private var engine: Engine? = null
     private var engineModel: File? = null
+    // Path plus size and mtime: a re-imported file at the same path gets a new engine.
+    private var engineKey: String? = null
     private var engineBackend: String? = null
     private var benchmarkEnabled = false
     private val closed = AtomicBoolean(false)
 
-    override val isSupported: Boolean = "arm64-v8a" in Build.SUPPORTED_64_BIT_ABIS
+    override val isSupported: Boolean get() = store.isSupported
 
-    private fun modelDirectory(): File? = appContext.getExternalFilesDir(null)
-
-    override fun installedModel(): File? = usableModels().firstOrNull()
-
-    /** Installed models in preference order, minus any this process could not load. */
-    private fun usableModels(): List<File> {
-        if (!isSupported) return emptyList()
-        return installedCardAiModels(modelDirectory()).filter { it.loadKey() !in unloadableModels }
-    }
-
-    override suspend fun importModel(source: Uri, onProgress: (Int) -> Unit): ModelImportResult {
-        val startedAt = SystemClock.elapsedRealtime()
-        var picked: String? = null
-        var copiedBytes = -1L
-        val result = try {
-            copyModel(source, onProgress, onPicked = { name, size -> picked = "$name(${size shr 20}MB)" }) {
-                copiedBytes = it
-            }
-        } catch (error: Exception) {
-            DevLog.w(TAG, "import FAILED picked=${picked ?: "-"} ${error.summary()}")
-            throw error
-        }
-        DevLog.i(
-            TAG,
-            "import $result picked=${picked ?: "-"} copiedMB=${if (copiedBytes < 0) "-" else copiedBytes shr 20} " +
-                "ms=${SystemClock.elapsedRealtime() - startedAt}",
-        )
-        return result
-    }
-
-    private suspend fun copyModel(
-        source: Uri,
-        onProgress: (Int) -> Unit,
-        onPicked: (String?, Long) -> Unit,
-        onCopied: (Long) -> Unit,
-    ): ModelImportResult =
-        withContext(Dispatchers.IO) {
-            val resolver = appContext.contentResolver
-            var name: String? = null
-            var size = -1L
-            resolver.query(
-                source,
-                arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
-                null,
-                null,
-                null,
-            )?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    name = cursor.getString(0)
-                    if (!cursor.isNull(1)) size = cursor.getLong(1)
-                }
-            }
-            onPicked(name, size)
-            val fileName = name?.takeIf { it in SUPPORTED_CARD_AI_MODELS }
-                ?: return@withContext ModelImportResult.UNSUPPORTED_FILE
-            val directory = modelDirectory() ?: return@withContext ModelImportResult.FAILED
-            if (size > 0 && allocatableBytes(directory) < size + IMPORT_SPACE_MARGIN_BYTES) {
-                return@withContext ModelImportResult.NO_SPACE
-            }
-            val partial = File(directory, "$fileName.part")
-            val target = File(directory, fileName)
-            try {
-                val input = resolver.openInputStream(source) ?: return@withContext ModelImportResult.FAILED
-                input.use { stream ->
-                    partial.outputStream().use { output ->
-                        val buffer = ByteArray(IMPORT_BUFFER_BYTES)
-                        var copied = 0L
-                        var reported = -1
-                        while (true) {
-                            ensureActive()
-                            val read = stream.read(buffer)
-                            if (read < 0) break
-                            output.write(buffer, 0, read)
-                            copied += read
-                            onCopied(copied)
-                            if (size > 0) {
-                                val percent = (copied * 100 / size).toInt().coerceIn(0, 100)
-                                if (percent != reported) {
-                                    reported = percent
-                                    onProgress(percent)
-                                }
-                            }
-                        }
-                    }
-                }
-                // Swap under the lock so a loaded engine never keeps mapping a replaced file.
-                lock.withLock {
-                    if (engineModel == target) closeEngineLocked()
-                    target.delete()
-                    if (!partial.renameTo(target)) return@withContext ModelImportResult.FAILED
-                    // A fresh copy gets a fresh chance even if the old file failed to load.
-                    unloadableModels.remove(target.loadKey())
-                }
-                ModelImportResult.SUCCESS
-            } finally {
-                partial.delete()
-            }
-        }
+    override fun installedModel(): File? = store.usableModels().firstOrNull()
 
     override suspend fun read(bitmap: Bitmap, cardType: CardType): String? {
         if (installedModel() == null) {
@@ -233,7 +116,7 @@ class GemmaCardReader(context: Context) : CardAiReader {
                 }
                 val trace = AiReadTrace(cardType, bitmap.width, bitmap.height, image, encodeMs, prompt.length)
                 val loadStart = SystemClock.elapsedRealtime()
-                trace.engineReused = engine != null && engineModel == usableModels().firstOrNull()
+                trace.engineReused = engine != null && engineKey == store.usableModels().firstOrNull()?.loadKey()
                 val loaded = try {
                     loadEngine()
                 } catch (error: Exception) {
@@ -311,9 +194,9 @@ class GemmaCardReader(context: Context) : CardAiReader {
      * skipped for the rest of the process so later reads do not pay for it again.
      */
     private fun loadEngine(): Engine? {
-        val models = usableModels()
+        val models = store.usableModels()
         engine?.let { current ->
-            if (engineModel == models.firstOrNull()) return current
+            if (engineKey == models.firstOrNull()?.loadKey()) return current
             closeEngineLocked()
         }
         DevLog.i(TAG, "load ${modelInventory()}")
@@ -323,10 +206,11 @@ class GemmaCardReader(context: Context) : CardAiReader {
                 return createEngine(model).also {
                     engine = it
                     engineModel = model
+                    engineKey = model.loadKey()
                 }
             } catch (error: Exception) {
                 DevLog.w(TAG, "load model=${model.name} unusable on every backend; skipped for this process")
-                unloadableModels += model.loadKey()
+                OnDeviceAiModelStore.markUnloadable(model)
                 lastError = error
             }
         }
@@ -394,24 +278,17 @@ class GemmaCardReader(context: Context) : CardAiReader {
         engine?.let { runCatching { it.close() } }
         engine = null
         engineModel = null
+        engineKey = null
         engineBackend = null
         benchmarkEnabled = false
     }
 
-    /** Free space including cache the system would clear for us. */
-    private fun allocatableBytes(directory: File): Long {
-        val storage = appContext.getSystemService(StorageManager::class.java) ?: return directory.usableSpace
-        return runCatching { storage.getAllocatableBytes(storage.getUuidForPath(directory)) }
-            .getOrDefault(directory.usableSpace)
-    }
-
     /** Installed / skipped model names and sizes for the trace; file names only. */
     private fun modelInventory(): String {
-        val installed = installedCardAiModels(modelDirectory())
+        val installed = store.models().filter { it.installed }
         return "abi64=${Build.SUPPORTED_64_BIT_ABIS.joinToString(",")} installed=" +
-            installed.joinToString(",", "[", "]") { "${it.name}(${it.length() shr 20}MB)" } +
-            " skipped=" + installed.filter { it.loadKey() in unloadableModels }
-                .joinToString(",", "[", "]") { it.name }
+            installed.joinToString(",", "[", "]") { "${it.fileName}(${it.sizeBytes shr 20}MB)" } +
+            " skipped=" + installed.filter { it.unusable }.joinToString(",", "[", "]") { it.fileName }
     }
 
     /**
@@ -499,8 +376,6 @@ class GemmaCardReader(context: Context) : CardAiReader {
         const val MAX_OUTPUT_TOKENS = 256
         // The engine resizes to its own ~1008 px patch grid; larger input only costs encoding time.
         const val MAX_IMAGE_LONG_SIDE = 1024
-        const val IMPORT_BUFFER_BYTES = 1 shl 20
-        const val IMPORT_SPACE_MARGIN_BYTES = 256L shl 20
 
         val BACKEND_COMBINATIONS = listOf<() -> Pair<Backend, Backend>>(
             { Backend.GPU() to Backend.GPU() },
@@ -510,17 +385,5 @@ class GemmaCardReader(context: Context) : CardAiReader {
 
         // Process-wide: a reader lives only as long as one scan screen.
         val workingBackends = ConcurrentHashMap<String, Int>()
-        val unloadableModels: MutableSet<String> = ConcurrentHashMap.newKeySet()
-
-        /** Identifies one file version, so a replaced model is tried again. */
-        fun File.loadKey(): String = "$absolutePath:${length()}:${lastModified()}"
     }
 }
-
-/**
- * Exception class plus the first lines of its message. LiteRT-LM messages carry
- * native status chains and file paths, never model output.
- */
-private fun Throwable.summary(): String =
-    "${javaClass.simpleName}: " +
-        message.orEmpty().lineSequence().map(String::trim).filter(String::isNotEmpty).take(4).joinToString(" | ")

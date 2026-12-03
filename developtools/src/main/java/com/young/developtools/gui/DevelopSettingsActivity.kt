@@ -155,6 +155,7 @@ class DevelopSettingsActivity : BaseAircraftActivity() {
                     onNotificationTest = ::showNotificationConfirmationDialog,
                     onOpenCameraScan = { startActivity(Intent(this, CameraScanActivity::class.java)) },
                     onOpenCardScan = { startActivity(Intent(this, CardScanActivity::class.java)) },
+                    onOpenAiModel = { startActivity(Intent(this, OnDeviceAiSettingsActivity::class.java)) },
                     onOpenApiDebug = { startActivity(Intent(this, ApiDebugToolActivity::class.java)) },
                     onOpenPdfReader = { startActivity(Intent(this, PdfReaderActivity::class.java)) },
                     onOpenBannerItem = { item ->
@@ -267,6 +268,7 @@ internal fun DevelopSettingsScreen(
     onNotificationTest: () -> Unit,
     onOpenCameraScan: () -> Unit,
     onOpenCardScan: () -> Unit,
+    onOpenAiModel: () -> Unit,
     onOpenApiDebug: () -> Unit,
     onOpenPdfReader: () -> Unit,
     onOpenBannerItem: (SupperBannerItem) -> Unit,
@@ -566,6 +568,13 @@ internal fun DevelopSettingsScreen(
                         modifier = Modifier
                             .padding(top = 10.dp)
                             .testTag("btn_card_scan")
+                    )
+                    ToolButton(
+                        textRes = R.string.develop_settings_ai_model_button,
+                        onClick = onOpenAiModel,
+                        modifier = Modifier
+                            .padding(top = 10.dp)
+                            .testTag("btn_ai_model")
                     )
                     ToolButton(
                         textRes = R.string.develop_settings_api_debug_button,

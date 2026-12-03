@@ -55,10 +55,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -203,14 +203,6 @@ class CardScanActivity : BaseAircraftActivity() {
         }
     }
 
-    // A .litertlm file has no registered MIME type, so any document is offered;
-    // the reader rejects names it does not support.
-    private val modelPickerLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        if (uri != null) viewModel.importAiModel(uri)
-    }
-
     private fun calculateInSampleSize(width: Int, height: Int, maxDimension: Int): Int {
         var sampleSize = 1
         var longSide = max(width, height)
@@ -244,6 +236,12 @@ class CardScanActivity : BaseAircraftActivity() {
             this,
             CardScanViewModel.Factory(GemmaCardReader(applicationContext))
         )[CardScanViewModel::class.java]
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // A model may have been imported or deleted on the settings screen meanwhile.
+        if (::viewModel.isInitialized) viewModel.refreshAiModel()
     }
 
     override fun initializeUI() {
@@ -289,8 +287,8 @@ class CardScanActivity : BaseAircraftActivity() {
                     onPickImage = {
                         imagePickerLauncher.launch(arrayOf("image/*"))
                     },
-                    onImportAiModel = {
-                        modelPickerLauncher.launch(arrayOf("*/*"))
+                    onManageAiModel = {
+                        startActivity(Intent(this, OnDeviceAiSettingsActivity::class.java))
                     },
                     onCopy = ::copySensitiveText,
                     onCompletePartial = viewModel::completePartialBankCard,
@@ -331,7 +329,7 @@ private fun CardScanScreen(
     onGrantPermission: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onPickImage: () -> Unit,
-    onImportAiModel: () -> Unit,
+    onManageAiModel: () -> Unit,
     onCopy: (String) -> Unit,
     onCompletePartial: (String) -> Boolean,
     onRescan: () -> Unit,
@@ -475,8 +473,7 @@ private fun CardScanScreen(
             AiFallbackStatus(
                 status = uiState.aiModel,
                 modelName = uiState.aiModelName,
-                progress = uiState.aiImportProgress,
-                onImport = onImportAiModel,
+                onManage = onManageAiModel,
             )
 
             uiState.errorRes?.let { res ->
@@ -1069,72 +1066,44 @@ private fun BankResultCard(
 }
 
 /**
- * State of the on-device AI fallback: ready (with the model name), missing
- * (with an import button), or importing (with progress). Hidden when the
- * device cannot run the model.
+ * State of the on-device AI fallback: ready (with the model name) or missing,
+ * each with a link to the model settings screen where models are imported and
+ * deleted. Hidden when the device cannot run the model.
  */
 @Composable
 private fun AiFallbackStatus(
     status: AiModelStatus,
     modelName: String?,
-    progress: Int,
-    onImport: () -> Unit,
+    onManage: () -> Unit,
 ) {
     if (status == AiModelStatus.UNAVAILABLE) return
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(BackgroundDark.copy(alpha = 0.72f), RoundedCornerShape(10.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
             .testTag("card_scan_ai_status"),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        when (status) {
-            AiModelStatus.READY -> Text(
-                text = stringResource(
-                    R.string.card_scan_ai_ready,
-                    modelName.orEmpty().removeSuffix(".litertlm")
-                ),
-                color = AccentGreen,
-                fontSize = 11.sp,
-                fontFamily = FontFamily.Monospace,
-            )
-            AiModelStatus.MISSING -> {
-                Text(
-                    text = stringResource(R.string.card_scan_ai_missing),
-                    color = TextSubtle,
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                )
-                Button(
-                    onClick = onImport,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(40.dp)
-                        .testTag("btn_import_ai_model"),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AccentGreen.copy(alpha = 0.18f),
-                        contentColor = AccentGreen
-                    )
-                ) {
-                    Text(stringResource(R.string.card_scan_ai_import), fontSize = 12.sp)
-                }
-            }
-            AiModelStatus.IMPORTING -> {
-                Text(
-                    text = stringResource(R.string.card_scan_ai_importing, progress),
-                    color = AccentGreen,
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                )
-                LinearProgressIndicator(
-                    progress = { progress / 100f },
-                    color = AccentGreen,
-                    trackColor = AccentGreen.copy(alpha = 0.2f),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            AiModelStatus.UNAVAILABLE -> Unit
+        val ready = status == AiModelStatus.READY
+        Text(
+            text = if (ready) {
+                stringResource(R.string.card_scan_ai_ready, modelName.orEmpty().removeSuffix(".litertlm"))
+            } else {
+                stringResource(R.string.card_scan_ai_missing)
+            },
+            color = if (ready) AccentGreen else TextSubtle,
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier.weight(1f)
+        )
+        TextButton(
+            onClick = onManage,
+            modifier = Modifier.testTag("btn_manage_ai_model"),
+            colors = ButtonDefaults.textButtonColors(contentColor = AccentGreen)
+        ) {
+            Text(stringResource(R.string.card_scan_ai_manage), fontSize = 12.sp)
         }
     }
 }

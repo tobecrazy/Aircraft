@@ -41,6 +41,11 @@
             android:label="@string/card_scan_title"
             android:theme="@style/Theme.Aircraft.Common" />
         <activity
+            android:name=".gui.OnDeviceAiSettingsActivity"
+            android:exported="false"
+            android:label="@string/ai_model_settings_title"
+            android:theme="@style/Theme.Aircraft.Common" />
+        <activity
             android:name=".gui.ApiDebugToolActivity"
             android:exported="false"
             android:label="@string/api_debug_tool_title"
