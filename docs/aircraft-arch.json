@@ -30,6 +30,12 @@
         "label": "Tool module and view libraries",
         "focus": ["tools", "settings", "viewlibs"],
         "note": "Tool screens live in :developtools and bridge the host via DevTools; the two View libraries stay game-free."
+      },
+      {
+        "id": "card-scan",
+        "label": "Card scan and on-device AI",
+        "focus": ["settings", "tools"],
+        "note": "Developer Settings opens CardScan and the model manager; see docs/card-scan-on-device-ai.html for the pipeline."
       }
     ]
   },
@@ -92,7 +98,7 @@
         "Room v2033 registers explicit migrations only, no destructive fallback",
         "All progress goes through the replaceForPlayer transaction",
         ":developtools depends on both View libraries; the libraries avoid game and theme imports",
-        "1.5.9 (AGP 9.5.1): BankCardScan caps decode at 2048px, clears sensitive clipboard after 60s"
+        "CardScan reads cards on device: ML Kit OCR first, LiteRT-LM model fallback, no card data in logs"
       ]
     }
   ]
