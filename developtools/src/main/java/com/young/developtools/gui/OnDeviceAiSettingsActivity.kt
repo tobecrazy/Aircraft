@@ -6,28 +6,41 @@ import android.text.format.Formatter
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,14 +51,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
@@ -56,9 +77,11 @@ import com.young.developtools.ui.maxContentWidth
 import com.young.developtools.ui.theme.AccentGreen
 import com.young.developtools.ui.theme.AircraftTheme
 import com.young.developtools.ui.theme.BackgroundDark
+import com.young.developtools.ui.theme.FlashSurface
 import com.young.developtools.ui.theme.HeaderBackground
 import com.young.developtools.ui.theme.NeonDivider
 import com.young.developtools.ui.theme.TextBody
+import com.young.developtools.ui.theme.TextBright
 import com.young.developtools.ui.theme.TextSubtle
 import com.young.developtools.utils.DeveloperMode
 import com.young.developtools.utils.ModelProblem
@@ -67,11 +90,11 @@ import com.young.developtools.utils.SUPPORTED_CARD_AI_MODELS
 import com.young.developtools.viewmodel.OnDeviceAiSettingsUiState
 import com.young.developtools.viewmodel.OnDeviceAiSettingsViewModel
 
-private val PanelBg = Color(0x22252A3A)
-private val PanelBorder = Color(0x2200FF88)
-private val SectionLabel = Color(0x66FFFFFF)
+private val SectionLabel = Color(0x88FFFFFF)
 private val WarningAmber = Color(0xFFFFC107)
-private val DangerRed = Color(0xFFFF5555)
+private val CardShape = RoundedCornerShape(16.dp)
+private val InnerShape = RoundedCornerShape(10.dp)
+private val ButtonShape = RoundedCornerShape(14.dp)
 
 /**
  * Developer screen for the models the card scanner falls back to: device
@@ -163,36 +186,77 @@ internal fun OnDeviceAiSettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundDark)
-            .safeDrawingPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         AiSettingsHeader(onBack = onBack)
         NeonDivider()
         Column(
             modifier = Modifier
                 .weight(1f)
-                .maxContentWidth()
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 16.dp),
+                // Content scrolls behind the navigation bar but its end stays reachable.
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                )
+                .maxContentWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .animateContentSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            AiSummaryCard(supported = uiState.isSupported)
+            if (uiState.isSupported) {
+                ModelSettingsContent(uiState = uiState, onImport = onImport, onDelete = onDelete, onSwitch = onSwitch)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiSummaryCard(supported: Boolean) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(Brush.linearGradient(listOf(AccentGreen.copy(alpha = 0.16f), HeaderBackground)))
+            .border(1.dp, AccentGreen.copy(alpha = 0.3f), CardShape)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        IconBadge(iconRes = R.drawable.ic_card_scan_ai, tint = AccentGreen, size = 44.dp)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 text = stringResource(R.string.ai_model_settings_summary),
                 color = TextBody,
                 fontSize = 13.sp,
-                lineHeight = 17.sp,
+                lineHeight = 18.sp,
                 fontFamily = FontFamily.Monospace,
             )
-            if (!uiState.isSupported) {
-                Text(
-                    text = stringResource(R.string.ai_model_settings_unsupported),
-                    color = WarningAmber,
-                    fontSize = 13.sp,
-                    fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.testTag("txt_ai_unsupported")
-                )
-            } else {
-                ModelSettingsContent(uiState = uiState, onImport = onImport, onDelete = onDelete, onSwitch = onSwitch)
+            if (!supported) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(InnerShape)
+                        .background(WarningAmber.copy(alpha = 0.12f))
+                        .border(1.dp, WarningAmber.copy(alpha = 0.35f), InnerShape)
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_card_scan_warning),
+                        contentDescription = null,
+                        tint = WarningAmber,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.ai_model_settings_unsupported),
+                        color = WarningAmber,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.testTag("txt_ai_unsupported")
+                    )
+                }
             }
         }
     }
@@ -216,37 +280,29 @@ private fun ModelSettingsContent(
             )
         }
 
-        val progress = uiState.importProgress
-        if (progress != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = stringResource(R.string.ai_model_settings_importing, progress),
-                    color = AccentGreen,
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.testTag("txt_ai_import_progress")
-                )
-                LinearProgressIndicator(
-                    progress = { progress / 100f },
-                    color = AccentGreen,
-                    trackColor = AccentGreen.copy(alpha = 0.2f),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
+        uiState.importProgress?.let { progress -> ImportProgressPanel(progress = progress) }
+
         Button(
             onClick = onImport,
             enabled = !uiState.isBusy,
             modifier = Modifier
                 .fillMaxWidth()
+                .height(52.dp)
                 .testTag("btn_import_ai_model"),
-            shape = RoundedCornerShape(4.dp),
-            border = BorderStroke(1.dp, AccentGreen.copy(alpha = 0.40f)),
+            shape = ButtonShape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = AccentGreen.copy(alpha = 0.06f),
-                contentColor = AccentGreen
+                containerColor = AccentGreen,
+                contentColor = BackgroundDark,
+                disabledContainerColor = AccentGreen.copy(alpha = 0.16f),
+                disabledContentColor = TextSubtle
             )
         ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_qr_save),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.ai_model_settings_import),
                 fontSize = 14.sp,
@@ -257,33 +313,110 @@ private fun ModelSettingsContent(
 
         uiState.directoryPath?.let { directory ->
             AiSectionLabel(R.string.ai_model_settings_section_folder)
-            SelectionContainer {
+            ModelFolderPanel(
+                directory = directory,
+                command = "adb shell cp /sdcard/Download/${uiState.models.firstOrNull()?.fileName.orEmpty()} $directory/"
+            )
+        }
+    }
+}
+
+@Composable
+private fun ImportProgressPanel(progress: Int) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress / 100f,
+        label = "importProgress"
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(FlashSurface)
+            .border(1.dp, AccentGreen.copy(alpha = 0.3f), CardShape)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.ai_model_settings_importing, progress),
+            color = AccentGreen,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier
+                .testTag("txt_ai_import_progress")
+                .semantics { liveRegion = LiveRegionMode.Polite }
+        )
+        LinearProgressIndicator(
+            progress = { animatedProgress },
+            color = AccentGreen,
+            trackColor = AccentGreen.copy(alpha = 0.18f),
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp),
+        )
+    }
+}
+
+@Composable
+private fun ModelFolderPanel(directory: String, command: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(FlashSurface)
+            .border(1.dp, AccentGreen.copy(alpha = 0.14f), CardShape)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            IconBadge(iconRes = R.drawable.ic_ai_model_folder, tint = AccentGreen, size = 36.dp)
+            SelectionContainer(modifier = Modifier.weight(1f)) {
                 Text(
                     text = directory,
-                    color = TextBody,
+                    color = TextBright,
                     fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontFamily = FontFamily.Monospace,
                     modifier = Modifier.testTag("txt_ai_model_folder")
                 )
             }
+        }
+        Text(
+            text = stringResource(R.string.ai_model_settings_adb_hint),
+            color = TextSubtle,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            fontFamily = FontFamily.Monospace,
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(InnerShape)
+                .background(BackgroundDark)
+                .border(1.dp, AccentGreen.copy(alpha = 0.18f), InnerShape)
+                .padding(12.dp)
+        ) {
             Text(
-                text = stringResource(R.string.ai_model_settings_adb_hint),
-                color = TextSubtle,
-                fontSize = 12.sp,
-                lineHeight = 15.sp,
+                text = "$",
+                color = AccentGreen.copy(alpha = 0.5f),
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
                 fontFamily = FontFamily.Monospace,
             )
-            SelectionContainer {
+            SelectionContainer(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "adb shell cp /sdcard/Download/${uiState.models.firstOrNull()?.fileName.orEmpty()} $directory/",
+                    text = command,
                     color = AccentGreen,
                     fontSize = 11.sp,
-                    lineHeight = 15.sp,
+                    lineHeight = 16.sp,
                     fontFamily = FontFamily.Monospace,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(PanelBg, RoundedCornerShape(8.dp))
-                        .padding(10.dp)
                 )
             }
         }
@@ -312,12 +445,17 @@ private fun ModelRow(
         SUPPORTED_CARD_AI_MODELS[1] -> R.string.ai_model_settings_note_e2b
         else -> R.string.ai_model_settings_note_other.takeIf { model.problem == null }
     }
-    val rowShape = RoundedCornerShape(12.dp)
+    val hasProblem = model.installed && (model.problem != null || model.unusable)
+    val borderColor = when {
+        model.active -> AccentGreen.copy(alpha = 0.6f)
+        hasProblem -> WarningAmber.copy(alpha = 0.3f)
+        else -> AccentGreen.copy(alpha = 0.14f)
+    }
     val useLabel = stringResource(R.string.ai_model_settings_use)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(rowShape)
+            .clip(CardShape)
             // Tapping a model the scanner could use opens the same confirmation as Use.
             .then(
                 if (model.canSwitchTo) {
@@ -332,72 +470,158 @@ private fun ModelRow(
                 }
             )
             .testTag("row_ai_model_${model.fileName}"),
-        shape = rowShape,
-        color = PanelBg,
-        border = BorderStroke(1.dp, if (model.active) AccentGreen.copy(alpha = 0.5f) else PanelBorder)
+        shape = CardShape,
+        color = FlashSurface,
+        border = BorderStroke(1.dp, borderColor)
     ) {
-        Row(
-            modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = model.fileName.removeSuffix(".litertlm"),
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
+        Column(
+            modifier = Modifier
+                .then(
+                    if (model.active) {
+                        Modifier.background(
+                            Brush.horizontalGradient(listOf(AccentGreen.copy(alpha = 0.1f), Color.Transparent))
+                        )
+                    } else {
+                        Modifier
+                    }
                 )
-                noteRes?.let {
+                .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = if (model.installed) 6.dp else 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconBadge(
+                    iconRes = if (hasProblem) R.drawable.ic_card_scan_warning else R.drawable.ic_card_scan_ai,
+                    tint = statusColor,
+                    size = 40.dp
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = stringResource(it),
-                        color = TextSubtle,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(statusRes),
-                        color = statusColor,
-                        fontSize = 11.sp,
+                        text = model.fileName.removeSuffix(".litertlm"),
+                        color = if (model.installed) TextBright else TextSubtle,
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace,
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .testTag("txt_ai_model_status_${model.fileName}")
                     )
-                    if (model.installed) {
+                    noteRes?.let {
                         Text(
-                            text = Formatter.formatShortFileSize(context, model.sizeBytes),
+                            text = stringResource(it),
                             color = TextSubtle,
                             fontSize = 11.sp,
+                            lineHeight = 15.sp,
                             fontFamily = FontFamily.Monospace,
                         )
                     }
-                }
-            }
-            if (model.canSwitchTo) {
-                TextButton(
-                    onClick = onSwitch,
-                    enabled = actionsEnabled,
-                    modifier = Modifier.testTag("btn_use_${model.fileName}"),
-                    colors = ButtonDefaults.textButtonColors(contentColor = AccentGreen)
-                ) {
-                    Text(useLabel, fontSize = 12.sp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        StatusPill(
+                            text = stringResource(statusRes),
+                            color = statusColor,
+                            textTag = "txt_ai_model_status_${model.fileName}",
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (model.installed) {
+                            Text(
+                                text = Formatter.formatShortFileSize(context, model.sizeBytes),
+                                color = TextSubtle,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                            )
+                        }
+                    }
                 }
             }
             if (model.installed) {
-                TextButton(
-                    onClick = onDelete,
-                    enabled = actionsEnabled,
-                    modifier = Modifier.testTag("btn_delete_${model.fileName}"),
-                    colors = ButtonDefaults.textButtonColors(contentColor = DangerRed)
+                HorizontalDivider(color = AccentGreen.copy(alpha = 0.08f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(stringResource(R.string.ai_model_settings_delete), fontSize = 12.sp)
+                    TextButton(
+                        onClick = onDelete,
+                        enabled = actionsEnabled,
+                        modifier = Modifier.testTag("btn_delete_${model.fileName}"),
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_ai_model_delete),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.ai_model_settings_delete),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    if (model.canSwitchTo) {
+                        Button(
+                            onClick = onSwitch,
+                            enabled = actionsEnabled,
+                            modifier = Modifier.testTag("btn_use_${model.fileName}"),
+                            shape = ButtonShape,
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AccentGreen.copy(alpha = 0.16f),
+                                contentColor = AccentGreen
+                            )
+                        ) {
+                            Text(useLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun StatusPill(text: String, color: Color, textTag: String, modifier: Modifier = Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .clip(CircleShape)
+            .background(color.copy(alpha = 0.12f))
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(color)
+        )
+        Text(
+            text = text,
+            color = color,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier.testTag(textTag)
+        )
+    }
+}
+
+@Composable
+private fun IconBadge(iconRes: Int, tint: Color, size: Dp) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(size)
+            .clip(RoundedCornerShape(12.dp))
+            .background(tint.copy(alpha = 0.14f))
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(size * 0.5f)
+        )
     }
 }
 
@@ -408,6 +632,7 @@ private fun AiSectionLabel(titleRes: Int) {
             modifier = Modifier
                 .width(3.dp)
                 .height(14.dp)
+                .clip(RoundedCornerShape(2.dp))
                 .background(AccentGreen)
         )
         Text(
@@ -416,19 +641,23 @@ private fun AiSectionLabel(titleRes: Int) {
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
-            letterSpacing = 0.2.sp,
-            modifier = Modifier.padding(start = 8.dp)
+            letterSpacing = 1.sp,
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .semantics { heading() }
         )
     }
 }
 
 @Composable
 private fun AiSettingsHeader(onBack: () -> Unit) {
+    // The header background runs under the status bar; only its content is inset.
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
             .background(HeaderBackground)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .height(56.dp)
     ) {
         IconButton(
             onClick = onBack,
@@ -445,12 +674,17 @@ private fun AiSettingsHeader(onBack: () -> Unit) {
         }
         Text(
             text = stringResource(R.string.ai_model_settings_title),
-            modifier = Modifier.align(Alignment.Center),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 56.dp)
+                .semantics { heading() },
             color = AccentGreen,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
-            letterSpacing = 0.25.sp
+            letterSpacing = 0.25.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
