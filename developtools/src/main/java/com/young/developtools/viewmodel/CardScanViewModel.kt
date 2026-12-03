@@ -17,6 +17,7 @@ import com.young.developtools.R
 import com.young.developtools.data.AiBankReading
 import com.young.developtools.data.BankCard
 import com.young.developtools.data.BankCardDetails
+import com.young.developtools.data.CardNetwork
 import com.young.developtools.data.BankCardReading
 import com.young.developtools.data.BankCardScheme
 import com.young.developtools.data.BankCardTextFragment
@@ -33,6 +34,7 @@ import com.young.developtools.data.cardNumberRunsWithStitch
 import com.young.developtools.data.decodeEmbossedSlots
 import com.young.developtools.data.embossedDigitVotes
 import com.young.developtools.data.geometrySupportedCardRuns
+import com.young.developtools.data.issuedNetwork
 import com.young.developtools.data.longestDigitRun
 import com.young.developtools.data.mergeBankCardDetails
 import com.young.developtools.data.mergeLiveBankCardDetails
@@ -114,6 +116,12 @@ data class CardScanUiState(
     val stillPhase: StillPhase = StillPhase.NONE,
     /** The live preview has a located card it is waiting to hold still and sharp. */
     val cardInView: Boolean = false,
+    /**
+     * The user picked (or is picking) an image file: the live camera stays off
+     * until they rescan, switch card type or cancel the picker, so a picked
+     * image is never followed by live scanning.
+     */
+    val isGalleryScan: Boolean = false,
     /**
      * The card image a live result was read from (rectified and upright when
      * the card was located), shown with the result. In memory only: never
@@ -370,7 +378,8 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
      * the card outline; the card is read from the still taken once it is found.
      */
     fun recognizeFrame(bitmap: Bitmap) {
-        if (_uiState.value.hasResult || _uiState.value.stillPhase == StillPhase.RECOGNIZING) {
+        val state = _uiState.value
+        if (state.hasResult || state.stillPhase == StillPhase.RECOGNIZING || state.isGalleryScan) {
             bitmap.recycle()
             return
         }
@@ -485,7 +494,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                             if (outcome.aiViews.isNotEmpty() &&
                                 needsAiBankRead(_uiState.value.bankCard != null, outcome.origin)
                             ) {
-                                withAiOverlay { readBankCardWithAi(outcome.aiViews, outcome.origin) }
+                                withAiOverlay { readBankCardWithAi(outcome.aiViews, outcome.origin, outcome.unionPayCard) }
                             }
                         } finally {
                             outcome.aiViews.forEach { (_, view) -> if (!view.isRecycled) view.recycle() }
@@ -798,7 +807,9 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 return GalleryBankOutcome(null, aiViews)
             }
             // A still's bank marks say which way up the card is; read that way first.
-            val upsideDown = still && CardMarkDetector.find(card).uprightRotation == 180f
+            val stillMarks = if (still) CardMarkDetector.find(card) else null
+            DevLog.d(TRACE_TAG) { "still marks=${stillMarks?.trace() ?: "-"}" }
+            val upsideDown = stillMarks?.uprightRotation == 180f
             val orientations = when {
                 !region.rectified -> floatArrayOf(0f)
                 upsideDown -> floatArrayOf(180f, 0f)
@@ -976,7 +987,8 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 // The whole upright card is the model's last view, like the photo for the gallery.
                 if (stillAi) aiViews += "card" to ImagePreprocessor.previewSnapshot(card, upright, MAX_OCR_LONG_SIDE)
                 handedOver = true
-                return GalleryBankOutcome(selectedCandidate?.origin, aiViews)
+                val unionPayCard = stillMarks?.unionPay != null || CardNetwork.UNIONPAY in details.printedNetworks
+                return GalleryBankOutcome(selectedCandidate?.origin, aiViews, unionPayCard)
             }
             _uiState.update {
                 it.copy(
@@ -1446,7 +1458,11 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
      * OCR number; an unverified one never replaces an OCR card and replaces an
      * OCR partial only when it leaves the user fewer digits to check.
      */
-    private suspend fun readBankCardWithAi(views: List<Pair<String, Bitmap>>, ocrOrigin: BankCardCandidateOrigin?) {
+    private suspend fun readBankCardWithAi(
+        views: List<Pair<String, Bitmap>>,
+        ocrOrigin: BankCardCandidateOrigin?,
+        unionPayCard: Boolean = false,
+    ) {
         val ocrCard = _uiState.value.bankCard
         val ocrPartial = _uiState.value.partialBankCard
         val trigger = if (ocrCard != null) "inferred(${ocrOrigin?.name})" else ocrPartial.ocrTraceLabel()
@@ -1456,7 +1472,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             val reply = readWithAi(view, CardType.BANK_CARD, "$trigger view=$name") ?: break
             DevLog.d(AI_TAG) { "view=$name ${aiBankReplyTrace(reply, ocrPartial)}" }
             replies += reply
-            combined = combineAiBankReadings(replies, ocrPartial)
+            combined = checkAgainstUnionPayMark(combineAiBankReadings(replies, ocrPartial), unionPayCard)
             if (combined is AiBankReading.Verified) break
         }
         if (replies.isEmpty()) return
@@ -1595,6 +1611,21 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         return true
     }
 
+    /**
+     * The image picker is opening: live scanning stops now, and any still being
+     * taken or read is dropped, so the picked image is the only thing read.
+     */
+    fun startImagePick() {
+        cancelStill()
+        clearVotes()
+        _uiState.update { it.copy(isGalleryScan = true, cardInView = false, hint = null) }
+    }
+
+    /** The picker closed without an image: back to live scanning. */
+    fun cancelImagePick() {
+        _uiState.update { if (it.isImageRecognitionInProgress) it else it.copy(isGalleryScan = false) }
+    }
+
     fun setImageRecognitionInProgress(inProgress: Boolean) {
         _uiState.update { it.copy(isImageRecognitionInProgress = inProgress) }
     }
@@ -1611,6 +1642,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 bankCardFromAi = false,
                 bankDetails = null,
                 capturedCard = null,
+                isGalleryScan = false,
                 idPortrait = null,
                 idEmblem = null,
                 hint = null,
@@ -1724,6 +1756,20 @@ internal fun needsAiBankRead(ocrHasCard: Boolean, ocrOrigin: BankCardCandidateOr
     !ocrHasCard || ocrOrigin in INFERRED_ORIGINS
 
 /**
+ * Holds a model reading against the card's own UnionPay mark: a number the
+ * model "verified" by checksum and IIN alone is downgraded to a full review
+ * when the card shows the UnionPay logo but the number is not a UnionPay one.
+ * A model that drops digits can land on a Luhn-valid number of another
+ * network; a co-branded card only costs the user a check.
+ */
+internal fun checkAgainstUnionPayMark(reading: AiBankReading?, unionPayCard: Boolean): AiBankReading? {
+    if (!unionPayCard || reading !is AiBankReading.Verified) return reading
+    if (issuedNetwork(reading.card.number) == CardNetwork.UNIONPAY) return reading
+    val digits = reading.card.number.toList()
+    return AiBankReading.NeedsReview(PartialCardNumber(digits, digits.indices.toSet()))
+}
+
+/**
  * Whether a live still's number may be shown: not stitched or voted from
  * fragments. Unlike a gallery photo there is no AI re-read for a still, but
  * another still is a moment away, so an inferred number is dropped instead.
@@ -1740,6 +1786,8 @@ private val INFERRED_ORIGINS = setOf(
 private class GalleryBankOutcome(
     val origin: BankCardCandidateOrigin?,
     val aiViews: List<Pair<String, Bitmap>>,
+    /** The card carries the UnionPay logo (or 银联 text), so its number should be UnionPay's. */
+    val unionPayCard: Boolean = false,
 )
 
 /**

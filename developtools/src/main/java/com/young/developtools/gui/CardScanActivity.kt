@@ -244,7 +244,11 @@ class CardScanActivity : BaseAircraftActivity() {
     private val imagePickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
-        if (uri == null) return@registerForActivityResult
+        if (uri == null) {
+            // Picker cancelled: nothing to read, so live scanning resumes.
+            viewModel.cancelImagePick()
+            return@registerForActivityResult
+        }
         viewModel.setImageRecognitionInProgress(true)
         runCatching {
             // Cap long side at 2048 px: uncapped decode of a 48 MP photo needs ~400 MB.
@@ -363,6 +367,9 @@ class CardScanActivity : BaseAircraftActivity() {
                         )
                     },
                     onPickImage = {
+                        // Live scanning stops before the picker opens, so it is not
+                        // running again when the picked image comes back.
+                        viewModel.startImagePick()
                         imagePickerLauncher.launch(arrayOf("image/*"))
                     },
                     onManageAiModel = {
@@ -420,7 +427,7 @@ private fun CardScanScreen(
     // The preview stops once the still is in hand and is read; it resumes if that read fails.
     val recognizingStill = uiState.stillPhase == StillPhase.RECOGNIZING
     val scanning = hasCameraPermission && uiState.errorRes == null && !uiState.hasResult &&
-        !awaitingCompletion && !recognizingStill
+        !awaitingCompletion && !recognizingStill && !uiState.isGalleryScan
     val idle = !scanning && !uiState.hasResult && !awaitingCompletion && !recognizingStill
     val view = LocalView.current
     val successTone = remember { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }
@@ -569,7 +576,9 @@ private fun CardScanScreen(
                 )
             }
 
-            if (!hasCameraPermission && uiState.errorRes == null && !uiState.hasResult && !awaitingCompletion) {
+            if (!hasCameraPermission && uiState.errorRes == null && !uiState.hasResult && !awaitingCompletion &&
+                !uiState.isGalleryScan
+            ) {
                 ErrorCard(
                     message = stringResource(R.string.card_scan_permission_hint),
                     primaryText = stringResource(R.string.camera_scan_grant),

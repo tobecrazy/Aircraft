@@ -1,6 +1,9 @@
 package com.young.developtools.viewmodel
 
 import com.young.developtools.R
+import com.young.developtools.data.AiBankReading
+import com.young.developtools.data.BankCard
+import com.young.developtools.data.BankCardScheme
 import com.young.developtools.data.CardExpiry
 import com.young.developtools.data.CardNetwork
 import com.young.developtools.data.CardType
@@ -310,6 +313,48 @@ class CardScanViewModelTest {
 
         assertNull(viewModel.uiState.value.bankCard)
         assertEquals(CardType.ID_CARD, viewModel.uiState.value.cardType)
+    }
+
+    @Test
+    fun `a model reading that contradicts the UnionPay logo is only offered for review`() {
+        val mastercard = AiBankReading.Verified(
+            BankCard("5555555555554444", BankCardScheme.MASTERCARD, "5555 5555 5555 4444")
+        )
+        val unionPay = AiBankReading.Verified(
+            BankCard("6222021234567890128", BankCardScheme.UNIONPAY, "6222 0212 3456 7890 128")
+        )
+
+        val reviewed = checkAgainstUnionPayMark(mastercard, unionPayCard = true)
+        assertTrue(reviewed is AiBankReading.NeedsReview)
+        assertEquals(16, (reviewed as AiBankReading.NeedsReview).partial.uncertain.size)
+        // A UnionPay number, or a card without the logo, keeps its verdict.
+        assertEquals(unionPay, checkAgainstUnionPayMark(unionPay, unionPayCard = true))
+        assertEquals(mastercard, checkAgainstUnionPayMark(mastercard, unionPayCard = false))
+    }
+
+    @Test
+    fun `picking an image keeps live scanning off until the user goes back to it`() {
+        val viewModel = CardScanViewModel()
+
+        viewModel.startImagePick()
+        assertTrue(viewModel.uiState.value.isGalleryScan)
+
+        // The picker was cancelled: live scanning resumes.
+        viewModel.cancelImagePick()
+        assertFalse(viewModel.uiState.value.isGalleryScan)
+
+        // An image came back and is being read: a late cancel does not resume.
+        viewModel.startImagePick()
+        viewModel.setImageRecognitionInProgress(true)
+        viewModel.cancelImagePick()
+        assertTrue(viewModel.uiState.value.isGalleryScan)
+
+        // Rescan and a card-type switch both return to the camera.
+        viewModel.resetScan()
+        assertFalse(viewModel.uiState.value.isGalleryScan)
+        viewModel.startImagePick()
+        viewModel.selectCardType(CardType.ID_CARD)
+        assertFalse(viewModel.uiState.value.isGalleryScan)
     }
 
     @Test
