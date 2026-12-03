@@ -5,10 +5,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
-import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,9 +18,9 @@ import kotlin.math.roundToInt
  *
  * The Robolectric suite can only exercise the Kotlin fallback — the native
  * library never loads in a JVM test — so this asserts on real hardware that the
- * packaged arm64 OpenCV build initialises and that its filters separate an
- * embossed stroke from both a dark card face and a bright printed graphic. On
- * an ABI whose `.so` is not packaged it asserts the fallback instead.
+ * packaged OpenCV build initialises and that its filters separate an embossed
+ * stroke from both a dark card face and a bright printed graphic. The test APK
+ * bundles every ABI the OpenCV AAR ships, so the native build must load here.
  */
 @RunWith(AndroidJUnit4::class)
 class OpenCvSupportTest {
@@ -82,15 +80,14 @@ class OpenCvSupportTest {
         assertEquals(Color.BLACK, binary.getPixel(onGraphic, strokeRow))
         assertEquals(Color.WHITE, binary.getPixel((20 * scale).toInt(), strokeRow))
 
-        if (Build.SUPPORTED_ABIS.first() == "arm64-v8a") {
-            assertTrue(
-                "packaged arm64 OpenCV library did not initialise",
-                OpenCvSupport.isAvailable()
-            )
-        } else {
-            // Only the arm64 build ships; every other ABI must fall back cleanly.
-            assertFalse(OpenCvSupport.isAvailable())
-        }
+        // The OpenCV AAR packages arm64-v8a, armeabi-v7a, x86 and x86_64 and the
+        // test APK keeps all four, so the native filters load on every ABI this
+        // suite runs on. The pure-Kotlin fallback is covered by the Robolectric
+        // unit tests, which cannot load a native library at all.
+        assertTrue(
+            "packaged OpenCV library did not initialise",
+            OpenCvSupport.isAvailable()
+        )
 
         card.recycle()
         flattened.recycle()
