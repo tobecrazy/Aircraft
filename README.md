@@ -1,6 +1,6 @@
 # Aircraft
 
-Aircraft is a Kotlin Android vertical-scrolling shooter built on a custom `SurfaceView` + Canvas game loop. The current project includes the `:app` module plus three Android library modules — `:richtexteditor`, `:supperbanner`, and `:developtools` — plus a `build-logic` included build carrying the shared Gradle convention plugins. The app combines a first-launch privacy gate, a four-screen onboarding flow, 10 time-based combat stages, a separate 10-level puzzle mode, boss fights, collectible power-ups, QR code, flashlight, and on-device bank-card / ID-card OCR utilities, local progress saving, localized About screens, a Remote Config–driven forced-update gate, and debug-only developer tools (including an API debug tool with request history and a card scanner). The canonical repository is `https://github.com/tobecrazy/Aircraft`.
+Aircraft is a Kotlin Android vertical-scrolling shooter built on a custom `SurfaceView` + Canvas game loop. The current project includes the `:app` module plus three Android library modules — `:richtexteditor`, `:supperbanner`, and `:developtools` — plus a `build-logic` included build carrying the shared Gradle convention plugins. The app combines a first-launch privacy gate, a four-screen onboarding flow, 10 time-based combat stages, a separate 10-level puzzle mode, boss fights, collectible power-ups, QR code, flashlight, and an on-device bank-card / ID-card scanner with an on-device vision-model fallback, local progress saving, localized About screens, a Remote Config–driven forced-update gate, and debug-only developer tools (including an API debug tool with request history and a card scanner). The canonical repository is `https://github.com/tobecrazy/Aircraft`.
 
 ## Download
 
@@ -126,7 +126,7 @@ Shared Compose screens, game/clear-cache dialogs, native confirmation dialogs, a
   - Shields grant temporary invincibility with a blink indicator
   - Time freezes can freeze enemies or the player for 5 seconds depending on who collects them
 - **Progress persistence**: combat continuation restores the saved level, cumulative kills, and aircraft, then starts a fresh level scene; puzzle progress is saved separately for the Settings puzzle
-- **Debug flow**: debug builds expose the `:developtools` module — Developer Settings, test-crash tooling, hidden invincible-mode toggle, an Android Dev Assistant tools hub (`AndroidDevAssistantToolsActivity`) with an app-browser module (a full-screen installed-app browser, `AppListActivity`, that replaced the former modal dialog), an activity-monitor module, a device-contacts browser/editor (`ContactsActivity`, runtime `READ_CONTACTS`/`WRITE_CONTACTS` grant), an on-device card scanner (`CardScanActivity`: bank cards plus either side of a mainland ID card, detected automatically), plus a QR Tool notification navigation test; release builds unlock the same screens via the About-page 8-tap gate
+- **Debug flow**: debug builds expose the `:developtools` module — Developer Settings, test-crash tooling, hidden invincible-mode toggle, an Android Dev Assistant tools hub (`AndroidDevAssistantToolsActivity`) with an app-browser module (a full-screen installed-app browser, `AppListActivity`, that replaced the former modal dialog), an activity-monitor module, a device-contacts browser/editor (`ContactsActivity`, runtime `READ_CONTACTS`/`WRITE_CONTACTS` grant), an on-device card scanner (`CardScanActivity`: bank cards plus either side of a mainland ID card, detected automatically, with an on-device vision-model fallback and a model screen at Developer Settings › Internal tools), plus a QR Tool notification navigation test; release builds unlock the same screens via the About-page 8-tap gate
 
 ## Features
 
@@ -143,15 +143,20 @@ Shared Compose screens, game/clear-cache dialogs, native confirmation dialogs, a
 - Device information screen (`DeviceInfoActivity`, Jetpack Compose) with CPU, memory, disk, battery, and network telemetry; the hero card places Current Time and Uptime side by side, and the System Info card places Screen Resolution and Boot Time side by side, while a foldable's hinge reports FLAT (unfolded) — both stack otherwise, via Jetpack WindowManager posture detection
 - Runtime app-log switch: `AppLog` gates every `android.util.Log` call on a `@Volatile` flag seeded from `BuildConfig.DEBUG` and toggled from Settings → Assistant Tools; the toggle persists in DataStore Preferences, and the `checkAppLogUsage` Gradle task fails `lint*` if any production source bypasses `AppLog` for `android.util.Log`
 - Remote Config update enforcement runs in `ActivityLifecycleCallbacks` rather than a base class: `AircraftApplication` re-checks the version on every `onActivityResumed` and again whenever a real-time config update activates, so the gate applies to every Activity without them opting in. `MandatoryUpdateActivity` disables the back button and finishes itself once the requirement is lifted; a malformed version string fails open (treated as "no update needed")
-- Robolectric coverage for onboarding, privacy gate, About Me Compose UI wiring, leaderboard styling, string parity, and gameplay formulas; every `:developtools` screen (QR, flashlight, device info incl. foldable layout, PDF, API debug, contacts) is covered by the module suite
+- Robolectric coverage for onboarding, privacy gate, About Me Compose UI wiring, leaderboard styling, string parity, and gameplay formulas; the `:developtools` suite covers every tool screen (QR, flashlight, device info incl. foldable layout, PDF, API debug, contacts, banner details, card scan) plus the scan rules (`CaptureReadiness`, `CardMarks`, `StillCaptureGate`, `BankCardDetails`) and the on-device model store / AI settings screen; device-only checks (`GemmaCardReaderTest`, `OpenCvSupportTest`) live in the module's androidTest set
 
 ## Project Structure
 
 ```text
 settings.gradle.kts                  # includeBuild("build-logic"); FAIL_ON_PROJECT_REPOS (new repos only here)
 build.gradle.kts                     # apply-false plugin registry + kotlin-gradle-plugin buildscript pin (KGP 2.4.21)
-gradle/libs.versions.toml            # Single source of versions (incl. compile/min/target SDK) and the android-gradle library
+gradle/
+├── libs.versions.toml              # Single source of versions (incl. compile/min/target SDK) and the android-gradle library
+└── wrapper/gradle-wrapper.properties # Pinned Gradle 9.9.2 wrapper (never a system Gradle)
 app-update.json                      # Generated release fallback (minimum_version/latest_version/update_url/app_icon)
+# Root also holds README.md, AGENTS.md, CLAUDE.md, DOCUMENT.md, ChangeLogs.md,
+# class_diagram.svg, project_diagram.svg, demo.gif, puzzlegame.md, gradle.properties,
+# gradlew(.bat), create-release-gh.sh, .github/workflows/android.yml, .agents/, .claude/
 docs/                                 # Architecture/workflow/dataflow diagrams (`.json` source + generated `.html` / `.visual-check.*`), module plans, and AAR usage docs; `docs/diagrams/` holds the code map and module map
 
 build-logic/                         # Included build: shared compile setup, never shipped in the APK
@@ -162,10 +167,14 @@ build-logic/                         # Included build: shared compile setup, nev
     │   ├── AircraftAndroidLibraryPlugin.kt      # com.android.library + SDK 37/31, Java 17, unit-test resources
     │   ├── AircraftAndroidComposePlugin.kt      # Compose switch + BOM platform for library modules
     │   ├── AircraftAndroidApplicationPlugin.kt  # com.android.application + target SDK 37 + Compose
-    │   ├── ConfigureAndroid.kt / ConfigureCompose.kt / LibsExt.kt
-    │   └── LogCheckTask.kt           # Typed checkAppLogUsage/checkDevLogUsage task (configuration-cache safe)
+    │   ├── ConfigureAndroid.kt                  # Shared android {} setup: SDK levels, Java 17, test resources
+    │   ├── ConfigureCompose.kt                  # Compose build feature + BOM platform
+    │   ├── LibsExt.kt                           # Typed accessors over the version catalog
+    │   ├── LogCheckTask.kt                      # checkAppLogUsage/checkDevLogUsage (configuration-cache safe)
+    │   └── DuplicateDependencyCheckTask.kt      # Scans build scripts for a catalog module declared twice
     └── src/test/kotlin/aircraft/buildlogic/
-        └── LogCheckTest.kt          # 9 cases over the shared log-matching core (`:convention:test`)
+        ├── LogCheckTest.kt                      # 9 cases over the shared log-matching core (`:convention:test`)
+        └── DuplicateDependencyCheckTest.kt      # Catalog alias parsing + duplicate detection cases
 
 richtexteditor/
 ├── build.gradle.kts                    # aircraft.android.library convention; builds richtexteditor-*.aar
@@ -225,6 +234,10 @@ developtools/
 app/
 ├── build.gradle.kts                    # aircraft.android.application convention + KSP/Firebase plugins; signing, R8, buildTools 37.0.0, generateRepoUpdateConfig, checkAppLogUsage stay here
 ├── proguard-rules.pro                  # Release keeps: explicit enums values()/valueOf(), Crashlytics attributes, -dontwarn (see R8 below)
+├── google-services.json                # Firebase project config (Analytics + Crashlytics + Remote Config)
+├── src/main/AndroidManifest.xml        # Launcher gate, launcher-icon aliases, permissions, FileProvider
+├── src/main/assets/                    # privacy_policy.html (+ en / zh-hant variants)
+├── src/main/res/                       # 4 locales, drawables, anim, raw, xml, night + sw600dp/sw1240dp
 ├── src/main/java/com/young/aircraft/
 │   ├── common/
 │   │   ├── AircraftApplication.kt          # Application entry point; emits LOW_MEMORY events, refreshes the repo-update fallback JSON at startup, and enforces the minimum-version / optional-update prompts on every resume

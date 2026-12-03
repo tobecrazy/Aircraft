@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="5250" viewBox="0 0 1800 5250" font-family="'Segoe UI', Arial, sans-serif" font-size="11">
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="5850" viewBox="0 0 1800 5850" font-family="'Segoe UI', Arial, sans-serif" font-size="11">
   <defs>
     <marker id="arrow-inherit" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
       <path d="M0,0 L12,4 L0,8 Z" fill="none" stroke="#555" stroke-width="1.2"/>
@@ -1962,7 +1962,7 @@
   <!-- 2026-09-29 update: SupperBannerView/SupperBannerItem/SupperBannerConfig extracted from gui/ into the new :supperbanner maven-publish AAR module (the old gui/ copies are gone). Added the Settings split — SettingsActivity is now a navigation hub over SettingsScreen, with preferences moved to GameSettingsActivity and a new per-app LanguageSettingsActivity. MainActivity's Compose HUD is GameHudScreen.kt (GameHudState + GameHudOverlay), which layers over the AndroidView-hosted GameCoreView; DrawHeader remains the in-canvas two-row HUD. -->
 
   <!-- ==================== 2026-10-20 SYNC BAND ==================== -->
-  <!-- :developtools extracted into its own module (14 tool Activities, 12 ViewModels,
+  <!-- :developtools extracted into its own module (now 16 tool Activities, 15 ViewModels,
        repository/ service/ utils/), the host bridge DevTools replaces the old direct :app
        references, and v1.5.x added the Remote Config / forced-update chain, the Room-backed
        API-history store and the notification-policy interruption shield. -->
@@ -1971,24 +1971,25 @@
 
   <!-- :developtools module map -->
   <g transform="translate(30, 4040)" filter="url(#shadow)">
-    <rect width="320" height="200" rx="6" fill="#e0f2f1" stroke="#00897b" stroke-width="1.5"/>
+    <rect width="320" height="215" rx="6" fill="#e0f2f1" stroke="#00897b" stroke-width="1.5"/>
     <rect width="320" height="22" rx="6" fill="#00897b"/>
     <rect y="16" width="320" height="6" fill="#00897b"/>
     <text x="160" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">«module» :developtools</text>
     <text x="10" y="38" font-size="10" fill="#555">com.young.developtools — never depends on :app</text>
     <line x1="5" y1="44" x2="315" y2="44" stroke="#ccc" stroke-width="0.5"/>
-    <text x="10" y="57" font-size="10" fill="#333">gui/ — 14 Activities (2 hubs + 12 tools)</text>
-    <text x="10" y="70" font-size="10" fill="#333">viewmodel/ — 12 VMs + 2 UiState files</text>
-    <text x="10" y="83" font-size="10" fill="#333">data/ — BannerDetails, ChinaPhoneNumber,</text>
-    <text x="10" y="96" font-size="10" fill="#333">  ContactsRepository, EmailAddress,</text>
-    <text x="10" y="109" font-size="10" fill="#333">  ImageDetails, LogSettings</text>
-    <text x="10" y="122" font-size="10" fill="#333">repository/ — ApiDebugRepository,</text>
-    <text x="10" y="135" font-size="10" fill="#333">  ApiHistoryStore, InMemoryApiHistoryStore</text>
-    <text x="10" y="148" font-size="10" fill="#333">service/ — FlashlightService (foreground)</text>
-    <text x="10" y="161" font-size="10" fill="#333">utils/ — DeveloperMode, DebugTools, DevLog,</text>
-    <text x="10" y="174" font-size="10" fill="#333">  DevPrefs, DevUrls, DataUriUtils, FilePickerHelper</text>
-    <line x1="5" y1="180" x2="315" y2="180" stroke="#ccc" stroke-width="0.5"/>
-    <text x="10" y="193" font-size="9" fill="#888">Debug-gated: DebugTools.isEnabled (source-set split)</text>
+    <text x="10" y="57" font-size="10" fill="#333">gui/ — 16 Activities (2 hubs + 14 tools)</text>
+    <text x="10" y="70" font-size="10" fill="#333">viewmodel/ — 15 VMs + 2 UiState + 2 helpers</text>
+    <text x="10" y="83" font-size="10" fill="#333">data/ — BankCard, BankCardDetails, CardScan,</text>
+    <text x="10" y="96" font-size="10" fill="#333">  CardAiReply, SlotDecoder, BannerDetails,</text>
+    <text x="10" y="109" font-size="10" fill="#333">  ImageDetails, ChinaPhoneNumber, EmailAddress,</text>
+    <text x="10" y="122" font-size="10" fill="#333">  ContactsRepository, LogSettings (DataStore)</text>
+    <text x="10" y="135" font-size="10" fill="#333">repository/ — ApiDebugRepository,</text>
+    <text x="10" y="148" font-size="10" fill="#333">  ApiHistoryStore, InMemoryApiHistoryStore</text>
+    <text x="10" y="161" font-size="10" fill="#333">service/ — FlashlightService (foreground)</text>
+    <text x="10" y="174" font-size="10" fill="#333">utils/ — DeveloperMode, DebugTools, DevLog,</text>
+    <text x="10" y="187" font-size="10" fill="#333">  DevPrefs, DevUrls, DataUriUtils, FilePickerHelper</text>
+    <line x1="5" y1="193" x2="315" y2="193" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="206" font-size="9" fill="#888">Debug-gated: DebugTools.isEnabled (source-set split)</text>
   </g>
 
   <!-- DevTools host bridge -->
@@ -2419,5 +2420,228 @@
   <!-- Assistant → Contacts/AppList links are stated inside the boxes (arrow would cross the band title) -->
 
   <!-- 2026-11-05 update: ContactsRepository now targets platform ContactsContract (resolver injection, merge+conflate+300ms, applyBatch add, blank-field delete, HOME wins, N-phone fan-out) with READ+WRITE both required and ChinaPhoneNumber/EmailAddress validators; PdfReader wraps PdfRenderer in a Mutex with %PDF- sniffing, LruCache(index@width, maxMemory/16, byteCount) and re-render-on-zoom at MAX_RENDER_WIDTH_PX=2048; LogSettings persists log_enabled in DataStore (enabledFlow + setEnabled forwarding to DevLog/AppLog, defaultEnabled fallback) with LogSettingsViewModel (hand-rolled Factory, seeded from DevLog.enabled) and the assistant_switch_app_logs toggle; ApiDebug uses direct OkHttp plus CurlParser/ApiRequestValidator/HeaderValidator (utils/apidebug/) over the ApiHistoryStore contract with AppListActivity and ApiRequestHistoryActivity; Assistant has seven modules (system/quick/app-browser/contacts/activity-monitor/kernel/browser-engine) on native APIs only (Os.uname, WebView.getCurrentWebViewPackage, /proc/version) with ASSISTANT_PREFS toggles; SupperBannerEffect is 11 values; SettingsRepository adds THEME_DYNAMIC (6 ids); DeviceInfo is foldable-aware via WindowManager; RichTextEditor skips oversized content at MAX_EDITABLE_LENGTH=100000 and sanitizes data-URI tags. -->
+
+
+  <!-- ==================== 2026-12-03 SYNC BAND ==================== -->
+  <!-- Sequential card scan (outline-only preview, one confirmed still), card details,
+       and the on-device Gemma fallback with its model-management screen. -->
+  <rect x="20" y="5210" width="1760" height="580" rx="10" fill="none" stroke="#00838f" stroke-width="1" stroke-dasharray="8,4" opacity="0.5"/>
+  <text x="35" y="5228" font-size="11" font-weight="bold" fill="#00838f" opacity="0.8">card scan + on-device AI (2026-12 sync) — :developtools</text>
+
+  <!-- CardScanActivity -->
+  <g transform="translate(30, 5246)" filter="url(#shadow)">
+    <rect width="300" height="162" rx="6" fill="url(#grad-gui)" stroke="#9c27b0" stroke-width="1.2"/>
+    <rect width="300" height="22" rx="6" fill="#9c27b0"/>
+    <rect y="16" width="300" height="6" fill="#9c27b0"/>
+    <text x="150" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">CardScanActivity</text>
+    <text x="10" y="38" font-size="10" fill="#555">developtools/gui/ — ComponentActivity (Compose)</text>
+    <line x1="5" y1="44" x2="295" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">- viewModel: CardScanViewModel</text>
+    <text x="10" y="70" font-size="10" fill="#333">- controller: LifecycleCameraController</text>
+    <text x="10" y="83" font-size="10" fill="#333">- stillPhase · capturedCard · isGalleryScan</text>
+    <text x="10" y="96" font-size="10" fill="#333">- lastScanTrace (redacted stages only)</text>
+    <line x1="5" y1="102" x2="295" y2="102" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="115" font-size="10" fill="#333">+ recognizeImage(image, ownedBitmap)</text>
+    <text x="10" y="128" font-size="10" fill="#333">+ onStillCaptureFailed() / selectCardType()</text>
+    <text x="10" y="144" font-size="9" fill="#888">CameraX preview + ML Kit Text Recognition v2</text>
+    <text x="10" y="156" font-size="9" fill="#888">Debug-only tool screen (Developer Settings)</text>
+  </g>
+
+  <!-- CardScanViewModel -->
+  <g transform="translate(360, 5246)" filter="url(#shadow)">
+    <rect width="330" height="176" rx="6" fill="url(#grad-provider)" stroke="#00897b" stroke-width="1.2"/>
+    <rect width="330" height="22" rx="6" fill="#00897b"/>
+    <rect y="16" width="330" height="6" fill="#00897b"/>
+    <text x="165" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">CardScanViewModel</text>
+    <text x="10" y="38" font-size="10" fill="#555">developtools/viewmodel/ — Compose-free state</text>
+    <line x1="5" y1="44" x2="325" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">- uiState: CardScanUiState (StateFlow)</text>
+    <text x="10" y="70" font-size="10" fill="#333">- live: outline only, no OCR per frame</text>
+    <text x="10" y="83" font-size="10" fill="#333">- still: rectify → read → details</text>
+    <text x="10" y="96" font-size="10" fill="#333">- gallery: live scan off, same parsers</text>
+    <line x1="5" y1="102" x2="325" y2="102" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="115" font-size="10" fill="#333">+ recognizeFrame() / recognizeStill()</text>
+    <text x="10" y="128" font-size="10" fill="#333">+ recognizeImage() / selectCardType()</text>
+    <text x="10" y="144" font-size="9" fill="#888">STABLE_CONFIRM_COUNT = 3 for number and ID</text>
+    <text x="10" y="156" font-size="9" fill="#888">Unreadable still or gallery → CardAiReader</text>
+    <text x="10" y="168" font-size="9" fill="#888">Bank lock uses LIVE_DETAIL_VOTES = 2</text>
+  </g>
+
+  <!-- BankCardDetails -->
+  <g transform="translate(720, 5246)" filter="url(#shadow)">
+    <rect width="260" height="150" rx="6" fill="url(#grad-data)" stroke="#ff9800" stroke-width="1.2"/>
+    <rect width="260" height="22" rx="6" fill="#ff9800"/>
+    <rect y="16" width="260" height="6" fill="#ff9800"/>
+    <text x="130" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">«data» BankCardDetails</text>
+    <text x="10" y="38" font-size="10" fill="#555">data/BankCardDetails.kt</text>
+    <line x1="5" y1="44" x2="255" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">- expiry: CardExpiry?</text>
+    <text x="10" y="70" font-size="10" fill="#333">- printedNetworks: Set&lt;CardNetwork&gt;</text>
+    <text x="10" y="83" font-size="10" fill="#333">- issuer: IssuerBank? (Known / Printed)</text>
+    <line x1="5" y1="89" x2="255" y2="89" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="102" font-size="9" fill="#888">Read from the full-card text only</text>
+    <text x="10" y="114" font-size="9" fill="#888">mergeBankCardDetails() votes across frames</text>
+    <text x="10" y="126" font-size="9" fill="#888">Bank name comes from a Chinese OCR pass</text>
+    <text x="10" y="138" font-size="9" fill="#888">Expiry accepts O/0, I/1, B/8 confusions</text>
+  </g>
+
+  <!-- BankCardSlotDecoder -->
+  <g transform="translate(1010, 5246)" filter="url(#shadow)">
+    <rect width="260" height="150" rx="6" fill="url(#grad-data)" stroke="#ff9800" stroke-width="1.2"/>
+    <rect width="260" height="22" rx="6" fill="#ff9800"/>
+    <rect y="16" width="260" height="6" fill="#ff9800"/>
+    <text x="130" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">BankCardSlotDecoder</text>
+    <text x="10" y="38" font-size="10" fill="#555">data/BankCardSlotDecoder.kt</text>
+    <line x1="5" y1="44" x2="255" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">+ decodeNumberRows(lines): String?</text>
+    <text x="10" y="70" font-size="10" fill="#333">- slot geometry from OCR boxes</text>
+    <line x1="5" y1="76" x2="255" y2="76" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="89" font-size="9" fill="#888">Rebuilds a number split across slots</text>
+    <text x="10" y="101" font-size="9" fill="#888">Normalizes OCR digit confusions first</text>
+    <text x="10" y="113" font-size="9" fill="#888">Luhn still decides the final candidate</text>
+  </g>
+
+  <!-- Row B: still-capture rules -->
+  <g transform="translate(30, 5440)" filter="url(#shadow)">
+    <rect width="250" height="118" rx="6" fill="url(#grad-provider)" stroke="#00897b" stroke-width="1.2"/>
+    <rect width="250" height="22" rx="6" fill="#00897b"/>
+    <rect y="16" width="250" height="6" fill="#00897b"/>
+    <text x="125" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">CaptureReadiness</text>
+    <text x="10" y="38" font-size="10" fill="#555">viewmodel/CaptureReadiness.kt</text>
+    <line x1="5" y1="44" x2="245" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">- maxDrift · sharpnessRatio · history</text>
+    <text x="10" y="70" font-size="10" fill="#333">+ observe(corners, sharpness, marks)</text>
+    <text x="10" y="88" font-size="9" fill="#888">Holds still, stays sharp, shows a mark</text>
+    <text x="10" y="100" font-size="9" fill="#888">for unmarkedHoldFrames before it fires</text>
+  </g>
+
+  <g transform="translate(310, 5440)" filter="url(#shadow)">
+    <rect width="250" height="118" rx="6" fill="url(#grad-provider)" stroke="#00897b" stroke-width="1.2"/>
+    <rect width="250" height="22" rx="6" fill="#00897b"/>
+    <rect y="16" width="250" height="6" fill="#00897b"/>
+    <text x="125" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">StillCaptureGate</text>
+    <text x="10" y="38" font-size="10" fill="#555">viewmodel/StillCaptureGate.kt</text>
+    <line x1="5" y1="44" x2="245" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">- triggerFrames · cooldown · timeout</text>
+    <text x="10" y="70" font-size="10" fill="#333">+ onFrame(cardFound, sharp, now)</text>
+    <text x="10" y="88" font-size="9" fill="#888">One capture in flight; 2.5 s cooldown</text>
+    <text x="10" y="100" font-size="9" fill="#888">Answer or timeout clears the phase</text>
+  </g>
+
+  <g transform="translate(590, 5440)" filter="url(#shadow)">
+    <rect width="250" height="118" rx="6" fill="url(#grad-util)" stroke="#689f38" stroke-width="1.2"/>
+    <rect width="250" height="22" rx="6" fill="#689f38"/>
+    <rect y="16" width="250" height="6" fill="#689f38"/>
+    <text x="125" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">CardMarks</text>
+    <text x="10" y="38" font-size="10" fill="#555">utils/CardMarks.kt</text>
+    <line x1="5" y1="44" x2="245" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">- unionPay / chip: RectF?</text>
+    <text x="10" y="70" font-size="10" fill="#333">+ uprightRotation: Float?</text>
+    <text x="10" y="88" font-size="9" fill="#888">Geometry only — no text is read</text>
+    <text x="10" y="100" font-size="9" fill="#888">trace() prints positions, never pixels</text>
+  </g>
+
+  <g transform="translate(870, 5440)" filter="url(#shadow)">
+    <rect width="280" height="118" rx="6" fill="url(#grad-util)" stroke="#689f38" stroke-width="1.2"/>
+    <rect width="280" height="22" rx="6" fill="#689f38"/>
+    <rect y="16" width="280" height="6" fill="#689f38"/>
+    <text x="140" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">ImagePreprocessor</text>
+    <text x="10" y="38" font-size="10" fill="#555">utils/ImagePreprocessor.kt</text>
+    <line x1="5" y1="44" x2="275" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">+ localizeCardForOcr(source, maxSide)</text>
+    <text x="10" y="70" font-size="10" fill="#333">+ rectifyStillCard(source, maxSide)</text>
+    <text x="10" y="88" font-size="9" fill="#888">OpenCV edge + perspective; Kotlin fallback</text>
+    <text x="10" y="100" font-size="9" fill="#888">Runs on the rectified crop, card only</text>
+  </g>
+
+  <g transform="translate(1180, 5440)" filter="url(#shadow)">
+    <rect width="240" height="118" rx="6" fill="url(#grad-util)" stroke="#689f38" stroke-width="1.2"/>
+    <rect width="240" height="22" rx="6" fill="#689f38"/>
+    <rect y="16" width="240" height="6" fill="#689f38"/>
+    <text x="120" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">ImageQuality</text>
+    <text x="10" y="38" font-size="10" fill="#555">utils/ImageQuality.kt</text>
+    <line x1="5" y1="44" x2="235" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">+ check(bitmap): ScanHint?</text>
+    <text x="10" y="76" font-size="9" fill="#888">Blur / exposure hint for the preview</text>
+    <text x="10" y="88" font-size="9" fill="#888">Never blocks a confirmed still</text>
+  </g>
+
+  <!-- Row C: on-device AI -->
+  <g transform="translate(30, 5600)" filter="url(#shadow)">
+    <rect width="260" height="130" rx="6" fill="url(#grad-abstract)" stroke="#7986cb" stroke-width="1.2"/>
+    <rect width="260" height="22" rx="6" fill="#7986cb"/>
+    <rect y="16" width="260" height="6" fill="#7986cb"/>
+    <text x="130" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">«interface» CardAiReader</text>
+    <text x="10" y="38" font-size="10" fill="#555">utils/CardAiReader.kt</text>
+    <line x1="5" y1="44" x2="255" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">+ isSupported: Boolean</text>
+    <text x="10" y="70" font-size="10" fill="#333">+ installedModel(): File?</text>
+    <text x="10" y="83" font-size="10" fill="#333">+ read(bitmap, cardType): String?</text>
+    <line x1="5" y1="89" x2="255" y2="89" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="102" font-size="9" fill="#888">Raw reply only; validation lives in</text>
+    <text x="10" y="114" font-size="9" fill="#888">data/CardAiReply.kt (checksum gates)</text>
+  </g>
+
+  <g transform="translate(320, 5600)" filter="url(#shadow)">
+    <rect width="280" height="130" rx="6" fill="url(#grad-util)" stroke="#689f38" stroke-width="1.2"/>
+    <rect width="280" height="22" rx="6" fill="#689f38"/>
+    <rect y="16" width="280" height="6" fill="#689f38"/>
+    <text x="140" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">GemmaCardReader</text>
+    <text x="10" y="38" font-size="10" fill="#555">utils/CardAiReader.kt — LiteRT-LM</text>
+    <line x1="5" y1="44" x2="275" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">- engine / conversation (lazy load)</text>
+    <text x="10" y="70" font-size="10" fill="#333">- Mutex around every native call</text>
+    <text x="10" y="88" font-size="9" fill="#888">Blocks for seconds; close() waits</text>
+    <text x="10" y="100" font-size="9" fill="#888">Bank and ID prompts are separate</text>
+    <text x="10" y="112" font-size="9" fill="#888">arm64 only — isSupported gates it</text>
+  </g>
+
+  <g transform="translate(630, 5600)" filter="url(#shadow)">
+    <rect width="300" height="140" rx="6" fill="url(#grad-util)" stroke="#689f38" stroke-width="1.2"/>
+    <rect width="300" height="22" rx="6" fill="#689f38"/>
+    <rect y="16" width="300" height="6" fill="#689f38"/>
+    <text x="150" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">OnDeviceAiModelStore</text>
+    <text x="10" y="38" font-size="10" fill="#555">utils/OnDeviceAiModelStore.kt</text>
+    <line x1="5" y1="44" x2="295" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">+ models() / usableModels()</text>
+    <text x="10" y="70" font-size="10" fill="#333">+ switchTo(file) / delete(file)</text>
+    <line x1="5" y1="76" x2="295" y2="76" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="89" font-size="9" fill="#888">Import via SAF into getExternalFilesDir</text>
+    <text x="10" y="101" font-size="9" fill="#888">A model no backend loads is remembered</text>
+    <text x="10" y="113" font-size="9" fill="#888">in DevPrefs until the file or app changes</text>
+    <text x="10" y="125" font-size="9" fill="#888">Switching needs a confirmation</text>
+  </g>
+
+  <g transform="translate(960, 5600)" filter="url(#shadow)">
+    <rect width="300" height="140" rx="6" fill="url(#grad-gui)" stroke="#9c27b0" stroke-width="1.2"/>
+    <rect width="300" height="22" rx="6" fill="#9c27b0"/>
+    <rect y="16" width="300" height="6" fill="#9c27b0"/>
+    <text x="150" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">OnDeviceAiSettingsActivity</text>
+    <text x="10" y="38" font-size="10" fill="#555">gui/ — ComponentActivity (Compose)</text>
+    <line x1="5" y1="44" x2="295" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">- viewModel: OnDeviceAiSettingsViewModel</text>
+    <line x1="5" y1="63" x2="295" y2="63" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="76" font-size="9" fill="#888">Import · keep · switch (confirm) · delete</text>
+    <text x="10" y="88" font-size="9" fill="#888">Rows show size, active and problem state</text>
+    <text x="10" y="100" font-size="9" fill="#888">Reached from Developer Settings ›</text>
+    <text x="10" y="112" font-size="9" fill="#888">Internal tools — debug builds only</text>
+    <text x="10" y="124" font-size="9" fill="#888">Uses OnDeviceAiModelStore + DevPrefs</text>
+  </g>
+
+  <!-- Activity drives the view model; the reader reads through the store -->
+  <line x1="330" y1="5330" x2="358" y2="5330" stroke="#555" stroke-width="1.2" marker-end="url(#arrow-assoc)"/>
+  <line x1="290" y1="5660" x2="318" y2="5660" stroke="#555" stroke-width="1.2" marker-end="url(#arrow-assoc)"/>
+  <line x1="600" y1="5660" x2="628" y2="5660" stroke="#555" stroke-width="1.2" marker-end="url(#arrow-assoc)"/>
+  <text x="601" y="5654" font-size="9" fill="#888">loads</text>
+  <line x1="958" y1="5672" x2="932" y2="5672" stroke="#555" stroke-width="1.2" marker-end="url(#arrow-assoc)"/>
+
+  <!-- 2026-12-03 update: Synced with the card-scan rewrite — CardScanActivity + CardScanViewModel
+       replace the old per-frame OCR crop with a sequential still pipeline (outline-only preview,
+       CaptureReadiness + CardMarks confirmation, StillCaptureGate, ImagePreprocessor.rectifyStillCard);
+       BankCardDetails/BankCardSlotDecoder add expiry, networks and issuer; an unreadable still or
+       gallery image falls back to CardAiReader/GemmaCardReader (LiteRT-LM) under the CardAiReply
+       checksum gates. OnDeviceAiSettingsActivity + OnDeviceAiModelStore own model import/switch/delete,
+       and a model no backend can load is remembered in DevPrefs. :developtools is now 16 tool
+       Activities and 15 tool ViewModels plus 2 UiState files and both capture helpers. -->
 
 </svg>
