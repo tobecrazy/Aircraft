@@ -22,13 +22,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -46,6 +50,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,6 +60,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -98,6 +107,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -105,11 +115,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -119,7 +131,10 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -142,6 +157,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -154,12 +170,16 @@ import androidx.lifecycle.lifecycleScope
 import com.google.mlkit.vision.common.InputImage
 import com.young.developtools.R
 import com.young.developtools.data.BankCard
+import com.young.developtools.data.BankCardDetails
+import com.young.developtools.data.CardExpiry
+import com.young.developtools.data.CardNetwork
 import com.young.developtools.data.CardType
 import com.young.developtools.data.IdCardEmblem
 import com.young.developtools.data.IdCardPortrait
+import com.young.developtools.data.IssuerBank
 import com.young.developtools.data.PartialCardNumber
 import com.young.developtools.data.ScanHint
-import com.young.developtools.data.label
+import com.young.developtools.data.cardNetworks
 import com.young.developtools.ui.maxContentWidth
 import com.young.developtools.ui.theme.AccentGreen
 import com.young.developtools.ui.theme.AircraftTheme
@@ -316,6 +336,8 @@ class CardScanActivity : BaseAircraftActivity() {
                     hasCameraPermission = hasCameraPermission,
                     onSelectType = viewModel::selectCardType,
                     onFrame = viewModel::recognizeFrame,
+                    onStill = viewModel::recognizeStill,
+                    onStillFailed = viewModel::onStillCaptureFailed,
                     onHint = viewModel::setHint,
                     onCameraError = { viewModel.setError(R.string.qr_code_tool_camera_error) },
                     onSwitchLens = viewModel::toggleLens,
@@ -376,6 +398,8 @@ private fun CardScanScreen(
     hasCameraPermission: Boolean,
     onSelectType: (CardType) -> Unit,
     onFrame: (Bitmap) -> Unit,
+    onStill: (Bitmap) -> Unit,
+    onStillFailed: () -> Unit,
     onHint: (ScanHint?) -> Unit,
     onCameraError: () -> Unit,
     onSwitchLens: () -> Unit,
@@ -396,6 +420,8 @@ private fun CardScanScreen(
     val successTone = remember { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }
     var hasFlashUnit by remember { mutableStateOf(false) }
     var torchEnabled by remember { mutableStateOf(false) }
+    var topBarHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
 
     DisposableEffect(successTone) {
         onDispose { successTone.release() }
@@ -414,7 +440,10 @@ private fun CardScanScreen(
             LivePreview(
                 lens = uiState.lens,
                 torchEnabled = torchEnabled,
+                captureRequest = uiState.stillCaptureRequest,
                 onFrame = onFrame,
+                onStill = onStill,
+                onStillFailed = onStillFailed,
                 onHint = onHint,
                 onFlashAvailability = { available ->
                     hasFlashUnit = available
@@ -433,6 +462,9 @@ private fun CardScanScreen(
                 modifier = Modifier.fillMaxSize()
             )
         }
+        if (scanning) {
+            ShutterFlash(captureRequest = uiState.stillCaptureRequest, modifier = Modifier.fillMaxSize())
+        }
 
         Column(
             modifier = Modifier
@@ -449,6 +481,7 @@ private fun CardScanScreen(
                 )
                 .statusBarsPadding()
                 .padding(bottom = 16.dp)
+                .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } }
         ) {
             CardScanHeader(
                 onBack = onBack,
@@ -468,27 +501,42 @@ private fun CardScanScreen(
             )
         }
 
+        // Space below the scan frame, minus what the Pick button and navigation bar
+        // take; at least one status row stays visible on short windows.
+        // The keyboard (for completing a partial number) lifts the footer like the navigation bar does.
+        val navigationBarHeight = maxOf(
+            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+            WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+        )
+        val footerViewportHeight = (footerMaxHeight - PICK_BUTTON_RESERVE - navigationBarHeight)
+            .coerceAtLeast(MIN_FOOTER_VIEWPORT)
+        // With the camera stopped, a result (and its captured image) may use
+        // everything between the header and the Pick button, scrolling beyond.
+        val resultViewportHeight = (maxHeight - topBarHeight - PICK_BUTTON_RESERVE - navigationBarHeight)
+            .coerceAtLeast(MIN_FOOTER_VIEWPORT)
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .maxContentWidth()
-                .then(
-                    if (scanning || uiState.errorRes != null) {
-                        Modifier
-                            .heightIn(max = footerMaxHeight)
-                            .verticalScroll(rememberScrollState())
-                    } else {
-                        Modifier
-                    }
-                )
                 .imePadding()
                 .navigationBarsPadding()
-                // Reserve the fixed Pick button's height so content never slides underneath it.
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 74.dp),
+                // Reserve the fixed Pick button's height outside the scroll viewport,
+                // so scrolled content never slides underneath the button.
+                .padding(bottom = PICK_BUTTON_RESERVE)
+                .heightIn(
+                    max = if (scanning || uiState.errorRes != null) footerViewportHeight else resultViewportHeight
+                )
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (scanning) {
-                ScanStatusPanel(cardType = uiState.cardType, hint = uiState.hint)
+                ScanStatusPanel(
+                    cardType = uiState.cardType,
+                    hint = uiState.hint,
+                    stillProcessing = uiState.isStillProcessing,
+                    stillCapture = uiState.capturedCard
+                )
             }
 
             PrivacyNote()
@@ -525,6 +573,13 @@ private fun CardScanScreen(
                 )
             }
 
+            // Scanning has stopped: the frame the result came from replaces the live preview.
+            if (!scanning) {
+                uiState.capturedCard?.let { captured ->
+                    RevealOnEnter { CapturedCardPreview(captured) }
+                }
+            }
+
             uiState.partialBankCard?.let { partial ->
                 RevealOnEnter {
                     PartialBankResultCard(
@@ -540,6 +595,7 @@ private fun CardScanScreen(
                 RevealOnEnter {
                     BankResultCard(
                         card = card,
+                        details = uiState.bankDetails,
                         fromAi = uiState.bankCardFromAi,
                         onCopy = { onCopy(card.number) },
                         onRescan = onRescan
@@ -577,6 +633,7 @@ private fun CardScanScreen(
                 .maxContentWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 16.dp)
+                .fillMaxWidth()
                 .height(48.dp)
                 .testTag("btn_pick_card_image"),
             shape = ButtonShape,
@@ -611,6 +668,10 @@ private fun CardScanScreen(
 
 private const val SUCCESS_TONE_DURATION_MS = 180
 
+/** Height kept free above the navigation bar for the fixed Pick button (48 dp + 16 dp margins, less overlap). */
+private val PICK_BUTTON_RESERVE = 74.dp
+private val MIN_FOOTER_VIEWPORT = 96.dp
+
 /** Side of the square scan frame relative to the shorter screen edge. */
 private const val SCAN_FRAME_SCALE = 0.86f
 
@@ -636,6 +697,28 @@ private fun ScanHint.hintRes(): Int = when (this) {
     ScanHint.GLARE -> R.string.card_scan_hint_glare
 }
 
+/** Brief white flash over the preview each time a still is requested. */
+@Composable
+private fun ShutterFlash(captureRequest: Int, modifier: Modifier = Modifier) {
+    // Requests made before this preview was shown (an earlier scan) do not flash.
+    val baseline = remember { captureRequest }
+    val alpha = remember { Animatable(0f) }
+    LaunchedEffect(captureRequest) {
+        if (captureRequest > baseline) {
+            alpha.snapTo(SHUTTER_FLASH_ALPHA)
+            alpha.animateTo(0f, tween(SHUTTER_FLASH_MS))
+        }
+    }
+    Box(
+        modifier = modifier.drawBehind {
+            if (alpha.value > 0f) drawRect(Color.White.copy(alpha = alpha.value))
+        }
+    )
+}
+
+private const val SHUTTER_FLASH_ALPHA = 0.45f
+private const val SHUTTER_FLASH_MS = 320
+
 /** Translucent panel that stays readable on top of the live camera preview. */
 @Composable
 private fun OverlayPanel(
@@ -656,8 +739,17 @@ private fun OverlayPanel(
 
 /** Live status, the per-mode framing hint and the latest image-quality warning. */
 @Composable
-private fun ScanStatusPanel(cardType: CardType, hint: ScanHint?) {
+private fun ScanStatusPanel(
+    cardType: CardType,
+    hint: ScanHint?,
+    stillProcessing: Boolean,
+    stillCapture: Bitmap?,
+) {
     OverlayPanel {
+        // The cropped still is kept before it is read; show what is being recognized.
+        if (stillProcessing && stillCapture != null) {
+            StillCaptureThumbnail(stillCapture)
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -669,7 +761,9 @@ private fun ScanStatusPanel(cardType: CardType, hint: ScanHint?) {
                 strokeWidth = 2.dp,
             )
             Text(
-                text = stringResource(R.string.card_scan_scanning),
+                text = stringResource(
+                    if (stillProcessing) R.string.card_scan_still_processing else R.string.card_scan_scanning
+                ),
                 color = AccentGreen,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
@@ -820,7 +914,7 @@ private fun ModeSelector(
         )
         Box(
             modifier = Modifier
-                .offset(x = indicatorOffset)
+                .offset { IntOffset(indicatorOffset.roundToPx(), 0) }
                 .width(segmentWidth)
                 .height(MODE_CHIP_HEIGHT)
                 .clip(RoundedCornerShape(10.dp))
@@ -1126,6 +1220,37 @@ private object CardScanAnalyzerExecutor {
 }
 
 /**
+ * Decodes and rotates captured stills off the main thread and off the analyzer
+ * thread, so a multi-megapixel JPEG decode never stalls preview or analysis.
+ * Never shut down, for the same reason as [CardScanAnalyzerExecutor].
+ */
+private object CardStillExecutor {
+    val instance: ExecutorService = Executors.newSingleThreadExecutor()
+}
+
+/**
+ * Minimum still resolution (8 MP 4:3); the next larger size is taken when the
+ * camera has no exact match, since many sensors jump from ~10 MP to 1920x1440.
+ */
+private val STILL_TARGET_SIZE = CameraSize(3264, 2448)
+
+/** Hard cap on a decoded still's long side, whatever size the camera chose. */
+private const val STILL_MAX_LONG_SIDE = 4096
+
+/**
+ * Decodes a captured JPEG still, bounded. Returns a new bitmap owned by the
+ * caller. Deliberately not rotated upright: the card is rectified to landscape
+ * and read at 0 and 180 degrees anyway, and skipping the rotation avoids a
+ * second full-resolution copy.
+ */
+private fun ImageProxy.toStill(): Bitmap {
+    val source = toBitmap()
+    return ImagePreprocessor.enforceMaxLongSide(source, STILL_MAX_LONG_SIDE).also {
+        if (it !== source) source.recycle()
+    }
+}
+
+/**
  * Crops a small border from every analyzed frame before OCR, preserving both
  * card orientations without cutting off the ends of the card number.
  *
@@ -1192,7 +1317,10 @@ private fun ImageProxy.toCroppedCardBitmap(): Bitmap {
 private fun LivePreview(
     lens: ScanLens,
     torchEnabled: Boolean,
+    captureRequest: Int,
     onFrame: (Bitmap) -> Unit,
+    onStill: (Bitmap) -> Unit,
+    onStillFailed: () -> Unit,
     onHint: (ScanHint?) -> Unit,
     onFlashAvailability: (Boolean) -> Unit,
     onLensUnavailable: () -> Unit,
@@ -1205,6 +1333,11 @@ private fun LivePreview(
     val currentOnFrame = rememberUpdatedState(onFrame)
     val currentOnHint = rememberUpdatedState(onHint)
     val currentOnFlashAvailability = rememberUpdatedState(onFlashAvailability)
+    val currentOnStill = rememberUpdatedState(onStill)
+    val currentOnStillFailed = rememberUpdatedState(onStillFailed)
+    // Only requests made while this preview is bound are answered; an older one
+    // has already expired in the ViewModel.
+    var handledRequest by remember { mutableIntStateOf(captureRequest) }
     var controller by remember { mutableStateOf<LifecycleCameraController?>(null) }
     val analyzerExecutor = CardScanAnalyzerExecutor.instance
 
@@ -1217,13 +1350,31 @@ private fun LivePreview(
                 CameraSelector.DEFAULT_BACK_CAMERA
             }
             val newController = LifecycleCameraController(context).apply {
-                setEnabledUseCases(CameraController.IMAGE_ANALYSIS)
+                setEnabledUseCases(CameraController.IMAGE_ANALYSIS or CameraController.IMAGE_CAPTURE)
+                // Stills are taken while a card is held up: latency matters more than
+                // the multi-frame quality mode, and the torch (not flash) lights it.
+                imageCaptureMode = ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY
+                imageCaptureFlashMode = ImageCapture.FLASH_MODE_OFF
+                setImageCaptureResolutionSelector(
+                    ResolutionSelector.Builder()
+                        .setResolutionStrategy(
+                            ResolutionStrategy(
+                                STILL_TARGET_SIZE,
+                                ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
+                            )
+                        )
+                        .build()
+                )
                 cameraSelector = selector
                 // Default analysis resolution is too low for small card glyphs:
                 // pin it to full 1080p so each stroke survives the crop.
                 val analysisSize = CameraSize(1920, 1080)
+                // 16:9 explicitly: the default 4:3 strategy turns 1920x1080 into
+                // 1920x1440, which exceeds the PREVIEW stream size, and the
+                // guaranteed stream combinations then cap the still at that size too.
                 setImageAnalysisResolutionSelector(
                     ResolutionSelector.Builder()
+                        .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
                         .setResolutionStrategy(
                             ResolutionStrategy(
                                 analysisSize,
@@ -1255,6 +1406,33 @@ private fun LivePreview(
             controller?.unbind()
             previewView.controller = null
         }
+    }
+
+    LaunchedEffect(captureRequest, controller) {
+        val boundController = controller ?: return@LaunchedEffect
+        if (captureRequest <= handledRequest) return@LaunchedEffect
+        handledRequest = captureRequest
+        boundController.takePicture(
+            CardStillExecutor.instance,
+            object : ImageCapture.OnImageCapturedCallback() {
+                override fun onCaptureSuccess(image: ImageProxy) {
+                    val still = try {
+                        image.toStill()
+                    } catch (_: Exception) {
+                        null
+                    } catch (_: OutOfMemoryError) {
+                        null
+                    } finally {
+                        image.close()
+                    }
+                    if (still != null) currentOnStill.value(still) else currentOnStillFailed.value()
+                }
+
+                override fun onError(exception: ImageCaptureException) {
+                    currentOnStillFailed.value()
+                }
+            }
+        )
     }
 
     DisposableEffect(torchEnabled, controller) {
@@ -1328,6 +1506,47 @@ private fun ErrorCard(
         ) {
             Text(primaryText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
+    }
+}
+
+@Composable
+private fun StillCaptureThumbnail(capture: Bitmap) {
+    val image = remember(capture) { capture.asImageBitmap() }
+    val shape = RoundedCornerShape(8.dp)
+    Image(
+        bitmap = image,
+        contentDescription = stringResource(R.string.card_scan_captured_image),
+        contentScale = ContentScale.Fit,
+        modifier = Modifier
+            .height(56.dp)
+            .aspectRatio(capture.width.toFloat() / capture.height.coerceAtLeast(1))
+            .clip(shape)
+            .border(1.dp, AccentGreen.copy(alpha = 0.45f), shape)
+            .testTag("img_still_capture")
+    )
+}
+
+/**
+ * The card image a live result was read from. In memory only, like the
+ * result itself; release builds also block screenshots of this screen.
+ */
+@Composable
+private fun CapturedCardPreview(captured: Bitmap) {
+    val image = remember(captured) { captured.asImageBitmap() }
+    val shape = RoundedCornerShape(16.dp)
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Image(
+            bitmap = image,
+            contentDescription = stringResource(R.string.card_scan_captured_image),
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .widthIn(max = 400.dp)
+                .fillMaxWidth()
+                .aspectRatio(captured.width.toFloat() / captured.height.coerceAtLeast(1))
+                .clip(shape)
+                .border(1.dp, AccentGreen.copy(alpha = 0.45f), shape)
+                .testTag("img_captured_card")
+        )
     }
 }
 
@@ -1428,12 +1647,13 @@ private fun ResultField(labelRes: Int, value: String, highlight: Boolean = false
 @Composable
 private fun BankResultCard(
     card: BankCard,
+    details: BankCardDetails?,
     fromAi: Boolean,
     onCopy: () -> Unit,
     onRescan: () -> Unit
 ) {
     ResultCardContainer {
-        BankCardFace(card = card, modifier = Modifier.align(Alignment.CenterHorizontally))
+        BankCardFace(card = card, details = details, modifier = Modifier.align(Alignment.CenterHorizontally))
         if (fromAi) {
             AiReviewBanner(
                 text = stringResource(R.string.card_scan_ai_review_title),
@@ -1450,11 +1670,16 @@ private fun BankResultCard(
     }
 }
 
-/** The recognized number laid out on an ID-1 sized card face. */
+/**
+ * The recognized number laid out on an ID-1 sized card face, with the issuing
+ * bank, networks and expiry where a real card prints them. Details OCR did
+ * not read are left out rather than guessed.
+ */
 @Composable
-private fun BankCardFace(card: BankCard, modifier: Modifier = Modifier) {
+private fun BankCardFace(card: BankCard, details: BankCardDetails?, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(16.dp)
     val accent = AccentGreen
+    val networks = remember(card.number, details) { cardNetworks(card.number, details) }
     Column(
         modifier = modifier
             .widthIn(max = 400.dp)
@@ -1466,26 +1691,51 @@ private fun BankCardFace(card: BankCard, modifier: Modifier = Modifier) {
             .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.card_scan_bank_number_label),
-                color = accent.copy(alpha = 0.75f),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-                letterSpacing = 1.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = card.scheme.label(),
-                color = TextBright,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                fontStyle = FontStyle.Italic,
-                maxLines = 1
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val issuer = details?.issuer
+            if (issuer != null) {
+                Text(
+                    text = issuer.displayName(),
+                    color = TextBright,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("txt_card_issuer")
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.card_scan_bank_number_label),
+                    color = accent.copy(alpha = 0.75f),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 1.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            if (networks.isNotEmpty()) {
+                Text(
+                    text = networks.map { it.displayName() }.joinToString(" · "),
+                    color = TextBright,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontStyle = FontStyle.Italic,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .testTag("txt_card_networks")
+                )
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             CardChip()
@@ -1505,15 +1755,77 @@ private fun BankCardFace(card: BankCard, modifier: Modifier = Modifier) {
                 )
             }
         }
-        Text(
-            text = "•••• " + card.last4,
-            color = TextSubtle,
-            fontSize = 12.sp,
-            fontFamily = FontFamily.Monospace,
-            letterSpacing = 1.sp
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "•••• " + card.last4,
+                color = TextSubtle,
+                fontSize = 12.sp,
+                fontFamily = FontFamily.Monospace,
+                letterSpacing = 1.sp,
+                modifier = Modifier.weight(1f)
+            )
+            details?.expiry?.let { expiry -> ExpiryLabel(expiry) }
+        }
     }
 }
+
+/** `VALID THRU MM/YY`, with a warning tag once the printed month has passed. */
+@Composable
+private fun ExpiryLabel(expiry: CardExpiry) {
+    val expired = remember(expiry) { expiry.isExpired() }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.semantics(mergeDescendants = true) {}
+    ) {
+        Text(
+            text = stringResource(R.string.card_scan_field_expiry),
+            color = AccentGreen.copy(alpha = 0.7f),
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            maxLines = 1
+        )
+        SelectionContainer {
+            Text(
+                text = expiry.formatted,
+                color = if (expired) DoubtfulDigit else TextBright,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.testTag("txt_card_expiry")
+            )
+        }
+        if (expired) {
+            Text(
+                text = stringResource(R.string.card_scan_expired),
+                color = BackgroundDark,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(DoubtfulDigit)
+                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                    .testTag("txt_card_expired")
+            )
+        }
+    }
+}
+
+@Composable
+private fun IssuerBank.displayName(): String = when (this) {
+    is IssuerBank.Known -> stringResource(nameRes)
+    is IssuerBank.Printed -> name
+}
+
+@Composable
+private fun CardNetwork.displayName(): String =
+    if (this == CardNetwork.UNIONPAY) stringResource(R.string.card_scan_network_unionpay) else brandName
 
 @Composable
 private fun CardChip() {

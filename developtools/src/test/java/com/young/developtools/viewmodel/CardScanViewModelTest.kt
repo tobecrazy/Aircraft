@@ -1,6 +1,10 @@
 package com.young.developtools.viewmodel
 
+import com.young.developtools.R
+import com.young.developtools.data.CardExpiry
+import com.young.developtools.data.CardNetwork
 import com.young.developtools.data.CardType
+import com.young.developtools.data.IssuerBank
 import com.young.developtools.data.OcrLine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,17 +12,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.YearMonth
 
 class CardScanViewModelTest {
-
-    @Test
-    fun `bank card rotation sweep covers arbitrary angles`() {
-        val angles = BANK_CARD_ROTATION_ANGLES.sorted()
-
-        assertEquals(72, angles.size)
-        assertEquals(0f, angles.first())
-        assertTrue(angles.zipWithNext().all { (current, next) -> next - current <= 5f })
-    }
 
     @Test
     fun `gallery rotation sweep uses coarse angles`() {
@@ -187,6 +183,49 @@ class CardScanViewModelTest {
         viewModel.onTextRecognized("hello")
 
         assertNull(viewModel.uiState.value.bankCard)
+    }
+
+    @Test
+    fun `live lock shows details only when frames agree on them`() {
+        val viewModel = CardScanViewModel()
+        val expiry = CardExpiry(12, YearMonth.now().year + 2)
+        val frame = "4242 4242 4242 4242\nVALID THRU ${expiry.formatted}\nVISA"
+
+        viewModel.onTextRecognized(frame)
+        viewModel.onTextRecognized(frame)
+        viewModel.onTextRecognized("4242 4242 4242 4242")
+
+        val details = viewModel.uiState.value.bankDetails
+        assertEquals(expiry, details?.expiry)
+        assertEquals(setOf(CardNetwork.VISA), details?.printedNetworks)
+
+        viewModel.resetScan()
+        assertNull(viewModel.uiState.value.bankDetails)
+    }
+
+    @Test
+    fun `a detail seen in one live frame is not shown`() {
+        val viewModel = CardScanViewModel()
+
+        viewModel.onTextRecognized("4242 4242 4242 4242\nVALID THRU 12/${(YearMonth.now().year + 2) % 100}")
+        repeat(2) { viewModel.onTextRecognized("4242 4242 4242 4242") }
+
+        assertNotNull(viewModel.uiState.value.bankCard)
+        assertNull(viewModel.uiState.value.bankDetails)
+    }
+
+    @Test
+    fun `live details come from the full-card text, not the number crop`() {
+        val viewModel = CardScanViewModel()
+
+        repeat(3) {
+            viewModel.onTextRecognized("4242 4242 4242 4242", detailText = "CHINA MERCHANTS BANK\n4242")
+        }
+
+        assertEquals(
+            IssuerBank.Known(R.string.card_scan_bank_cmb),
+            viewModel.uiState.value.bankDetails?.issuer
+        )
     }
 
     @Test

@@ -16,6 +16,7 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.young.developtools.R
 import com.young.developtools.data.AiBankReading
 import com.young.developtools.data.BankCard
+import com.young.developtools.data.BankCardDetails
 import com.young.developtools.data.BankCardReading
 import com.young.developtools.data.BankCardScheme
 import com.young.developtools.data.BankCardTextFragment
@@ -33,6 +34,8 @@ import com.young.developtools.data.decodeEmbossedSlots
 import com.young.developtools.data.embossedDigitVotes
 import com.young.developtools.data.geometrySupportedCardRuns
 import com.young.developtools.data.longestDigitRun
+import com.young.developtools.data.mergeBankCardDetails
+import com.young.developtools.data.mergeLiveBankCardDetails
 import com.young.developtools.data.aiBankCombineTrace
 import com.young.developtools.data.aiBankReplyTrace
 import com.young.developtools.data.combineAiBankReadings
@@ -40,6 +43,7 @@ import com.young.developtools.data.aiIdReplyTrace
 import com.young.developtools.data.normalizeOcrDigits
 import com.young.developtools.data.parseAiIdEmblemReply
 import com.young.developtools.data.parseAiIdPortraitReply
+import com.young.developtools.data.parseBankCardDetails
 import com.young.developtools.data.parseBankCards
 import com.young.developtools.data.parseBankCardsFragmentStitch
 import com.young.developtools.data.parseIdCardEmblem
@@ -50,6 +54,7 @@ import com.young.developtools.utils.DevLog
 import com.young.developtools.utils.ImagePreprocessor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,12 +66,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
-
-// shortcut: five-degree sampling can miss a narrow OCR tolerance; reduce the step if field testing shows misses.
-internal val BANK_CARD_ROTATION_ANGLES = (
-    listOf(0f, 90f, 180f, 270f, 45f, 135f, 225f, 315f) +
-        (0 until 360 step 5).map(Int::toFloat)
-    ).distinct()
 
 // Gallery angles are coarse because each angle can require multiple on-device OCR passes.
 internal val BANK_CARD_GALLERY_ROTATION_ANGLES = (
@@ -91,6 +90,11 @@ data class CardScanUiState(
     val partialFromAi: Boolean = false,
     /** True when [bankCard] came from the on-device model rather than OCR. */
     val bankCardFromAi: Boolean = false,
+    /**
+     * Expiry, printed networks and issuer read by OCR around the number. Kept
+     * apart from [bankCard] so an AI-read or user-completed number keeps them.
+     */
+    val bankDetails: BankCardDetails? = null,
     val aiModel: AiModelStatus = AiModelStatus.UNAVAILABLE,
     /** File name of the installed model while [aiModel] is READY. */
     val aiModelName: String? = null,
@@ -98,6 +102,20 @@ data class CardScanUiState(
     val isAiRecognitionInProgress: Boolean = false,
     /** One-shot message for the screen to show and then [CardScanViewModel.consumeMessage]. */
     val messageRes: Int? = null,
+    /**
+     * Incremented each time the live scanner wants a full-resolution still; the
+     * screen answers with [CardScanViewModel.recognizeStill] or
+     * [CardScanViewModel.onStillCaptureFailed].
+     */
+    val stillCaptureRequest: Int = 0,
+    /** A requested still is being captured or read; live frames keep running. */
+    val isStillProcessing: Boolean = false,
+    /**
+     * The card image a live result was read from (rectified and upright when
+     * the card was located), shown with the result. In memory only: never
+     * persisted, logged or shared, and dropped on rescan.
+     */
+    val capturedCard: Bitmap? = null,
 ) {
     val hasResult: Boolean
         get() = bankCard != null || idPortrait != null || idEmblem != null
@@ -149,6 +167,10 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     // Cross-frame confirmation buffers. Only validated frames enter a vote.
     private val recentFrameTexts = ArrayDeque<String>()
     private val bankCandidateCounts = mutableMapOf<String, Int>()
+    // Details read from the same frames as recentFrameTexts; voted on when the number locks.
+    private val recentFrameDetails = ArrayDeque<BankCardDetails>()
+    // Frame details the locked number was shown with; the lock-time Chinese pass re-votes on them.
+    private var lockedFrameDetails: List<BankCardDetails> = emptyList()
     private val idPortraitFrames = ArrayDeque<IdCardPortrait>()
     private val idEmblemFrames = ArrayDeque<IdCardEmblem>()
 
@@ -161,8 +183,11 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
 
     /** One recognition at a time; frames arriving meanwhile are dropped. */
     private val recognitionBusy = AtomicBoolean(false)
+
+    private val stillGate = StillCaptureGate()
+    // Assigned on the camera's still executor, cancelled from the main thread.
     @Volatile
-    private var nextBankCardRotationIndex = 0
+    private var stillJob: Job? = null
     @Volatile
     private var preferredBankCardRotation: Float? = null
     @Volatile
@@ -179,22 +204,30 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     fun selectCardType(cardType: CardType) {
         if (_uiState.value.cardType == cardType) return
         clearVotes()
+        lockedFrameDetails = emptyList()
+        cancelStill()
         _uiState.update {
             CardScanUiState(
                 cardType = cardType,
                 lens = it.lens,
                 aiModel = it.aiModel,
                 aiModelName = it.aiModelName,
+                stillCaptureRequest = it.stillCaptureRequest,
             )
         }
     }
 
-    /** Live camera path: dispatches the recognized text to the active parser. */
-    fun onTextRecognized(text: String, lines: List<OcrLine> = emptyList()) {
+    /**
+     * Live camera path: dispatches the recognized text to the active parser.
+     * [detailText] is the full-card OCR of the same frame, read for the expiry,
+     * logos and issuer; it differs from [text] when the number came from a
+     * number-line crop that no longer shows them.
+     */
+    fun onTextRecognized(text: String, lines: List<OcrLine> = emptyList(), detailText: String = text) {
         if (_uiState.value.hasResult) return
         if (text.isBlank() && lines.isEmpty()) return
         when (_uiState.value.cardType) {
-            CardType.BANK_CARD -> onBankCardText(text)
+            CardType.BANK_CARD -> onBankCardText(text, detailText)
             CardType.ID_CARD -> onIdCardLines(lines.ifEmpty { text.toOcrLines() })
         }
     }
@@ -202,11 +235,14 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     /**
      * Live path: a bank candidate locks on its [STABLE_CONFIRM_COUNT]-th
      * occurrence within the sliding window. Real cards repeat across frames
-     * while per-frame digit noise does not.
+     * while per-frame digit noise does not. The details shown with it must
+     * repeat across frames too ([mergeLiveBankCardDetails]).
      */
-    private fun onBankCardText(text: String) {
+    private fun onBankCardText(text: String, detailText: String) {
         if (text.isNotBlank()) {
             recentFrameTexts.addLast(text)
+            recentFrameDetails.addLast(parseBankCardDetails(detailText))
+            while (recentFrameDetails.size > RECENT_FRAME_LIMIT) recentFrameDetails.removeFirst()
             while (recentFrameTexts.size > RECENT_FRAME_LIMIT) {
                 val expired = recentFrameTexts.removeFirst()
                 for (candidate in parseBankCards(expired)) {
@@ -220,8 +256,13 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             val count = (bankCandidateCounts[candidate.number] ?: 0) + 1
             bankCandidateCounts[candidate.number] = count
             if (count >= STABLE_CONFIRM_COUNT) {
+                lockedFrameDetails = recentFrameDetails.toList()
+                val details = mergeLiveBankCardDetails(lockedFrameDetails, lockPass = null)
                 clearVotes()
-                _uiState.update { it.copy(bankCard = candidate, errorRes = null) }
+                stopStillForResult()
+                _uiState.update {
+                    it.copy(bankCard = candidate, bankDetails = details.takeUnless(BankCardDetails::isEmpty), errorRes = null)
+                }
                 return
             }
         }
@@ -241,6 +282,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             if (sameNumber.size < STABLE_CONFIRM_COUNT) return
             val merged = mergePortrait(sameNumber, portrait.idNumber)
             clearVotes()
+            stopStillForResult()
             _uiState.update { it.copy(idPortrait = merged, errorRes = null) }
             return
         }
@@ -254,6 +296,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         if (sameValidity < STABLE_CONFIRM_COUNT) return
         val merged = mergeEmblem(idEmblemFrames.toList())
         clearVotes()
+        stopStillForResult()
         _uiState.update { it.copy(idEmblem = merged, errorRes = null) }
     }
 
@@ -318,23 +361,21 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             return
         }
         val cardType = _uiState.value.cardType
-        val frameRotation = if (cardType == CardType.BANK_CARD) {
-            preferredBankCardRotation ?: BANK_CARD_ROTATION_ANGLES[nextBankCardRotationIndex].also {
-                nextBankCardRotationIndex = (nextBankCardRotationIndex + 1) % BANK_CARD_ROTATION_ANGLES.size
-            }
-        } else {
-            0f
-        }
         viewModelScope.launch {
+            // Crop first, read second: only a located card is read, and the crop
+            // the result came from is the image shown with it.
+            var card: Bitmap? = null
             try {
+                card = withContext(Dispatchers.Default) {
+                    ImagePreprocessor.cropCard(bitmap, LIVE_OCR_LONG_SIDE)
+                }
+                if (card == null) {
+                    onLiveCardDetection(cardFound = false)
+                    return@launch
+                }
                 when (cardType) {
-                    CardType.BANK_CARD -> recognizeLiveBankCard(bitmap, frameRotation)
-                    CardType.ID_CARD -> {
-                        val visionText = recognizerFor(cardType)
-                            .process(InputImage.fromBitmap(bitmap, 0))
-                            .await()
-                        onTextRecognized(visionText.text, visionText.toOcrLines())
-                    }
+                    CardType.BANK_CARD -> recognizeLiveBankCard(card)
+                    CardType.ID_CARD -> recognizeLiveIdCard(card)
                 }
             } catch (cancellation: CancellationException) {
                 throw cancellation
@@ -342,31 +383,57 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 _uiState.update { it.copy(errorRes = R.string.card_scan_error) }
             } finally {
                 recognitionBusy.set(false)
+                card?.let { if (!it.isRecycled) it.recycle() }
                 if (!bitmap.isRecycled) bitmap.recycle()
             }
         }
     }
 
     /**
-     * Live bank-card path. The frame is localized and rectified first, so the
-     * number line no longer depends on the card sitting in the centred crop.
-     * Raw OCR is always first; the heavier variants only run when it produced
-     * no card. The arbitrary rotation sweep stays as the fallback for a frame
-     * where the card outline could not be found.
+     * Live ID-card path on the cropped card. The crop is landscape but its
+     * upright direction is unknown, so the other orientation is read only when
+     * the first yields neither side.
      */
-    private suspend fun recognizeLiveBankCard(frame: Bitmap, frameRotation: Float) {
-        val region = withContext(Dispatchers.Default) {
-            ImagePreprocessor.localizeCardForOcr(frame, LIVE_OCR_LONG_SIDE)
-        }
-        val card = region.bitmap
-        var recognizedText = ""
-        var successfulOrientation: Float? = null
-        try {
-            val orientations = if (region.rectified) {
-                if (preferredBankCardRotation == 180f) listOf(180f, 0f) else listOf(0f, 180f)
+    private suspend fun recognizeLiveIdCard(card: Bitmap) {
+        for (orientation in floatArrayOf(0f, 180f)) {
+            val oriented = if (orientation == 0f) {
+                card
             } else {
-                listOf(frameRotation)
+                withContext(Dispatchers.Default) { ImagePreprocessor.rotateForOcr(card, orientation, LIVE_OCR_LONG_SIDE) }
             }
+            try {
+                val visionText = chineseRecognizer.process(InputImage.fromBitmap(oriented, 0)).await()
+                val lines = visionText.toOcrLines()
+                if (parseIdCardPortrait(lines) == null && parseIdCardEmblem(lines) == null) continue
+                val wasLocked = _uiState.value.hasResult
+                onTextRecognized(visionText.text, lines)
+                if (!wasLocked && _uiState.value.hasResult) {
+                    val snapshot = withContext(Dispatchers.Default) { ImagePreprocessor.previewSnapshot(oriented, 0f) }
+                    _uiState.update {
+                        if (it.cardType == CardType.ID_CARD && it.hasResult) it.copy(capturedCard = snapshot) else it
+                    }
+                    return
+                }
+                break
+            } finally {
+                if (oriented !== card && !oriented.isRecycled) oriented.recycle()
+            }
+        }
+        onLiveCardDetection(cardFound = true)
+    }
+
+    /**
+     * Live bank-card path on the cropped card. The crop is landscape but its
+     * upright direction is unknown: the orientation that last read a number is
+     * tried first. Raw OCR is always first; the heavier variants only run when
+     * it produced no card.
+     */
+    private suspend fun recognizeLiveBankCard(card: Bitmap) {
+        var recognizedText = ""
+        var detailText = ""
+        var successfulOrientation: Float? = null
+        run {
+            val orientations = if (preferredBankCardRotation == 180f) listOf(180f, 0f) else listOf(0f, 180f)
             for (orientation in orientations) {
                 val oriented = if (orientation == 0f) {
                     card
@@ -375,11 +442,13 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                         ImagePreprocessor.rotateForOcr(card, orientation, LIVE_OCR_LONG_SIDE)
                     }
                 }
+                val rawText: String
                 try {
                     recognizedText = recognizerFor(CardType.BANK_CARD)
                         .process(InputImage.fromBitmap(oriented, 0))
                         .await()
                         .text
+                    rawText = recognizedText
                     if (parseBankCards(recognizedText).isEmpty()) {
                         val enhanced = withContext(Dispatchers.Default) {
                             ImagePreprocessor.enhanceForOcr(oriented, LIVE_OCR_LONG_SIDE)
@@ -416,16 +485,17 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                             }
                         }
                     }
-                    if (parseBankCards(recognizedText).isEmpty() &&
-                        (region.rectified || orientation % 90f == 0f)
-                    ) {
+                    if (parseBankCards(recognizedText).isEmpty()) {
                         liveRowPass(oriented)?.let { recognizedText = it }
                     }
                 } finally {
                     if (oriented !== card && !oriented.isRecycled) oriented.recycle()
                 }
+                // The first orientation's text unless a later one is the upright card.
+                if (detailText.isEmpty()) detailText = rawText
                 if (parseBankCards(recognizedText).isNotEmpty()) {
                     successfulOrientation = orientation
+                    detailText = rawText
                     break
                 }
             }
@@ -440,9 +510,181 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                     missedPreferredRotationFrames = 0
                 }
             }
-            onTextRecognized(recognizedText)
+            val wasLocked = _uiState.value.bankCard != null
+            onTextRecognized(recognizedText, detailText = detailText)
+            val locked = _uiState.value.bankCard
+            if (!wasLocked && locked != null && successfulOrientation != null) {
+                // The orientation that read the number shows the card upright.
+                val snapshot = withContext(Dispatchers.Default) {
+                    ImagePreprocessor.previewSnapshot(card, successfulOrientation)
+                }
+                _uiState.update { if (it.bankCard?.number == locked.number) it.copy(capturedCard = snapshot) else it }
+                readLockedCardIssuer(card, successfulOrientation, locked)
+                return
+            }
+            onLiveCardDetection(cardFound = true)
+        }
+    }
+
+    /**
+     * Asks the screen for a full-resolution still once [StillCaptureGate] sees
+     * a sharp card in consecutive frames. The analysis frame is a 1080p crop;
+     * the still gives the card several times the pixels for the same OCR passes.
+     */
+    private fun onLiveCardDetection(cardFound: Boolean) {
+        if (_uiState.value.hasResult) return
+        val sharp = _uiState.value.hint != ScanHint.BLUR
+        if (stillGate.onFrame(cardFound, sharp, SystemClock.elapsedRealtime())) {
+            _uiState.update { it.copy(stillCaptureRequest = it.stillCaptureRequest + 1, isStillProcessing = true) }
+        }
+    }
+
+    /**
+     * Reads a still the screen captured for [CardScanUiState.stillCaptureRequest].
+     * Takes ownership of [bitmap] (full resolution, in sensor orientation: the
+     * card is rectified to landscape and both upright hypotheses are read). The card is
+     * located and rectified on the full still, then read with the gallery
+     * passes; ID cards with the Chinese recognizer. Only a validated result is
+     * shown: a still that reads nothing just lets live scanning continue.
+     */
+    fun recognizeStill(bitmap: Bitmap) {
+        stillGate.onAnswered()
+        val cardType = _uiState.value.cardType
+        if (_uiState.value.hasResult) {
+            bitmap.recycle()
+            finishStill()
+            return
+        }
+        stillJob = viewModelScope.launch(Dispatchers.Default) {
+            val startedAt = SystemClock.elapsedRealtime()
+            try {
+                when (cardType) {
+                    CardType.BANK_CARD -> recognizeBankCardFromGallery(bitmap, still = true)
+                    CardType.ID_CARD -> recognizeIdCardStill(bitmap)
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                // Best effort: live frames keep scanning, so no error is shown.
+            } finally {
+                if (!bitmap.isRecycled) bitmap.recycle()
+                DevLog.d(TRACE_TAG) {
+                    "still ${cardType.name} done ms=${SystemClock.elapsedRealtime() - startedAt} " +
+                        "result=${_uiState.value.hasResult}"
+                }
+                // An unread still is not kept: only a result's card stays in memory.
+                _uiState.update { if (it.hasResult) it else it.copy(capturedCard = null) }
+                finishStill()
+            }
+        }
+    }
+
+    /**
+     * Keeps the cropped still card in memory before it is read, so the screen
+     * can show what is being recognized; a result replaces it with the upright
+     * copy, and [recognizeStill] drops it when no result comes of it.
+     */
+    private suspend fun keepStillCapture(card: Bitmap) {
+        val snapshot = withContext(Dispatchers.Default) { ImagePreprocessor.previewSnapshot(card, 0f) }
+        _uiState.update { if (it.hasResult) it else it.copy(capturedCard = snapshot) }
+    }
+
+    /** The camera could not take the requested still; live scanning continues. */
+    fun onStillCaptureFailed() {
+        stillGate.onAnswered()
+        finishStill()
+    }
+
+    private fun finishStill() {
+        stillGate.finish(SystemClock.elapsedRealtime())
+        _uiState.update { it.copy(isStillProcessing = false) }
+    }
+
+    private fun cancelStill() {
+        stillJob?.cancel()
+        stillJob = null
+        stillGate.reset()
+        _uiState.update { it.copy(isStillProcessing = false) }
+    }
+
+    /** A live frame produced the result: scanning stops, so a still being read is no longer needed. */
+    private fun stopStillForResult() {
+        if (stillJob?.isActive == true) cancelStill()
+    }
+
+    /**
+     * ID card still: the rectified card at both upright hypotheses, Chinese
+     * OCR, the same parsers as a gallery image. An emblem side needs a
+     * validity date, since it has no checksum to vouch for it.
+     */
+    private suspend fun recognizeIdCardStill(source: Bitmap) {
+        val region = withContext(Dispatchers.Default) {
+            ImagePreprocessor.rectifyStillCard(source, MAX_OCR_LONG_SIDE)
+        } ?: return
+        val card = region.bitmap
+        keepStillCapture(card)
+        try {
+            for (orientation in floatArrayOf(0f, 180f)) {
+                val oriented = if (orientation == 0f) {
+                    card
+                } else {
+                    withContext(Dispatchers.Default) { ImagePreprocessor.rotateForOcr(card, orientation, MAX_OCR_LONG_SIDE) }
+                }
+                try {
+                    val text = chineseRecognizer.process(InputImage.fromBitmap(oriented, 0)).await()
+                    val lines = text.toOcrLines().ifEmpty { text.text.toOcrLines() }
+                    val portrait = parseIdCardPortrait(lines)
+                    val emblem = if (portrait == null) {
+                        parseIdCardEmblem(lines)?.takeIf { it.validFrom.isNotBlank() }
+                    } else {
+                        null
+                    }
+                    if (portrait != null || emblem != null) {
+                        val snapshot = ImagePreprocessor.previewSnapshot(oriented, 0f)
+                        _uiState.update {
+                            if (it.hasResult || it.cardType != CardType.ID_CARD) {
+                                it
+                            } else {
+                                it.copy(idPortrait = portrait, idEmblem = emblem, capturedCard = snapshot, errorRes = null)
+                            }
+                        }
+                        return
+                    }
+                } finally {
+                    if (oriented !== card && !oriented.isRecycled) oriented.recycle()
+                }
+            }
         } finally {
-            if (card !== frame && !card.isRecycled) card.recycle()
+            if (!card.isRecycled) card.recycle()
+        }
+    }
+
+    /**
+     * One Chinese OCR pass on the frame that locked [locked]: the Latin model
+     * cannot read Chinese bank names or the 银联 logo. Runs once per lock, so
+     * the live frame rate is unaffected.
+     */
+    private suspend fun readLockedCardIssuer(card: Bitmap, orientation: Float, locked: BankCard) {
+        val frames = lockedFrameDetails
+        val oriented = if (orientation == 0f) {
+            card
+        } else {
+            withContext(Dispatchers.Default) { ImagePreprocessor.rotateForOcr(card, orientation, LIVE_OCR_LONG_SIDE) }
+        }
+        val lockPass = try {
+            parseBankCardDetails(chineseRecognizer.process(InputImage.fromBitmap(oriented, 0)).await().text)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            // The number is already shown; a failed extra pass just leaves the details as voted.
+            return
+        } finally {
+            if (oriented !== card && !oriented.isRecycled) oriented.recycle()
+        }
+        val details = mergeLiveBankCardDetails(frames, lockPass)
+        _uiState.update {
+            // A rescan meanwhile cleared or replaced the card: drop the stale details.
+            if (it.bankCard?.number != locked.number) it else it.copy(bankDetails = details.takeUnless(BankCardDetails::isEmpty))
         }
     }
 
@@ -490,6 +732,8 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 partialBankCard = null,
                 partialFromAi = false,
                 bankCardFromAi = false,
+                bankDetails = null,
+                capturedCard = null,
             )
         }
         lastScanTrace = emptyList()
@@ -504,6 +748,8 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                             _uiState.update {
                                 it.copy(
                                     bankCard = accepted.firstOrNull(),
+                                    bankDetails = parseBankCardDetails(visionText.text)
+                                        .takeUnless(BankCardDetails::isEmpty),
                                     errorRes = if (accepted.isEmpty()) {
                                         R.string.card_scan_no_card
                                     } else {
@@ -568,7 +814,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
      * Also crops the located number line for a possible AI read; the caller
      * owns and recycles [GalleryBankOutcome.aiViews].
      */
-    private suspend fun recognizeBankCardFromGallery(source: Bitmap): GalleryBankOutcome {
+    private suspend fun recognizeBankCardFromGallery(source: Bitmap, still: Boolean = false): GalleryBankOutcome {
         val confirmer = BankCardRotationConfirmer()
         val aiViews = mutableListOf<Pair<String, Bitmap>>()
         var aiViewsFromLine = false
@@ -576,9 +822,28 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         val trace = mutableListOf<BankCardScanTraceEntry>()
         var cards: List<BankCard> = emptyList()
         val partials = mutableListOf<PartialCardNumber>()
+        // One image: a single reading of a detail is enough, unlike the live vote.
+        val detailReadings = mutableListOf<BankCardDetails>()
+        // Upright direction of the card, for the Chinese issuer pass.
+        var detailOrientation: Float? = null
+        // A live still is only worth reading when it shows a card; it is located on
+        // the full-resolution still so the rectified card keeps its pixels.
         val region = withContext(Dispatchers.Default) {
-            ImagePreprocessor.localizeCardForOcr(source, MAX_OCR_LONG_SIDE)
+            if (still) {
+                ImagePreprocessor.rectifyStillCard(source, MAX_OCR_LONG_SIDE)
+            } else {
+                ImagePreprocessor.localizeCardForOcr(source, MAX_OCR_LONG_SIDE)
+            }
         }
+        if (still) {
+            // Geometry only: where the card was found, never pixels or text.
+            DevLog.d(TRACE_TAG) {
+                "still source=${source.width}x${source.height} " +
+                    "quad=${region?.quad?.normalizedTrace(source.width, source.height) ?: "none"} " +
+                    "card=${region?.bitmap?.let { "${it.width}x${it.height}" } ?: "-"}"
+            }
+        }
+        if (region == null) return GalleryBankOutcome(null, emptyList())
         val card = region.bitmap.let { original ->
             // Only downscale to the cap; upscaling a low-res photo just blurs
             // strokes and makes ML Kit worse. Number-line crops upscale their
@@ -587,12 +852,18 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 if (it !== original) original.recycle()
             }
         }
+        if (still) keepStillCapture(card)
         try {
             // A rectified card is already landscape; only its upright direction
             // is unknown, so 0 and 180 degrees cover it. An unrectified source
             // keeps the single pass and defers to the rotation sweep.
             val orientations = if (region.rectified) floatArrayOf(0f, 180f) else floatArrayOf(0f)
+            // A live still is bounded: live frames keep scanning meanwhile, and a
+            // card the raw passes cannot read rarely yields to the full variant list.
+            val deadline = if (still) SystemClock.elapsedRealtime() + STILL_OCR_BUDGET_MS else Long.MAX_VALUE
+            fun withinBudget() = SystemClock.elapsedRealtime() < deadline
             for (orientation in orientations) {
+                if (!withinBudget()) break
                 val oriented = if (orientation == 0f) {
                     card
                 } else {
@@ -611,10 +882,12 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                         trace = trace,
                     )
                     cards = full.accepted
+                    detailReadings += parseBankCardDetails(full.text.text)
                     // Crops follow the orientation whose OCR found the digit line, so
                     // an upside-down card hands the model upright digits.
                     val line = cardDigitLine(full.text)
-                    if (!aiViewsFromLine && (line != null || aiViews.isEmpty())) {
+                    if (line != null && detailOrientation == null) detailOrientation = orientation
+                    if (!still && !aiViewsFromLine && (line != null || aiViews.isEmpty())) {
                         aiViews.forEach { (_, view) -> view.recycle() }
                         aiViews.clear()
                         aiViews += withContext(Dispatchers.Default) {
@@ -622,15 +895,15 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                         }
                         aiViewsFromLine = line != null
                     }
-                    if (cards.isEmpty()) {
+                    if (cards.isEmpty() && withinBudget()) {
                         cards = runEmbossedSlotPass(oriented, full.text, orientation, trace, partials)
                     }
-                    if (cards.isEmpty()) {
+                    if (cards.isEmpty() && withinBudget()) {
                         val enhanced = withContext(Dispatchers.Default) {
                             ImagePreprocessor.enhanceForOcr(oriented, MAX_OCR_LONG_SIDE)
                         }
                         try {
-                            cards = runBankPass(
+                            val enhancedPass = runBankPass(
                                 bitmap = enhanced,
                                 recognizer = latinRecognizer,
                                 pass = BankCardOcrPass.ENHANCED_FULL,
@@ -638,7 +911,9 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                                 crop = null,
                                 confirmer = confirmer,
                                 trace = trace,
-                            ).accepted
+                            )
+                            cards = enhancedPass.accepted
+                            detailReadings += parseBankCardDetails(enhancedPass.text.text)
                         } finally {
                             if (!enhanced.isRecycled) enhanced.recycle()
                         }
@@ -646,7 +921,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                     // Silver-embossed: min(R,G,B) → CLAHE → soft/binary
                     // variants. Much better than standard grayscale for
                     // silver/white digits on coloured backgrounds.
-                    if (cards.isEmpty()) {
+                    if (cards.isEmpty() && withinBudget()) {
                         val silverVariants = withContext(Dispatchers.Default) {
                             ImagePreprocessor.enhanceForOcrSilverEmbossed(oriented, MAX_OCR_LONG_SIDE)
                         }
@@ -669,7 +944,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                             }
                         }
                     }
-                    if (cards.isEmpty()) {
+                    if (cards.isEmpty() && withinBudget()) {
                         val row = ImagePreprocessor.numberRowFromLines(
                             full.text.toOcrLines(),
                             oriented.width,
@@ -681,33 +956,73 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 } finally {
                     if (oriented !== card && !oriented.isRecycled) oriented.recycle()
                 }
-                if (cards.isNotEmpty()) break
+                if (cards.isNotEmpty()) {
+                    detailOrientation = orientation
+                    break
+                }
             }
 
             // A rectified card that still produced nothing may have been warped
             // from an imprecise quad, so the full-image rotation route stays as
             // the last resort instead of failing the scan outright.
-            if (cards.isEmpty()) {
-                cards = runBankRotationFallback(source, confirmer, trace, partials)
+            var fallbackRotation: Float? = null
+            // A still was rectified; the sweep is for photos where no card was found.
+            if (cards.isEmpty() && !still) {
+                val fallback = runBankRotationFallback(source, confirmer, trace, partials, detailReadings)
+                cards = fallback.cards
+                fallbackRotation = fallback.rotation
             }
             // Last resort: pool stitched readings across all rotations and
             // vote. A card that only produced 1-2 stitched runs per rotation
             // may have 4+ readings total when every rotation is counted.
-            if (cards.isEmpty()) {
+            if (cards.isEmpty() && !still) {
                 cards = confirmer.voteAllRotations()
             }
             // Log vote diagnostics: how many readings per length were collected.
             if (DevLog.enabled && cards.isEmpty()) {
                 confirmer.logReadingStats()
             }
+            // A still that read no number shows nothing, so its details are not needed.
+            if (!still || cards.isNotEmpty()) {
+                detailReadings += if (fallbackRotation != null) {
+                    readIssuerPass(source, fallbackRotation)
+                } else {
+                    readIssuerPass(card, detailOrientation ?: 0f)
+                }
+            }
+            val details = mergeBankCardDetails(detailReadings, minVotes = 1)
             lastScanTrace = trace
             val selectedCandidate = cards.firstOrNull()?.let(confirmer::candidateTrace)
             // Redacted trace only: pass names, counts and run lengths. No OCR
             // text, card digits, pixels or hashes are ever logged.
             logOcrTrace(region.rectified, trace, selectedCandidate)
+            if (still) {
+                // Live scanning stays the fallback: only a validated number is shown,
+                // never a partial or a "no card" error.
+                val stillCard = cards.firstOrNull()
+                if (stillCard != null) {
+                    // The rectified card, turned the way the number was read.
+                    val snapshot = ImagePreprocessor.previewSnapshot(card, detailOrientation ?: 0f)
+                    _uiState.update {
+                        if (it.hasResult || it.cardType != CardType.BANK_CARD) {
+                            it
+                        } else {
+                            it.copy(
+                                bankCard = stillCard,
+                                bankDetails = details.takeUnless(BankCardDetails::isEmpty),
+                                capturedCard = snapshot,
+                                errorRes = null,
+                            )
+                        }
+                    }
+                }
+                handedOver = true
+                return GalleryBankOutcome(selectedCandidate?.origin, aiViews)
+            }
             _uiState.update {
                 it.copy(
                     bankCard = cards.firstOrNull(),
+                    bankDetails = details.takeUnless(BankCardDetails::isEmpty),
                     // Fewest unread glyphs first, then fewest doubtful ones.
                     partialBankCard = if (cards.isEmpty()) {
                         partials.minWithOrNull(compareBy({ p -> p.unreadCount }, { p -> p.uncertain.size }))
@@ -864,7 +1179,8 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         confirmer: BankCardRotationConfirmer,
         trace: MutableList<BankCardScanTraceEntry>,
         partials: MutableList<PartialCardNumber>,
-    ): List<BankCard> {
+        detailReadings: MutableList<BankCardDetails>,
+    ): RotationFallbackResult {
         for (rotation in BANK_CARD_GALLERY_ROTATION_ANGLES) {
             val raw = withContext(Dispatchers.Default) {
                 ImagePreprocessor.rotateForOcr(source, rotation, MAX_OCR_LONG_SIDE)
@@ -880,6 +1196,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                     trace = trace,
                 )
                 var cards = full.accepted
+                detailReadings += parseBankCardDetails(full.text.text)
                 if (cards.isEmpty() && rotation % 90f == 0f) {
                     cards = runEmbossedSlotPass(raw, full.text, rotation, trace, partials)
                 }
@@ -895,12 +1212,34 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                     )
                 }
                 if (cards.isEmpty()) cards = confirmer.vote(rotation)
-                if (cards.isNotEmpty()) return cards
+                if (cards.isNotEmpty()) return RotationFallbackResult(cards, rotation)
             } finally {
                 if (raw !== source && !raw.isRecycled) raw.recycle()
             }
         }
-        return emptyList()
+        return RotationFallbackResult(emptyList(), rotation = null)
+    }
+
+    /**
+     * Chinese OCR of the whole card at [orientation], read only for details:
+     * the Latin passes cannot read Chinese bank names or the 银联 logo.
+     */
+    private suspend fun readIssuerPass(card: Bitmap, orientation: Float): BankCardDetails {
+        val oriented = if (orientation == 0f) {
+            card
+        } else {
+            withContext(Dispatchers.Default) { ImagePreprocessor.rotateForOcr(card, orientation, MAX_OCR_LONG_SIDE) }
+        }
+        return try {
+            parseBankCardDetails(chineseRecognizer.process(InputImage.fromBitmap(oriented, 0)).await().text)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            // Details are optional: a failed pass must not fail the number scan.
+            BankCardDetails()
+        } finally {
+            if (oriented !== card && !oriented.isRecycled) oriented.recycle()
+        }
     }
 
     /**
@@ -1303,6 +1642,8 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
 
     fun resetScan() {
         clearVotes()
+        lockedFrameDetails = emptyList()
+        cancelStill()
         lastScanTrace = emptyList()
         _uiState.update {
             it.copy(
@@ -1310,6 +1651,8 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 partialBankCard = null,
                 partialFromAi = false,
                 bankCardFromAi = false,
+                bankDetails = null,
+                capturedCard = null,
                 idPortrait = null,
                 idEmblem = null,
                 hint = null,
@@ -1320,12 +1663,12 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
 
     private fun clearVotes() {
         recentFrameTexts.clear()
+        recentFrameDetails.clear()
         bankCandidateCounts.clear()
         idPortraitFrames.clear()
         idEmblemFrames.clear()
         preferredBankCardRotation = null
         missedPreferredRotationFrames = 0
-        nextBankCardRotationIndex = 0
     }
 
     /** Advisory only: a hint never blocks recognition. */
@@ -1371,6 +1714,8 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         const val PREFERRED_ROTATION_MISS_LIMIT = 5
         const val LIVE_OCR_LONG_SIDE = 1600
         const val MAX_OCR_LONG_SIDE = 2048
+        // Time a live still may spend on OCR variants before giving up.
+        const val STILL_OCR_BUDGET_MS = 8_000L
         // A line needs a few digits to count as a fragment of the number; the
         // cluster it joins must then carry enough of them to be worth cropping.
         const val MIN_GUIDED_LINE_DIGITS = 2
@@ -1401,6 +1746,9 @@ private fun String.toOcrLines(): List<OcrLine> =
 
 /** Result of one OCR pass: the full ML Kit text plus any confirmed candidates. */
 private data class BankPassOutcome(val text: Text, val accepted: List<BankCard>)
+
+/** Cards found by the rotation sweep and the angle that read them (null when none did). */
+private data class RotationFallbackResult(val cards: List<BankCard>, val rotation: Float?)
 
 private const val TRACE_TAG = "CardScanTrace"
 private const val AI_TAG = "CardScanAi"
@@ -1475,6 +1823,12 @@ private fun PartialCardNumber?.ocrTraceLabel(): String =
  * so the full trace is filterable by [TRACE_TAG]. No OCR text, card digits,
  * pixels or hashes are ever logged.
  */
+/** Corners as fractions of the source, clockwise from top-left: geometry only. */
+private fun ImagePreprocessor.CardQuad.normalizedTrace(width: Int, height: Int): String =
+    points().toList().chunked(2).joinToString(" ") { (x, y) ->
+        String.format(java.util.Locale.ROOT, "%.2f,%.2f", x / width, y / height)
+    }
+
 private fun logOcrTrace(
     rectified: Boolean,
     trace: List<BankCardScanTraceEntry>,

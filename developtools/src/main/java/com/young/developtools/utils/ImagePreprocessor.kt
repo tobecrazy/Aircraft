@@ -15,6 +15,8 @@ import org.opencv.core.Core
 import org.opencv.core.CvType
 import org.opencv.core.Mat
 import org.opencv.core.MatOfPoint
+import org.opencv.core.MatOfPoint2f
+import org.opencv.core.Point
 import org.opencv.core.Scalar
 import org.opencv.core.Size
 import org.opencv.geometry.Geometry
@@ -76,6 +78,14 @@ internal object ImagePreprocessor {
     private const val CARD_ANALYSIS_LONG_SIDE = 480
     private const val CARD_BACKGROUND_DISTANCE = 36f
     private const val MIN_CARD_AREA_RATIO = 0.10f
+    // A quad covering nearly the whole image is the frame, or the paper or desk
+    // the card lies on, not a card: it carries no localization at all.
+    private const val MAX_CARD_AREA_RATIO = 0.85f
+    private const val BORDER_TOUCH_RATIO = 0.01f
+    // Aspect band for "looks like an ID-1 card" once perspective is allowed for;
+    // wider than ISO's 1.586 but excludes A4 paper seen face-on (1.41) at its edge.
+    private const val MIN_CARD_LIKE_ASPECT = 1.35f
+    private const val MAX_CARD_LIKE_ASPECT = 1.9f
     private const val MIN_CARD_EDGE_RATIO = 0.12f
     private const val MAX_EDGE_PAIR_RATIO = 1.9f
     private const val MIN_CARD_ASPECT = 1.15f
@@ -88,6 +98,19 @@ internal object ImagePreprocessor {
     // Grow the detected quad slightly so a mask that stops one pixel inside the
     // card edge does not clip the first or last digit.
     private const val RECTIFIED_MARGIN = 0.02f
+    // Edge-path card detection (OpenCV only), tuned at CARD_ANALYSIS_LONG_SIDE.
+    private const val EDGE_CLOSE_KERNEL = 5.0
+    // approxPolyDP tolerance as a fraction of the contour perimeter: loose
+    // enough to fold a rounded card corner into one vertex.
+    private const val EDGE_POLY_EPSILON = 0.02
+    private const val MIN_CANNY_LOW = 10.0
+    private const val MAX_CANNY_LOW = 100.0
+    private const val MAX_CANNY_HIGH = 220.0
+    // The live analysis view inside a 4:3 still: the analyzer keeps 92% of a
+    // 16:9 frame, and 16:9 is 75% of 4:3 across the short side (0.92 x 0.75).
+    private const val ANALYSIS_VIEW_LONG = 0.92f
+    private const val ANALYSIS_VIEW_SHORT = 0.69f
+    private const val STILL_VIEW_DETECT_LONG_SIDE = 960
 
     // Card-normalized rows. A number line normally sits a little below the
     // vertical centre; the band is wide enough to survive layout variation.
@@ -156,6 +179,31 @@ internal object ImagePreprocessor {
             )
             return CardQuad(grow(topLeft), grow(topRight), grow(bottomRight), grow(bottomLeft))
         }
+
+        fun translated(dx: Float, dy: Float): CardQuad = CardQuad(
+            PointF(topLeft.x + dx, topLeft.y + dy),
+            PointF(topRight.x + dx, topRight.y + dy),
+            PointF(bottomRight.x + dx, bottomRight.y + dy),
+            PointF(bottomLeft.x + dx, bottomLeft.y + dy),
+        )
+
+        /** Long side over short side, averaging opposite edges. */
+        fun aspect(): Float {
+            val horizontal = (distance(topLeft, topRight) + distance(bottomLeft, bottomRight)) / 2f
+            val vertical = (distance(topLeft, bottomLeft) + distance(topRight, bottomRight)) / 2f
+            return max(horizontal, vertical) / min(horizontal, vertical).coerceAtLeast(1f)
+        }
+
+        /** True when ([x], [y]) lies inside this convex quad, whichever way it winds. */
+        fun contains(x: Float, y: Float): Boolean {
+            val corners = listOf(topLeft, topRight, bottomRight, bottomLeft)
+            val sides = corners.indices.map { index ->
+                val start = corners[index]
+                val end = corners[(index + 1) % corners.size]
+                (end.x - start.x) * (y - start.y) - (end.y - start.y) * (x - start.x)
+            }
+            return sides.all { it >= 0f } || sides.all { it <= 0f }
+        }
     }
 
     /**
@@ -190,6 +238,66 @@ internal object ImagePreprocessor {
     }
 
     /**
+     * Crops the card out of a live analysis frame: corners located, perspective
+     * corrected, no margin, so the result is the card and nothing around it.
+     * Live scanning reads only this crop, and shows it with the result. Null
+     * when no card is located. Returns a new bitmap; [source] stays the caller's.
+     */
+    internal fun cropCard(source: Bitmap, maxLongSide: Int): Bitmap? {
+        val bounded = enforceMaxLongSide(source, maxLongSide)
+        try {
+            val quad = runCatching { detectCardQuad(bounded) }.getOrNull() ?: return null
+            return runCatching { rectifyCard(bounded, quad, maxLongSide, margin = 0f) }.getOrNull()
+        } finally {
+            if (bounded !== source) bounded.recycle()
+        }
+    }
+
+    /**
+     * Crops the card out of a full-resolution camera still, like [cropCard].
+     * The corners are found and the warp is sampled on the full [source], and
+     * only the warped card is capped at [maxLongSide], so a card that fills part
+     * of an 8 MP photo keeps up to [maxLongSide] pixels across instead of the
+     * fraction left after bounding the whole photo first. Null when no card is
+     * found: a still is only worth reading as a card. The caller owns
+     * [CardRegion.bitmap]; [source] stays the caller's too.
+     */
+    internal fun rectifyStillCard(source: Bitmap, maxLongSide: Int): CardRegion? {
+        val quad = runCatching { detectCardQuad(source) ?: detectCardQuadInAnalysisView(source) }.getOrNull()
+            ?: return null
+        val rectified = runCatching { rectifyCard(source, quad, maxLongSide, margin = 0f) }.getOrNull()
+            ?: return null
+        return CardRegion(rectified, true, quad)
+    }
+
+    /**
+     * Retries detection inside the part of a 4:3 still the live analysis frame
+     * saw (a 16:9 band, less the analyzer's border), where the card that
+     * triggered the capture is. The wider still adds background at the sides
+     * that can mislead both detectors. Coordinates map back to [source].
+     */
+    private fun detectCardQuadInAnalysisView(source: Bitmap): CardQuad? {
+        val small = enforceMaxLongSide(source, STILL_VIEW_DETECT_LONG_SIDE)
+        try {
+            val landscape = small.width >= small.height
+            val cropWidth = (small.width * if (landscape) ANALYSIS_VIEW_LONG else ANALYSIS_VIEW_SHORT).roundToInt()
+            val cropHeight = (small.height * if (landscape) ANALYSIS_VIEW_SHORT else ANALYSIS_VIEW_LONG).roundToInt()
+            val left = (small.width - cropWidth) / 2
+            val top = (small.height - cropHeight) / 2
+            val crop = Bitmap.createBitmap(small, left, top, cropWidth, cropHeight)
+            try {
+                val quad = detectCardQuad(crop) ?: return null
+                val scale = source.width.toFloat() / small.width
+                return quad.translated(left.toFloat(), top.toFloat()).scaled(scale, scale)
+            } finally {
+                if (crop !== small) crop.recycle()
+            }
+        } finally {
+            if (small !== source) small.recycle()
+        }
+    }
+
+    /**
      * Finds the largest card-like quadrilateral in [source]. Coordinates are in
      * source pixels; null when no candidate passes the shape checks.
      */
@@ -201,14 +309,13 @@ internal object ImagePreprocessor {
             val height = analysis.height
             val pixels = IntArray(width * height)
             analysis.getPixels(pixels, 0, width, 0, 0, width, height)
-            val mask = buildCardMask(pixels, width, height) ?: return null
-            val cleaned = openMask(mask, width, height)
+            val mask = buildCardMask(pixels, width, height)
             // The card must reach the middle of the frame. When the border
             // median is the card itself (a frame-filling photo), the mask marks
             // the background instead and the centre is empty, so warping would
             // capture the table rather than the card.
-            if (!isCentreCovered(cleaned, width, height)) return null
-            val openCvQuad = if (OpenCvSupport.isAvailable()) {
+            val cleaned = mask?.let { openMask(it, width, height) }?.takeIf { isCentreCovered(it, width, height) }
+            val openCvQuad = if (cleaned != null && OpenCvSupport.isAvailable()) {
                 runCatching { openCvLargestQuad(cleaned, width, height) }.getOrNull()
             } else {
                 null
@@ -216,10 +323,17 @@ internal object ImagePreprocessor {
             // A contour that fails the shape checks must not shadow the Kotlin
             // component result: both read the same mask, but they can disagree
             // on which blob is largest when a shadow touches the card.
-            val quad = openCvQuad?.takeIf { isPlausibleCardQuad(it, width, height) }
-                ?: kotlinLargestQuad(cleaned, width, height)
+            val maskQuad = openCvQuad?.takeIf { isPlausibleCardQuad(it, width, height) }
+                ?: cleaned?.let { kotlinLargestQuad(it, width, height) }
                     ?.takeIf { isPlausibleCardQuad(it, width, height) }
-                ?: return null
+            // The colour mask fails when the card is close to its background or a
+            // hand breaks the border sample; its outline edges usually survive.
+            val edgeQuad = if (maskQuad == null && OpenCvSupport.isAvailable()) {
+                runCatching { openCvEdgeQuad(analysis) }.getOrNull()
+            } else {
+                null
+            }
+            val quad = maskQuad ?: edgeQuad ?: return null
             return quad.scaled(
                 source.width.toFloat() / width,
                 source.height.toFloat() / height,
@@ -233,8 +347,13 @@ internal object ImagePreprocessor {
      * Perspective-warps [quad] onto a landscape bitmap. Returns null when the
      * transform cannot be built; the caller then keeps the unrectified source.
      */
-    internal fun rectifyCard(source: Bitmap, quad: CardQuad, maxLongSide: Int): Bitmap? {
-        val landscape = quad.landscape().expanded(RECTIFIED_MARGIN)
+    internal fun rectifyCard(
+        source: Bitmap,
+        quad: CardQuad,
+        maxLongSide: Int,
+        margin: Float = RECTIFIED_MARGIN,
+    ): Bitmap? {
+        val landscape = quad.landscape().let { if (margin > 0f) it.expanded(margin) else it }
         val top = distance(landscape.topLeft, landscape.topRight)
         val bottom = distance(landscape.bottomLeft, landscape.bottomRight)
         val left = distance(landscape.topLeft, landscape.bottomLeft)
@@ -639,6 +758,79 @@ internal object ImagePreprocessor {
         }
     }
 
+    /**
+     * Edge path for when the colour mask finds no card: Canny edges on a
+     * blurred grey copy, closed so a rounded corner or a finger over the edge
+     * does not break the outline, then every contour that simplifies
+     * (`approxPolyDP`) to a convex four-to-six-point polygon is a candidate.
+     * Candidates must cover the frame centre, which keeps a monitor or book
+     * edge off to the side from being taken for the card. Among those, the
+     * innermost card-shaped one wins, so a card held over paper or a book is
+     * preferred to the larger rectangle around it.
+     */
+    private fun openCvEdgeQuad(analysis: Bitmap): CardQuad? {
+        val width = analysis.width
+        val height = analysis.height
+        val rgba = Mat()
+        val gray = Mat()
+        val edges = Mat()
+        val hierarchy = Mat()
+        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(EDGE_CLOSE_KERNEL, EDGE_CLOSE_KERNEL))
+        val contours = ArrayList<MatOfPoint>()
+        try {
+            Utils.bitmapToMat(analysis, rgba)
+            Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
+            Imgproc.GaussianBlur(gray, gray, Size(5.0, 5.0), 0.0)
+            // Thresholds follow the scene's median brightness so a dim room and a
+            // bright desk both keep the card outline and drop sensor noise.
+            val median = percentileOf(gray, 0.5).toDouble()
+            val lower = (median * 0.66).coerceIn(MIN_CANNY_LOW, MAX_CANNY_LOW)
+            val upper = (median * 1.33).coerceIn(lower * 2, MAX_CANNY_HIGH)
+            Imgproc.Canny(gray, edges, lower, upper)
+            Imgproc.morphologyEx(edges, edges, Imgproc.MORPH_CLOSE, kernel)
+            Imgproc.findContours(edges, contours, hierarchy, Imgproc.RETR_LIST, Imgproc.CHAIN_APPROX_SIMPLE)
+            val minPerimeter = 2.0 * (width + height) * MIN_CARD_EDGE_RATIO
+            val candidates = mutableListOf<Pair<CardQuad, Float>>()
+            for (contour in contours) {
+                val curve = MatOfPoint2f(*contour.toArray())
+                val approx = MatOfPoint2f()
+                var polygon: MatOfPoint? = null
+                try {
+                    val perimeter = Geometry.arcLength(curve, true)
+                    if (perimeter < minPerimeter) continue
+                    Geometry.approxPolyDP(curve, approx, perimeter * EDGE_POLY_EPSILON, true)
+                    val points = approx.toArray()
+                    if (points.size !in 4..6) continue
+                    val convex = MatOfPoint(*points.map { Point(it.x, it.y) }.toTypedArray())
+                    polygon = convex
+                    if (!Geometry.isContourConvex(convex)) continue
+                    val accumulator = QuadAccumulator()
+                    points.forEach { accumulator.add(it.x.toFloat(), it.y.toFloat()) }
+                    val quad = accumulator.toQuad() ?: continue
+                    if (!isPlausibleCardQuad(quad, width, height)) continue
+                    if (!quad.contains(width / 2f, height / 2f)) continue
+                    candidates += quad to polygonArea(listOf(quad.topLeft, quad.topRight, quad.bottomRight, quad.bottomLeft))
+                } finally {
+                    curve.release()
+                    approx.release()
+                    polygon?.release()
+                }
+            }
+            // A card lying on paper, a book or a screen nests inside that object's
+            // outline: the innermost card-shaped candidate is the card itself.
+            return candidates.filter { (quad, _) -> quad.aspect() in MIN_CARD_LIKE_ASPECT..MAX_CARD_LIKE_ASPECT }
+                .minByOrNull { it.second }?.first
+                ?: candidates.maxByOrNull { it.second }?.first
+        } finally {
+            contours.forEach { it.release() }
+            rgba.release()
+            gray.release()
+            edges.release()
+            hierarchy.release()
+            kernel.release()
+        }
+    }
+
     /** Kotlin path: 4-connected components, largest one reduced to its extremes. */
     private fun kotlinLargestQuad(mask: ByteArray, width: Int, height: Int): CardQuad? {
         val labels = IntArray(mask.size) { -1 }
@@ -752,6 +944,14 @@ internal object ImagePreprocessor {
         }
         val area = polygonArea(points)
         if (area < width * height * MIN_CARD_AREA_RATIO) return false
+        if (area > width * height * MAX_CARD_AREA_RATIO) return false
+        // A card in view has all four corners inside the frame. A corner on the
+        // border means the card runs off the image (or the quad is background the
+        // mask marked), so the crop would not be the whole card.
+        val margin = (minOf(width, height) * BORDER_TOUCH_RATIO).coerceAtLeast(2f)
+        if (points.any { it.x <= margin || it.x >= width - margin || it.y <= margin || it.y >= height - margin }) {
+            return false
+        }
 
         val top = distance(quad.topLeft, quad.topRight)
         val right = distance(quad.topRight, quad.bottomRight)
@@ -1250,6 +1450,19 @@ internal object ImagePreprocessor {
         if (rotated !== source && bounded !== rotated) rotated.recycle()
         return bounded
     }
+
+    /**
+     * A display copy of the card a result was read from, turned by
+     * [rotationDegrees] to the orientation OCR read it in and bounded to
+     * [maxLongSide]. Always a new bitmap, so the scan pipeline can recycle
+     * [source]; the copy lives only in memory for the result screen.
+     */
+    internal fun previewSnapshot(source: Bitmap, rotationDegrees: Float, maxLongSide: Int = PREVIEW_LONG_SIDE): Bitmap {
+        val oriented = rotateForOcr(source, rotationDegrees, maxLongSide)
+        return if (oriented === source) source.copy(Bitmap.Config.ARGB_8888, false) else oriented
+    }
+
+    private const val PREVIEW_LONG_SIDE = 1024
 
     /**
      * Scale so the long side is exactly [targetLongSide], up or down.

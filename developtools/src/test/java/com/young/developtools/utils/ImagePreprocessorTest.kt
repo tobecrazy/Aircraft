@@ -91,6 +91,113 @@ class ImagePreprocessorTest {
     }
 
     @Test
+    fun `a camera still is rectified from full resolution, keeping more card pixels`() {
+        val framed = framedCard()
+        val still = Bitmap.createScaledBitmap(framed, 3200, 2400, true)
+        framed.recycle()
+
+        val fromStill = checkNotNull(ImagePreprocessor.rectifyStillCard(still, maxLongSide = 2048))
+        val bounded = ImagePreprocessor.localizeCardForOcr(still, maxLongSide = 2048)
+
+        assertTrue(fromStill.rectified)
+        assertNotSame(still, fromStill.bitmap)
+        assertEquals(1.586f, fromStill.bitmap.width.toFloat() / fromStill.bitmap.height, 0.02f)
+        // Bounding the photo first leaves the card ~1100 px across; the still keeps ~1700.
+        assertTrue(fromStill.bitmap.width > bounded.bitmap.width * 1.4f)
+        assertTrue(fromStill.bitmap.width <= 2048)
+        fromStill.bitmap.recycle()
+        if (bounded.bitmap !== still) bounded.bitmap.recycle()
+        still.recycle()
+    }
+
+    @Test
+    fun `live crop keeps the card and nothing around it`() {
+        val photo = framedCard()
+
+        val crop = checkNotNull(ImagePreprocessor.cropCard(photo, maxLongSide = 1600))
+        val withMargin = ImagePreprocessor.localizeCardForOcr(photo, maxLongSide = 1600).bitmap
+
+        assertEquals(1.586f, crop.width.toFloat() / crop.height, 0.02f)
+        // Edge pixels are card, not table: the face on the left, the graphic on the right.
+        val middle = crop.height / 2
+        assertTrue(Color.red(crop.getPixel(2, middle)) < 120)
+        assertTrue(Color.red(crop.getPixel(crop.width - 3, middle)) < 215)
+        // The OCR rectification keeps a margin of table around the card.
+        assertTrue(Color.red(withMargin.getPixel(1, withMargin.height / 2)) > 215)
+        crop.recycle()
+        withMargin.recycle()
+        photo.recycle()
+    }
+
+    @Test
+    fun `a frame without a card has nothing to crop`() {
+        val frame = solidBitmap(Color.rgb(210, 210, 210), width = 800, height = 600)
+
+        assertNull(ImagePreprocessor.cropCard(frame, maxLongSide = 1600))
+        frame.recycle()
+    }
+
+    @Test
+    fun `a card running off the frame is not cropped as a whole card`() {
+        val frame = solidBitmap(TABLE, width = 800, height = 600)
+        Canvas(frame).drawRect(480f, 170f, 900f, 435f, Paint().apply { color = CARD_FACE })
+
+        assertNull(ImagePreprocessor.cropCard(frame, maxLongSide = 1600))
+        frame.recycle()
+    }
+
+    @Test
+    fun `result preview is an independent, bounded, upright copy`() {
+        val card = solidBitmap(CARD_FACE, width = 1600, height = 1009)
+        card.setPixel(0, 0, Color.RED)
+
+        val same = ImagePreprocessor.previewSnapshot(card, 0f, maxLongSide = 2048)
+        val bounded = ImagePreprocessor.previewSnapshot(card, 0f)
+        val turned = ImagePreprocessor.previewSnapshot(card, 180f, maxLongSide = 2048)
+        card.recycle()
+
+        // The scan pipeline recycles its bitmap; the preview must survive that.
+        assertNotSame(card, same)
+        assertFalse(same.isRecycled)
+        assertEquals(Color.RED, same.getPixel(0, 0))
+        assertEquals(1024, maxOf(bounded.width, bounded.height))
+        assertEquals(1600, turned.width)
+        assertEquals(Color.RED, turned.getPixel(turned.width - 1, turned.height - 1))
+        listOf(same, bounded, turned).forEach(Bitmap::recycle)
+    }
+
+    @Test
+    fun `a still without a card is not read as one`() {
+        val still = solidBitmap(Color.rgb(210, 210, 210), width = 1600, height = 1200)
+
+        assertNull(ImagePreprocessor.rectifyStillCard(still, maxLongSide = 2048))
+        still.recycle()
+    }
+
+    @Test
+    fun `a still falls back to the live analysis view when its wider edges mislead detection`() {
+        // Bands outside the analysis view share the card's colour, so the whole
+        // still's border median is the card and full-frame detection gives up.
+        val still = solidBitmap(TABLE, width = 1600, height = 1200)
+        val paint = Paint().apply { color = CARD_FACE }
+        Canvas(still).apply {
+            drawRect(0f, 0f, 1600f, 186f, paint)
+            drawRect(0f, 1014f, 1600f, 1200f, paint)
+            drawRect(420f, 360f, 1180f, 840f, paint)
+        }
+        assertNull(ImagePreprocessor.detectCardQuad(still))
+
+        val region = checkNotNull(ImagePreprocessor.rectifyStillCard(still, maxLongSide = 2048))
+
+        val quad = checkNotNull(region.quad)
+        val expected = floatArrayOf(420f, 360f, 1180f, 360f, 1180f, 840f, 420f, 840f)
+        quad.points().forEachIndexed { index, value -> assertEquals(expected[index], value, 20f) }
+        assertEquals(1.586f, region.bitmap.width.toFloat() / region.bitmap.height, 0.02f)
+        region.bitmap.recycle()
+        still.recycle()
+    }
+
+    @Test
     fun `number band binary pass isolates local embossed edges`() {
         val source = solidBitmap(Color.rgb(100, 100, 100), width = 96, height = 96)
         for (y in 30..70) for (x in 40..43) source.setPixel(x, y, Color.WHITE)

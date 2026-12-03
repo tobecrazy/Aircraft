@@ -1,11 +1,15 @@
 package com.young.developtools.utils
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +26,35 @@ import kotlin.math.roundToInt
  */
 @RunWith(AndroidJUnit4::class)
 class OpenCvSupportTest {
+
+    @Test
+    fun edgeDetectionFindsACardTheColourMaskMisses() {
+        // Card face 10 grey levels off the table: only its outline separates it.
+        val corners = floatArrayOf(190f, 160f, 610f, 140f, 630f, 420f, 170f, 440f)
+        val photo = outlinedCardPhoto(corners)
+
+        val quad = ImagePreprocessor.detectCardQuad(photo)
+
+        if (!OpenCvSupport.isAvailable()) {
+            // The colour mask alone cannot see this card.
+            assertNull(quad)
+            return
+        }
+        checkNotNull(quad)
+        val found = quad.points()
+        for (index in corners.indices) {
+            assertEquals("corner coordinate $index", corners[index], found[index], EDGE_CORNER_TOLERANCE)
+        }
+        photo.recycle()
+    }
+
+    @Test
+    fun edgeDetectionIgnoresARectangleAwayFromTheCentre() {
+        val photo = outlinedCardPhoto(floatArrayOf(20f, 150f, 330f, 150f, 330f, 345f, 20f, 345f))
+
+        assertNull(ImagePreprocessor.detectCardQuad(photo))
+        photo.recycle()
+    }
 
     @Test
     fun numberLineVariantsSeparateStrokesOnDevice() {
@@ -109,6 +142,30 @@ class OpenCvSupportTest {
         return card
     }
 
+    /** An 800x600 table photo with a faint card whose 3 px dark outline joins [corners]. */
+    private fun outlinedCardPhoto(corners: FloatArray): Bitmap {
+        val photo = Bitmap.createBitmap(800, 600, Bitmap.Config.ARGB_8888)
+        photo.eraseColor(Color.rgb(128, 128, 128))
+        val outline = Path().apply {
+            moveTo(corners[0], corners[1])
+            lineTo(corners[2], corners[3])
+            lineTo(corners[4], corners[5])
+            lineTo(corners[6], corners[7])
+            close()
+        }
+        val canvas = Canvas(photo)
+        canvas.drawPath(outline, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(138, 138, 138) })
+        canvas.drawPath(
+            outline,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(40, 40, 40)
+                style = Paint.Style.STROKE
+                strokeWidth = 3f
+            }
+        )
+        return photo
+    }
+
     private fun luminance(pixel: Int): Int =
         (0.2126f * Color.red(pixel) + 0.7152f * Color.green(pixel) +
             0.0722f * Color.blue(pixel)).roundToInt()
@@ -124,5 +181,7 @@ class OpenCvSupportTest {
         const val STROKE_BOTTOM = 140
         // Mirrors ImagePreprocessor.NUMBER_LINE_ROW's top edge.
         const val LINE_TOP_RATIO = 0.44f
+        // Detection runs at 480 px, so a corner lands within a few source pixels.
+        const val EDGE_CORNER_TOLERANCE = 10f
     }
 }

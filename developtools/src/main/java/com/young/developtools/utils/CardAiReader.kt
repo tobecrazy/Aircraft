@@ -14,6 +14,7 @@ import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.ExperimentalApi
 import com.google.ai.edge.litertlm.ExperimentalFlags
+import com.google.ai.edge.litertlm.LogSeverity
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.young.developtools.data.CardType
 import com.young.developtools.utils.OnDeviceAiModelStore.Companion.loadKey
@@ -229,6 +230,7 @@ class GemmaCardReader(
         val remembered = workingBackends[key]
         val order = BACKEND_COMBINATIONS.indices.sortedByDescending { it == remembered }
         var lastError: Exception? = null
+        Engine.setNativeMinLogSeverity(LogSeverity.ERROR) // Hide log for TUI app
         for (index in order) {
             val (main, vision) = BACKEND_COMBINATIONS[index]()
             val candidate = Engine(
@@ -248,6 +250,7 @@ class GemmaCardReader(
             try {
                 @OptIn(ExperimentalApi::class)
                 ExperimentalFlags.enableBenchmark = benchmark
+                //initialize engine
                 candidate.initialize()
                 workingBackends[key] = index
                 engineBackend = combo
