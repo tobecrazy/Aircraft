@@ -313,6 +313,14 @@ class CardScanViewModelTest {
     }
 
     @Test
+    fun `a live still shows only a number read as one run`() {
+        assertTrue(isTrustedStillReading(BankCardCandidateOrigin.CONTIGUOUS))
+        assertFalse(isTrustedStillReading(BankCardCandidateOrigin.SAME_LINE_STITCH))
+        assertFalse(isTrustedStillReading(BankCardCandidateOrigin.CROSS_LINE_STITCH))
+        assertFalse(isTrustedStillReading(BankCardCandidateOrigin.VOTE))
+    }
+
+    @Test
     fun `AI reads gallery cards OCR missed or only inferred from fragments`() {
         assertTrue(needsAiBankRead(ocrHasCard = false, ocrOrigin = null))
         assertTrue(needsAiBankRead(ocrHasCard = true, ocrOrigin = BankCardCandidateOrigin.CROSS_LINE_STITCH))

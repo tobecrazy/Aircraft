@@ -85,7 +85,7 @@ internal object ImagePreprocessor {
     private const val MIN_CARD_AREA_RATIO = 0.05f
     // A card's centre must sit in the middle of the frame, where the user aims:
     // within this fraction of the frame size from the centre on either axis.
-    private const val CENTRE_TOLERANCE = 0.3f
+    private const val CENTRE_TOLERANCE = 0.25f
     // A quad covering nearly the whole image is the frame, or the paper or desk
     // the card lies on, not a card: it carries no localization at all.
     private const val MAX_CARD_AREA_RATIO = 0.85f

@@ -162,6 +162,8 @@ UA：%5$s
     <string name="card_scan_scanning">掃描中，請勿離開掃描內容...</string>
     <string name="card_scan_still_processing">已偵測到卡片，正在拍照識別…</string>
     <string name="card_scan_still_failed">未能從截圖中識別出卡片，請調整卡片位置後保持穩定。</string>
+    <string name="card_scan_still_blurry">相片模糊，請保持手機穩定。</string>
+    <string name="card_scan_card_steady">已偵測到卡片，請保持穩定…</string>
     <string name="card_scan_captured_image">識別時拍到的卡片畫面</string>
     <string name="card_scan_recognizing_image">正在辨識圖片…</string>
     <string name="card_scan_hint_bank">將銀行卡放入框內。裝置端 ML Kit OCR + Luhn 檢驗。</string>

@@ -50,6 +50,8 @@ import com.young.developtools.data.parseIdCardEmblem
 import com.young.developtools.data.parseIdCardPortrait
 import com.young.developtools.data.voteBankCardReadings
 import com.young.developtools.utils.CardAiReader
+import com.young.developtools.utils.CardMarkDetector
+import com.young.developtools.utils.CardMarks
 import com.young.developtools.utils.DevLog
 import com.young.developtools.utils.ImagePreprocessor
 import kotlinx.coroutines.CancellationException
@@ -110,6 +112,8 @@ data class CardScanUiState(
     val stillCaptureRequest: Int = 0,
     /** Where the live scanner is in capturing and reading a still. */
     val stillPhase: StillPhase = StillPhase.NONE,
+    /** The live preview has a located card it is waiting to hold still and sharp. */
+    val cardInView: Boolean = false,
     /**
      * The card image a live result was read from (rectified and upright when
      * the card was located), shown with the result. In memory only: never
@@ -194,7 +198,16 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     private val recognitionBusy = AtomicBoolean(false)
 
     private val stillGate = StillCaptureGate()
+    private val readiness = CaptureReadiness()
     private var lastDetectionLogAt = 0L
+
+    /** Sharpness of the live frame that triggered the still, to judge the still against. */
+    @Volatile
+    private var triggerSharpness = 0f
+
+    /** Message for a still that yields no result; set when it is rejected as blurred. */
+    @Volatile
+    private var stillFailureRes = R.string.card_scan_still_failed
     // Assigned on the camera's still executor, cancelled from the main thread.
     @Volatile
     private var stillJob: Job? = null
@@ -367,17 +380,19 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         }
         viewModelScope.launch {
             try {
-                val (cardFound, detection) = withContext(Dispatchers.Default) {
-                    val found = runCatching { ImagePreprocessor.detectCardQuad(bitmap) != null }.getOrDefault(false)
-                    found to ImagePreprocessor.lastDetectionTrace
+                val (check, detection) = withContext(Dispatchers.Default) {
+                    checkLiveFrame(bitmap) to ImagePreprocessor.lastDetectionTrace
                 }
                 val now = SystemClock.elapsedRealtime()
                 if (DevLog.enabled && now - lastDetectionLogAt >= DETECTION_LOG_INTERVAL_MS) {
                     lastDetectionLogAt = now
-                    // Detector stages and counts only: no pixels, text or card data.
-                    DevLog.d(TRACE_TAG) { "detect ${bitmap.width}x${bitmap.height} hint=${_uiState.value.hint} $detection" }
+                    // Detector stages, mark positions and a sharpness figure: no pixels, text or card data.
+                    DevLog.d(TRACE_TAG) {
+                        "detect ${bitmap.width}x${bitmap.height} hint=${_uiState.value.hint} $detection " +
+                            "marks=${check.marks?.trace() ?: "-"} sharp=${check.sharpness.toInt()}"
+                    }
                 }
-                onLiveCardDetection(cardFound)
+                onLiveCardDetection(check)
             } finally {
                 recognitionBusy.set(false)
                 if (!bitmap.isRecycled) bitmap.recycle()
@@ -390,17 +405,51 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
      * a sharp card outline in consecutive frames. The analysis frame is a
      * 1080p crop; the still gives the card several times the pixels.
      */
-    private fun onLiveCardDetection(cardFound: Boolean) {
+    private fun onLiveCardDetection(check: LiveFrameCheck) {
         if (_uiState.value.hasResult) return
+        // ID cards carry no bank marks; they only have to hold still and sharp.
+        val marksFound = _uiState.value.cardType == CardType.ID_CARD || check.marks?.found == true
+        val ready = readiness.observe(check.corners, check.sharpness, marksFound)
         val sharp = _uiState.value.hint != ScanHint.BLUR
-        val request = stillGate.onFrame(cardFound, sharp, SystemClock.elapsedRealtime())
+        val request = stillGate.onFrame(ready, sharp, SystemClock.elapsedRealtime())
+        if (request) triggerSharpness = check.sharpness
+        val cardInView = check.corners != null
         _uiState.update {
             when {
-                request -> it.copy(stillCaptureRequest = it.stillCaptureRequest + 1, stillPhase = StillPhase.CAPTURING)
+                request -> it.copy(
+                    stillCaptureRequest = it.stillCaptureRequest + 1,
+                    stillPhase = StillPhase.CAPTURING,
+                    cardInView = cardInView,
+                )
                 // The camera never answered and the gate let the request expire.
-                it.stillPhase == StillPhase.CAPTURING && !stillGate.isInFlight -> it.copy(stillPhase = StillPhase.NONE)
+                it.stillPhase == StillPhase.CAPTURING && !stillGate.isInFlight ->
+                    it.copy(stillPhase = StillPhase.NONE, cardInView = cardInView)
+                it.cardInView != cardInView -> it.copy(cardInView = cardInView)
                 else -> it
             }
+        }
+    }
+
+    /**
+     * Locates the card in a live frame and, when found, rectifies a small copy
+     * to look for bank-card marks and measure sharpness. Corners are fractions
+     * of the frame so the drift between frames does not depend on its size.
+     */
+    private fun checkLiveFrame(frame: Bitmap): LiveFrameCheck {
+        val quad = runCatching { ImagePreprocessor.detectCardQuad(frame) }.getOrNull()
+            ?: return LiveFrameCheck(null, null, 0f)
+        val corners = quad.points().also { points ->
+            for (index in points.indices) {
+                points[index] /= if (index % 2 == 0) frame.width.toFloat() else frame.height.toFloat()
+            }
+        }
+        val card = runCatching {
+            ImagePreprocessor.rectifyCard(frame, quad, CardMarkDetector.SHARPNESS_WIDTH, margin = 0f)
+        }.getOrNull() ?: return LiveFrameCheck(corners, null, 0f)
+        return try {
+            LiveFrameCheck(corners, CardMarkDetector.find(card), CardMarkDetector.sharpness(card))
+        } finally {
+            card.recycle()
         }
     }
 
@@ -421,13 +470,27 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             return
         }
         // The still is in hand: the screen stops the preview while it is read.
-        _uiState.update { it.copy(stillPhase = StillPhase.RECOGNIZING) }
+        stillFailureRes = R.string.card_scan_still_failed
+        _uiState.update { it.copy(stillPhase = StillPhase.RECOGNIZING, cardInView = false) }
         stillJob = viewModelScope.launch(Dispatchers.Default) {
             val startedAt = SystemClock.elapsedRealtime()
             var cancelled = false
             try {
                 when (cardType) {
-                    CardType.BANK_CARD -> recognizeBankCardFromGallery(bitmap, still = true)
+                    CardType.BANK_CARD -> {
+                        val outcome = recognizeBankCardFromGallery(bitmap, still = true)
+                        try {
+                            // As for a gallery photo: no number, or only one inferred from
+                            // fragments, goes to the on-device model (views exist only when it is ready).
+                            if (outcome.aiViews.isNotEmpty() &&
+                                needsAiBankRead(_uiState.value.bankCard != null, outcome.origin)
+                            ) {
+                                withAiOverlay { readBankCardWithAi(outcome.aiViews, outcome.origin) }
+                            }
+                        } finally {
+                            outcome.aiViews.forEach { (_, view) -> if (!view.isRecycled) view.recycle() }
+                        }
+                    }
                     CardType.ID_CARD -> recognizeIdCardStill(bitmap)
                 }
             } catch (cancellation: CancellationException) {
@@ -445,9 +508,10 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 // The preview resumes; a rescan or mode switch needs no message.
                 _uiState.update {
                     when {
-                        it.hasResult -> it
+                        // A result, or a near miss for the user to complete: the preview stays stopped.
+                        it.hasResult || it.partialBankCard != null -> it
                         cancelled -> it.copy(capturedCard = null)
-                        else -> it.copy(capturedCard = null, messageRes = R.string.card_scan_still_failed)
+                        else -> it.copy(capturedCard = null, messageRes = stillFailureRes)
                     }
                 }
                 finishStill()
@@ -466,6 +530,20 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         _uiState.update { if (it.hasResult) it else it.copy(capturedCard = snapshot) }
     }
 
+    /** The on-device model can read a card now. */
+    private fun isAiReady(): Boolean =
+        aiReader != null && !aiRuntimeBroken && _uiState.value.aiModel == AiModelStatus.READY
+
+    /** Runs a still's AI read under the same full-screen progress as a gallery photo. */
+    private suspend fun withAiOverlay(read: suspend () -> Unit) {
+        _uiState.update { it.copy(isImageRecognitionInProgress = true) }
+        try {
+            read()
+        } finally {
+            _uiState.update { it.copy(isImageRecognitionInProgress = false) }
+        }
+    }
+
     /** The camera could not take the requested still; live scanning continues. */
     fun onStillCaptureFailed() {
         stillGate.onAnswered()
@@ -474,14 +552,32 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
 
     private fun finishStill() {
         stillGate.finish(SystemClock.elapsedRealtime())
+        // The next still needs a fresh hold: the last one did not read.
+        readiness.reset()
         _uiState.update { it.copy(stillPhase = StillPhase.NONE) }
+    }
+
+    /**
+     * True when the rectified still [card] came out clearly blurrier than the
+     * live frame that triggered it (the hand moved during capture); such a
+     * still is not worth the OCR passes. Records why for the screen.
+     */
+    private fun isBlurredStill(card: Bitmap): Boolean {
+        val stillSharpness = CardMarkDetector.sharpness(card)
+        val blurred = triggerSharpness > 0f && stillSharpness < triggerSharpness * STILL_SHARPNESS_FLOOR
+        DevLog.d(TRACE_TAG) {
+            "still sharp=${stillSharpness.toInt()} trigger=${triggerSharpness.toInt()} blurred=$blurred"
+        }
+        if (blurred) stillFailureRes = R.string.card_scan_still_blurry
+        return blurred
     }
 
     private fun cancelStill() {
         stillJob?.cancel()
         stillJob = null
         stillGate.reset()
-        _uiState.update { it.copy(stillPhase = StillPhase.NONE) }
+        readiness.reset()
+        _uiState.update { it.copy(stillPhase = StillPhase.NONE, cardInView = false) }
     }
 
     /** A live frame produced the result: scanning stops, so a still being read is no longer needed. */
@@ -501,6 +597,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         val card = region.bitmap
         keepStillCapture(card)
         try {
+            if (isBlurredStill(card)) return
             for (orientation in floatArrayOf(0f, 180f)) {
                 val oriented = if (orientation == 0f) {
                     card
@@ -529,6 +626,24 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                     }
                 } finally {
                     if (oriented !== card && !oriented.isRecycled) oriented.recycle()
+                }
+            }
+            // OCR read neither side: the on-device model reads the card, as for a gallery photo.
+            if (isAiReady()) {
+                withAiOverlay {
+                    val reply = readWithAi(card, CardType.ID_CARD, "still") ?: return@withAiOverlay
+                    val portrait = parseAiIdPortraitReply(reply)
+                    val emblem = if (portrait == null) parseAiIdEmblemReply(reply) else null
+                    DevLog.d(AI_TAG) { aiIdReplyTrace(reply) }
+                    if (portrait != null || emblem != null) {
+                        _uiState.update {
+                            if (it.hasResult || it.cardType != CardType.ID_CARD) {
+                                it
+                            } else {
+                                it.copy(idPortrait = portrait, idEmblem = emblem, errorRes = null)
+                            }
+                        }
+                    }
                 }
             }
         } finally {
@@ -672,11 +787,23 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             }
         }
         if (still) keepStillCapture(card)
+        // A still goes to the on-device model like a gallery photo when OCR cannot settle it.
+        val stillAi = still && isAiReady()
         try {
             // A rectified card is already landscape; only its upright direction
             // is unknown, so 0 and 180 degrees cover it. An unrectified source
             // keeps the single pass and defers to the rotation sweep.
-            val orientations = if (region.rectified) floatArrayOf(0f, 180f) else floatArrayOf(0f)
+            if (still && isBlurredStill(card)) {
+                handedOver = true
+                return GalleryBankOutcome(null, aiViews)
+            }
+            // A still's bank marks say which way up the card is; read that way first.
+            val upsideDown = still && CardMarkDetector.find(card).uprightRotation == 180f
+            val orientations = when {
+                !region.rectified -> floatArrayOf(0f)
+                upsideDown -> floatArrayOf(180f, 0f)
+                else -> floatArrayOf(0f, 180f)
+            }
             // A live still is bounded: live frames keep scanning meanwhile, and a
             // card the raw passes cannot read rarely yields to the full variant list.
             val deadline = if (still) SystemClock.elapsedRealtime() + STILL_OCR_BUDGET_MS else Long.MAX_VALUE
@@ -706,7 +833,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                     // an upside-down card hands the model upright digits.
                     val line = cardDigitLine(full.text)
                     if (line != null && detailOrientation == null) detailOrientation = orientation
-                    if (!still && !aiViewsFromLine && (line != null || aiViews.isEmpty())) {
+                    if ((!still || stillAi) && !aiViewsFromLine && (line != null || aiViews.isEmpty())) {
                         aiViews.forEach { (_, view) -> view.recycle() }
                         aiViews.clear()
                         aiViews += withContext(Dispatchers.Default) {
@@ -816,12 +943,21 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             // text, card digits, pixels or hashes are ever logged.
             logOcrTrace(region.rectified, trace, selectedCandidate)
             if (still) {
-                // Live scanning stays the fallback: only a validated number is shown,
-                // never a partial or a "no card" error.
-                val stillCard = cards.firstOrNull()
-                if (stillCard != null) {
-                    // The rectified card, turned the way the number was read.
-                    val snapshot = ImagePreprocessor.previewSnapshot(card, detailOrientation ?: 0f)
+                val first = cards.firstOrNull()
+                // A stitched or voted number can pass Luhn and still be wrong. With the
+                // on-device model ready it is shown and re-read like a gallery photo's,
+                // and a near miss is kept for it too; without the model a still is
+                // simply retaken instead.
+                val stillCard = if (stillAi) first else first?.takeIf { isTrustedStillReading(selectedCandidate?.origin) }
+                val stillPartial = if (stillAi && first == null) {
+                    partials.minWithOrNull(compareBy({ p -> p.unreadCount }, { p -> p.uncertain.size }))
+                } else {
+                    null
+                }
+                val upright = detailOrientation ?: if (upsideDown) 180f else 0f
+                if (stillCard != null || stillAi) {
+                    // The rectified card, turned the way the number was (or would be) read.
+                    val snapshot = ImagePreprocessor.previewSnapshot(card, upright)
                     _uiState.update {
                         if (it.hasResult || it.cardType != CardType.BANK_CARD) {
                             it
@@ -829,12 +965,16 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                             it.copy(
                                 bankCard = stillCard,
                                 bankDetails = details.takeUnless(BankCardDetails::isEmpty),
+                                partialBankCard = stillPartial,
+                                partialFromAi = false,
                                 capturedCard = snapshot,
                                 errorRes = null,
                             )
                         }
                     }
                 }
+                // The whole upright card is the model's last view, like the photo for the gallery.
+                if (stillAi) aiViews += "card" to ImagePreprocessor.previewSnapshot(card, upright, MAX_OCR_LONG_SIDE)
                 handedOver = true
                 return GalleryBankOutcome(selectedCandidate?.origin, aiViews)
             }
@@ -1531,6 +1671,8 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         // Time a live still may spend on OCR variants before giving up.
         const val STILL_OCR_BUDGET_MS = 8_000L
         const val DETECTION_LOG_INTERVAL_MS = 1_000L
+        // A still this much less sharp than its trigger frame was taken mid-motion.
+        const val STILL_SHARPNESS_FLOOR = 0.6f
         // A line needs a few digits to count as a fragment of the number; the
         // cluster it joins must then carry enough of them to be worth cropping.
         const val MIN_GUIDED_LINE_DIGITS = 2
@@ -1559,6 +1701,9 @@ private fun String.toOcrLines(): List<OcrLine> =
         OcrLine(text = text, top = index, bottom = index + 1)
     }
 
+/** One live frame's card check: corners as frame fractions, marks and sharpness of the card. */
+private class LiveFrameCheck(val corners: FloatArray?, val marks: CardMarks?, val sharpness: Float)
+
 /** Result of one OCR pass: the full ML Kit text plus any confirmed candidates. */
 private data class BankPassOutcome(val text: Text, val accepted: List<BankCard>)
 
@@ -1577,6 +1722,13 @@ private const val AI_TAG = "CardScanAi"
  */
 internal fun needsAiBankRead(ocrHasCard: Boolean, ocrOrigin: BankCardCandidateOrigin?): Boolean =
     !ocrHasCard || ocrOrigin in INFERRED_ORIGINS
+
+/**
+ * Whether a live still's number may be shown: not stitched or voted from
+ * fragments. Unlike a gallery photo there is no AI re-read for a still, but
+ * another still is a moment away, so an inferred number is dropped instead.
+ */
+internal fun isTrustedStillReading(origin: BankCardCandidateOrigin?): Boolean = origin !in INFERRED_ORIGINS
 
 private val INFERRED_ORIGINS = setOf(
     BankCardCandidateOrigin.SAME_LINE_STITCH,

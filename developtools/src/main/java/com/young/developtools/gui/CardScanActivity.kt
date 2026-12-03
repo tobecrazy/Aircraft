@@ -21,6 +21,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -200,6 +201,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
@@ -538,7 +540,8 @@ private fun CardScanScreen(
                 ScanStatusPanel(
                     cardType = uiState.cardType,
                     hint = uiState.hint,
-                    stillProcessing = uiState.isStillProcessing
+                    stillProcessing = uiState.isStillProcessing,
+                    cardInView = uiState.cardInView
                 )
             }
 
@@ -748,6 +751,7 @@ private fun ScanStatusPanel(
     cardType: CardType,
     hint: ScanHint?,
     stillProcessing: Boolean,
+    cardInView: Boolean,
 ) {
     OverlayPanel {
         Row(
@@ -762,7 +766,11 @@ private fun ScanStatusPanel(
             )
             Text(
                 text = stringResource(
-                    if (stillProcessing) R.string.card_scan_still_processing else R.string.card_scan_scanning
+                    when {
+                        stillProcessing -> R.string.card_scan_still_processing
+                        cardInView -> R.string.card_scan_card_steady
+                        else -> R.string.card_scan_scanning
+                    }
                 ),
                 color = AccentGreen,
                 fontSize = 12.sp,
@@ -1237,6 +1245,31 @@ private val STILL_TARGET_SIZE = CameraSize(3264, 2448)
 /** Hard cap on a decoded still's long side, whatever size the camera chose. */
 private const val STILL_MAX_LONG_SIDE = 4096
 
+/** Hands a decoded still to [onStill], or reports [onFailed] when capture or decoding failed. */
+private fun stillCallback(onStill: (Bitmap) -> Unit, onFailed: () -> Unit) =
+    object : ImageCapture.OnImageCapturedCallback() {
+        override fun onCaptureSuccess(image: ImageProxy) {
+            val still = try {
+                image.toStill()
+            } catch (_: Exception) {
+                null
+            } catch (_: OutOfMemoryError) {
+                null
+            } finally {
+                image.close()
+            }
+            if (still != null) onStill(still) else onFailed()
+        }
+
+        override fun onError(exception: ImageCaptureException) {
+            onFailed()
+        }
+    }
+
+/** Metering region for the pre-capture focus, as a fraction of the preview. */
+private const val FOCUS_POINT_SIZE = 0.3f
+private const val FOCUS_HOLD_SECONDS = 3L
+
 /**
  * Decodes a captured JPEG still, bounded. Returns a new bitmap owned by the
  * caller. Deliberately not rotated upright: the card is rectified to landscape
@@ -1412,27 +1445,30 @@ private fun LivePreview(
         val boundController = controller ?: return@LaunchedEffect
         if (captureRequest <= handledRequest) return@LaunchedEffect
         handledRequest = captureRequest
-        boundController.takePicture(
-            CardStillExecutor.instance,
-            object : ImageCapture.OnImageCapturedCallback() {
-                override fun onCaptureSuccess(image: ImageProxy) {
-                    val still = try {
-                        image.toStill()
-                    } catch (_: Exception) {
-                        null
-                    } catch (_: OutOfMemoryError) {
-                        null
-                    } finally {
-                        image.close()
-                    }
-                    if (still != null) currentOnStill.value(still) else currentOnStillFailed.value()
-                }
-
-                override fun onError(exception: ImageCaptureException) {
-                    currentOnStillFailed.value()
-                }
-            }
+        val capture = {
+            boundController.takePicture(
+                CardStillExecutor.instance,
+                stillCallback(onStill = { currentOnStill.value(it) }, onFailed = { currentOnStillFailed.value() })
+            )
+        }
+        // Focus and expose on the card (it is centred to be detected) before the
+        // still, so the shot is not taken while focus is still hunting.
+        val focusPoint = previewView.meteringPointFactory.createPoint(
+            previewView.width / 2f,
+            previewView.height / 2f,
+            FOCUS_POINT_SIZE
         )
+        val focus = boundController.cameraControl?.startFocusAndMetering(
+            FocusMeteringAction.Builder(focusPoint, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
+                .setAutoCancelDuration(FOCUS_HOLD_SECONDS, TimeUnit.SECONDS)
+                .build()
+        )
+        if (focus == null) {
+            capture()
+        } else {
+            // Taken whether focus locked or not: a failed focus still leaves a usable shot.
+            focus.addListener({ capture() }, ContextCompat.getMainExecutor(context))
+        }
     }
 
     DisposableEffect(torchEnabled, controller) {
