@@ -32,7 +32,7 @@ The demo above walks through the end-to-end player experience on a real device:
 
 ![Project Architecture](project_diagram.svg)
 
-> An interactive version of the architecture (theme, pan/zoom, guided views) is available at [docs/aircraft-architecture.html](docs/aircraft-architecture.html), generated from [docs/aircraft-arch.json](docs/aircraft-arch.json). For the full UML class diagram, see [class_diagram.svg](class_diagram.svg). The Remote Config update-gate flow is diagrammed separately at [docs/remote-update-enforcement.workflow.html](docs/remote-update-enforcement.workflow.html), generated from [docs/remote-update-enforcement.workflow.json](docs/remote-update-enforcement.workflow.json); companion diagrams cover the About manual update check ([docs/about-manual-update-check.workflow.html](docs/about-manual-update-check.workflow.html) / `.workflow.json`), the end-to-end remote update chain ([docs/remote-update-chain.architecture.html](docs/remote-update-chain.architecture.html) / `.architecture.json`), and the release process ([docs/release-process.workflow.html](docs/release-process.workflow.html) / `.workflow.json`). For detailed developer documentation, see [DOCUMENT.md](DOCUMENT.md). For release history, see [ChangeLogs.md](ChangeLogs.md).
+> An interactive version of the architecture (theme, pan/zoom, guided views) is available at [docs/aircraft-architecture.html](docs/aircraft-architecture.html), generated from [docs/aircraft-arch.json](docs/aircraft-arch.json). For the full UML class diagram, see [class_diagram.svg](class_diagram.svg). The Remote Config update-gate flow is diagrammed separately at [docs/remote-update-enforcement.workflow.html](docs/remote-update-enforcement.workflow.html), generated from [docs/remote-update-enforcement.workflow.json](docs/remote-update-enforcement.workflow.json); companion diagrams cover the About manual update check ([docs/about-manual-update-check.workflow.html](docs/about-manual-update-check.workflow.html) / `.workflow.json`), the end-to-end remote update chain ([docs/remote-update-chain.architecture.html](docs/remote-update-chain.architecture.html) / `.architecture.json`), the release process ([docs/release-process.workflow.html](docs/release-process.workflow.html) / `.workflow.json`), and the on-device card-scan AI fallback ([docs/card-scan-on-device-ai.html](docs/card-scan-on-device-ai.html) / `.dataflow.json`). A module-level code map lives in [docs/diagrams/aircraft-code-map.html](docs/diagrams/aircraft-code-map.html) / `.json`. For detailed developer documentation, see [DOCUMENT.md](DOCUMENT.md). For release history, see [ChangeLogs.md](ChangeLogs.md).
 
 ## Class Diagram
 
@@ -47,11 +47,11 @@ The demo above walks through the end-to-end player experience on a real device:
 | `ui/` (Game Engine) | Blue | `DrawBaseObject`, `Aircraft`, `DrawBackground`, `DrawHeader`, `Enemies`, `BossEnemy`, `BossFireworksEffect`, `RedEnvelopes`, `MedicalKits`, `Shields`, `TimeFreezes`, `ExplosionEffect`, `GameCoreView`, `GameHudFormatter`, `WideScreen`, `theme/AircraftTheme` | 30 FPS rendering, collision detection, level progression, HUD formatting, boss-defeat fireworks |
 | `richtexteditor/` | Blue-gray | `RichTextEditorView` | Reusable AAR library for rich-text input, toolbar formatting, Markdown/HTML helpers, and image-tap URL helpers |
 | `supperbanner/` | Slate | `SupperBannerView`, `SupperBannerItem`, `SupperBannerImage`, `SupperBannerConfig`, `SupperBannerColors`, `SupperBannerIndicatorColors`, `SupperBannerEffect`, `SupperBannerTransition` | Reusable AAR library for the auto-playing banner carousel (ViewPager2 + Coil), with a host-settable color palette, eleven configurable page effects, and `maven-publish` release output |
-| `viewmodel/` | Teal | `GameViewModel`, `SettingsViewModel`, `LaunchViewModel`, `HistoryViewModel`, `OnboardingViewModel`, `PrivacyPolicyViewModel`, `PuzzleImageViewModel`, `AboutAircraftViewModel`, `AboutMeViewModel` (9 in `:app`) | MVVM mediation between Views and Repositories/DAOs (12 tool ViewModels + 2 UiState files live in `:developtools`) |
+| `viewmodel/` | Teal | `GameViewModel`, `SettingsViewModel`, `LaunchViewModel`, `HistoryViewModel`, `OnboardingViewModel`, `PrivacyPolicyViewModel`, `PuzzleImageViewModel`, `AboutAircraftViewModel`, `AboutMeViewModel` (9 in `:app`) | MVVM mediation between Views and Repositories/DAOs (15 tool ViewModels + 2 UiState files live in `:developtools`) |
 | `gui/` (Presentation) | Purple | `BaseAircraftActivity`, `PrivacyPolicyAcceptActivity`, `OnboardingActivity`, `LaunchActivity`, `MainActivity`, `GameHudScreen`, `MandatoryUpdateActivity`, `PuzzleActivity`, `HistoryActivity`, `SettingsActivity`, `SettingsScreen`, `GameSettingsActivity`, `LanguageSettingsActivity`, `AboutAircraftActivity`, `AboutMeActivity`, `PrivacyPolicyActivity`, `DataPrivacyActivity`, `StarFieldView`, `ThemedMessage`, `gui/dialogs/*` | Game/user screens, navigation, Compose-only UI (no ViewBinding), themed dialogs/Snackbars, blocking update gate (tool Activities live in `:developtools`) |
 | `service/` | Pink | `MusicService`, `MusicBinder` | BGM/SFX bound service (`FlashlightService` lives in `:developtools`) |
 | `providers/` | Gray | `DatabaseProvider` | Singleton DB provider |
-| `developtools/` | Slate-blue | `gui/` (15 tool Activities), `viewmodel/` (13 tool ViewModels + 2 UiState files), `data/` (`ImageDetails`, `BannerDetails`, `BankCard`, `CardScan`, `CardAiReply`, `ContactsRepository`, `ChinaPhoneNumber`, `EmailAddress`, `LogSettings`), `repository/` (`ApiDebugRepository`, `ApiHistoryStore`, `InMemoryApiHistoryStore`), `service/` (`FlashlightService`), `utils/` (`DeveloperMode`, `DebugTools` per-variant, `DevLog`, `DevPrefs`, `DataUriUtils`, `FilePickerHelper`, `CardAiReader`, `OnDeviceAiModelStore`, `ImagePreprocessor`, `ImageQuality`) | All developer/utility screens + gate, logging, history contract; host wiring via `DevTools` |
+| `developtools/` | Slate-blue | `gui/` (16 tool Activities, incl. `CardScanActivity`, `CameraScanActivity` and `OnDeviceAiSettingsActivity`), `viewmodel/` (15 tool ViewModels + 2 UiState files, plus the `CaptureReadiness` / `StillCaptureGate` still-capture rules), `data/` (`ImageDetails`, `BannerDetails`, `BankCard`, `BankCardDetails`, `BankCardSlotDecoder`, `CardScan`, `CardAiReply`, `ContactsRepository`, `ChinaPhoneNumber`, `EmailAddress`, `LogSettings`), `repository/` (`ApiDebugRepository`, `ApiHistoryStore`, `InMemoryApiHistoryStore`), `service/` (`FlashlightService`), `utils/` (`DeveloperMode`, `DebugTools` per-variant, `DevLog`, `DevPrefs`, `DataUriUtils`, `FilePickerHelper`, `CardAiReader`, `GemmaCardReader`, `OnDeviceAiModelStore`, `CardMarks`, `ImagePreprocessor`, `ImageQuality`) | All developer/utility screens + gate, logging, history contract, the bank/ID-card scan pipeline and its on-device AI fallback; host wiring via `DevTools` |
 | `utils/` | Light green | `ScreenUtils`, `BitmapUtils`, `HallOfHeroesNameUtils`, `AppLog`, `CrashReporter`, `GameInterruptionShield` | Screen metrics, bitmap utilities, name formatting, runtime log kill-switch, fail-safe Crashlytics facade (breadcrumbs + non-fatal records, no-ops when Firebase is absent), combat DND shield (tool helpers live in `:developtools`) |
 
 ### Key Relationships
@@ -66,6 +66,7 @@ The demo above walks through the end-to-end player experience on a real device:
 - `SettingsRepository` maps difficulty strings to `GameDifficulty` enum values with `fireRateMultiplier`
 - `AircraftApplication` owns the Remote Config lifecycle: it initializes `AircraftRemoteConfig`, then enforces the minimum-version gate from `onActivityResumed` and from the real-time config listener, launching or finishing `MandatoryUpdateActivity` as needed
 - `:developtools` never depends on `:app`; the `DevTools` bridge is the only host hook, and `:app` supplies the Room-backed `RoomApiHistoryStore` through `DevTools.historyStoreProvider`
+- The card scan stays inside `:developtools` end to end: `CardScanViewModel` outlines the card per preview frame, `CaptureReadiness` and `CardMarks` (UnionPay logo / EMV chip) confirm a still is worth capturing, `StillCaptureGate` runs one full-resolution capture, `ImagePreprocessor` rectifies it, and only a still that OCR cannot read reaches `CardAiReader`/`GemmaCardReader`, whose reply must pass the `CardAiReply` checksum gates before anything is merged
 
 ## Highlights
 
@@ -136,7 +137,8 @@ Shared Compose screens, game/clear-cache dialogs, native confirmation dialogs, a
 - Background music via `MediaPlayer` and combat SFX via `SoundPool`
 - Jet selection with 4 playable plane sprites and saved `jet_plane_index`
 - QR code utility with live camera scan, gallery image import, rich-text encoding input, framed preview output, and long-press save to device
-- Bank-card and ID-card scanner (`CardScanActivity`): on-device ML Kit text recognition (Latin for bank cards, bundled Chinese for ID cards), Luhn / GB 11643 validation, a card-aspect ROI crop at ~5 fps, and three-frame confirmation; the ID mode accepts either side and detects it from the content (checksum-valid number = portrait side, printed emblem markers = national-emblem side), and gallery images run through the same parsers with EXIF rotation and contrast enhancement, then fall back to an on-device vision model (LiteRT-LM `.litertlm`) whose reply must pass the same checksum gates; models are imported, kept, switched (with confirmation) and deleted on the On-device AI model screen under Developer Settings › Internal tools
+- Bank-card and ID-card scanner (`CardScanActivity`): on-device ML Kit text recognition (Latin for bank cards, bundled Chinese for ID cards), Luhn / GB 11643 validation, and three-frame confirmation. Live scanning is sequential: preview frames only detect the card outline (colour mask, OpenCV edge fallback, edge support required); a card that holds still and sharp, confirmed by its UnionPay logo or EMV chip, triggers one focused full-resolution still, the preview pauses while the in-memory crop is rectified and read, and a failed read resumes the preview. A card result also carries its expiry, printed networks and issuing bank, read from the full-card text only. Gallery images switch live scanning off and run through the same parsers with EXIF rotation and contrast enhancement; the ID mode accepts either side and detects it from the content (checksum-valid number = portrait side, printed emblem markers = national-emblem side)
+- On-device AI fallback for the scanner: a gallery or still image that OCR cannot read, or reads only by stitching fragments, is read by an on-device vision model (LiteRT-LM `.litertlm`). Its reply is parsed by `CardAiReply` and must pass the same checksum gates, and only redacted counts and timings reach the `CardScanAi` trace. Models are imported, kept, switched (with confirmation) and deleted on the On-device AI model screen under Developer Settings › Internal tools; a model no LiteRT backend can load on this device is remembered in `DevPrefs` until the file changes or the app updates, so it is not retried on every scan
 - Flashlight utility backed by a camera-type foreground service (`FlashlightService`): Camera2 torch on/off, SOS blink mode with `PARTIAL_WAKE_LOCK` for accurate pacing when the screen is off, Android 13+ brightness levels, persistent notification with a "Turn off" action, and a one-shot battery-optimization whitelist prompt that fires after the first successful torch-on
 - Device information screen (`DeviceInfoActivity`, Jetpack Compose) with CPU, memory, disk, battery, and network telemetry; the hero card places Current Time and Uptime side by side, and the System Info card places Screen Resolution and Boot Time side by side, while a foldable's hinge reports FLAT (unfolded) — both stack otherwise, via Jetpack WindowManager posture detection
 - Runtime app-log switch: `AppLog` gates every `android.util.Log` call on a `@Volatile` flag seeded from `BuildConfig.DEBUG` and toggled from Settings → Assistant Tools; the toggle persists in DataStore Preferences, and the `checkAppLogUsage` Gradle task fails `lint*` if any production source bypasses `AppLog` for `android.util.Log`
@@ -150,7 +152,7 @@ settings.gradle.kts                  # includeBuild("build-logic"); FAIL_ON_PROJ
 build.gradle.kts                     # apply-false plugin registry + kotlin-gradle-plugin buildscript pin (KGP 2.4.21)
 gradle/libs.versions.toml            # Single source of versions (incl. compile/min/target SDK) and the android-gradle library
 app-update.json                      # Generated release fallback (minimum_version/latest_version/update_url/app_icon)
-docs/                                 # Generated architecture artifacts + module usage plans
+docs/                                 # Architecture/workflow/dataflow diagrams (`.json` source + generated `.html` / `.visual-check.*`), module plans, and AAR usage docs; `docs/diagrams/` holds the code map and module map
 
 build-logic/                         # Included build: shared compile setup, never shipped in the APK
 ├── settings.gradle.kts              # Private `libs` catalog wired to ../gradle/libs.versions.toml
@@ -200,122 +202,125 @@ supperbanner/
 
 developtools/
 ├── build.gradle.kts                    # aircraft.android.library + aircraft.android.compose conventions; deps stay in-module
-├── consumer-rules.pro                  # Class-name-only keeps for the 15 tool Activities, FlashlightService, gate, and DevTools bridge
-├── src/main/AndroidManifest.xml        # 15 tool Activities + FlashlightService + module permission set (merged into :app)
+├── consumer-rules.pro                  # Class-name-only keeps for the 16 tool Activities, FlashlightService, gate, and DevTools bridge
+├── src/main/AndroidManifest.xml        # 16 tool Activities + FlashlightService + module permission set (merged into :app)
 ├── src/main/assets/
 │   ├── example.json                    # Rich-text editor JSON sample
 │   └── rich_text_default.html          # Rich-text editor default content
 ├── src/main/java/com/young/developtools/
 │   ├── DevTools.kt                     # Host bridge: openActivityMonitor / onInvincibleChanged / historyStoreProvider / onLogEnabledChanged
-│   ├── gui/                            # 15 tool Activities (incl. AppListActivity full-screen installed-app browser; AppListDialog.kt keeps the shared list data/query/filter helpers) + BaseAircraftActivity/ThemedMessage copies + dialogs/
-│   ├── viewmodel/                      # 13 tool ViewModels + 2 UiState files (history via ApiHistoryStore, never Room directly)
-│   ├── data/                           # ImageDetails, BannerDetails, BankCard, CardScan, CardAiReply, ChinaPhoneNumber, ContactsRepository, EmailAddress, LogSettings
+│   ├── gui/                            # 16 tool Activities (incl. CardScanActivity, CameraScanActivity, OnDeviceAiSettingsActivity, and the full-screen AppListActivity browser; AppListDialog.kt keeps the shared list data/query/filter helpers) + BaseAircraftActivity/ThemedMessage copies + dialogs/
+│   ├── viewmodel/                      # 15 tool ViewModels + 2 UiState files, plus CaptureReadiness / StillCaptureGate (history via ApiHistoryStore, never Room directly)
+│   ├── data/                           # ImageDetails, BannerDetails, BankCard, BankCardDetails, BankCardSlotDecoder, CardScan, CardAiReply, ChinaPhoneNumber, ContactsRepository, EmailAddress, LogSettings
 │   ├── repository/                     # ApiDebugRepository (OkHttp/Gson) + ApiHistoryStore contract + InMemoryApiHistoryStore
 │   ├── service/                        # FlashlightService (foregroundServiceType=camera)
 │   ├── ui/                             # FormFactorPreviews + WideScreen + theme/AircraftTheme copies (read DevPrefs, same prefs file)
-│   └── utils/                          # DeveloperMode, DevLog, DevPrefs (same aircraft_prefs file/keys), DevUrls, DataUriUtils, FilePickerHelper, CardAiReader, OnDeviceAiModelStore, ImagePreprocessor, ImageQuality, apidebug/
+│   └── utils/                          # DeveloperMode, DevLog, DevPrefs (same aircraft_prefs file/keys), DevUrls, DataUriUtils, FilePickerHelper, CardAiReader, GemmaCardReader, OnDeviceAiModelStore, CardMarks, ImagePreprocessor, ImageQuality, apidebug/
 ├── src/debug|release/java/com/young/developtools/utils/
 │   └── DebugTools.kt                  # Source-set split gate: debug isEnabled=true, release=false no-op
 ├── src/main/res/                       # Tool strings (4 locales), drawables, DialogAnimation + QrToolBottomSheet styles, Theme.Aircraft.Common fallback
-└── src/test/java/com/young/developtools/ # Module Robolectric/JUnit suites incl. module StringResourceTest
+├── src/test/java/com/young/developtools/ # Module Robolectric/JUnit suites incl. module StringResourceTest
+└── src/androidTest/java/com/young/developtools/ # Connected screen tests (device) + GemmaCardReader / OpenCV device checks
 
 app/
 ├── build.gradle.kts                    # aircraft.android.application convention + KSP/Firebase plugins; signing, R8, buildTools 37.0.0, generateRepoUpdateConfig, checkAppLogUsage stay here
 ├── proguard-rules.pro                  # Release keeps: explicit enums values()/valueOf(), Crashlytics attributes, -dontwarn (see R8 below)
-└── src/main/java/com/young/aircraft/
-├── common/
-│   ├── AircraftApplication.kt          # Application entry point; emits LOW_MEMORY events, refreshes the repo-update fallback JSON at startup, and enforces the minimum-version / optional-update prompts on every resume
-│   ├── AircraftRemoteConfig.kt         # Firebase Remote Config singleton: typed parameters, token JSON, version compare, Crashlytics collection toggle
-│   ├── LauncherIconManager.kt          # internal object switching the enabled launcher activity-alias for the Remote Config `AppIcon` variant (1..5, invalid → 1); debug builds pin LauncherIcon1 so the IDE launch target stays valid
-│   ├── RepoUpdateConfig.kt             # Repo `app-update.json` fallback: data class + RepoUpdateConfigStore (Firebase REMOTE wins; jsDelivr + raw fetched together, freshest `latest_version` kept)
-│   └── GameStateManager.kt             # SharedFlow game-state broadcaster + debug invincible flag
-├── data/
-│   ├── AppDatabase.kt                  # Room database (v2033) + explicit migrations 2027→2033
-│   ├── ApiRequestHistory.kt            # API Debug Tool request/response history entity (incl. responseHeaders column)
-│   ├── ApiRequestHistoryDao.kt         # History DAO: insert/queryById/queryAll/deleteById/deleteAll
-│   ├── PlayerGameData.kt               # Saved run entity
-│   ├── PlayerGameDataDao.kt            # Leaderboard/save DAO; replaceForPlayer() @Transaction
-│   ├── PlayerAircraft.kt               # Player HP and damage model
-│   ├── EnemyState.kt                   # Enemy position and bullet state
-│   ├── BossState.kt                    # Boss HP, bombs (incl. spread-shot velocity), and sprite state
-│   ├── RedEnvelopeState.kt             # Red envelope pickup state
-│   ├── RocketState.kt                  # Rocket projectile state
-│   ├── MedicalKitState.kt              # Medical kit pickup state
-│   ├── ShieldState.kt                  # Shield pickup state
-│   ├── TimeFreezeState.kt              # Time-freeze pickup state
-│   ├── GameMode.kt                     # AIR_BATTLE / PUZZLE mode enum for persisted progress
-│   ├── GameDifficulty.kt               # EASY/NORMAL/HARD enum with fireRateMultiplier
-│   ├── AircraftConstants.kt            # HUD labels/colors, intent extras, URLs, privacy asset paths
-│   ├── SettingsRepository.kt           # SharedPreferences store: privacy, onboarding, difficulty, audio, six-theme palette, puzzle guide, install ID
-│   ├── RoomApiHistoryStore.kt           # ApiHistoryStore backed by the api_request_history table (wired via DevTools)
-│   ├── GameState.kt                    # PLAYING / PAUSED / GAME_OVER / LEVEL_COMPLETE / GAME_WON / LOW_MEMORY
-├── gui/
-│   ├── PrivacyPolicyAcceptActivity.kt  # Launcher privacy gate
-│   ├── BaseAircraftActivity.kt         # Compose + Material3 base for the app screens (MainActivity and MandatoryUpdateActivity are the exceptions); initializeViewModel → initializeUI if (!isFinishing)
-│   ├── OnboardingActivity.kt           # Compose 4-page onboarding carousel (HorizontalPager); PAGE_COUNT drives pages/indicators/button
-│   ├── LaunchActivity.kt               # Main menu, jet selection, continue-game dialog
-│   ├── MainActivity.kt                 # Game host: GameCoreView via AndroidView + GameHudOverlay, pause flow, dialogs, DB save
-│   ├── MandatoryUpdateActivity.kt      # Blocking "update required" screen (ComponentActivity, back disabled); openUpdatePage() falls back market:// → web store
-│   ├── GameHudScreen.kt                # Compose HUD overlay (live, stacked over GameCoreView in MainActivity); ui/DrawHeader.kt still draws the in-surface stats readout
-│   ├── PuzzleActivity.kt               # Independent ten-level Compose puzzle game, opened from Settings
-│   ├── HistoryActivity.kt              # Compose leaderboard with top-record styling and deletion
-│   ├── SettingsActivity.kt             # Navigation hub over SettingsScreen's SettingsDestination list
-│   ├── SettingsScreen.kt               # Compose settings presentation + SettingsDestination enum
-│   ├── GameSettingsActivity.kt         # Difficulty / audio / color-theme screen (Settings → Game settings)
-│   ├── LanguageSettingsActivity.kt     # Per-app locale picker: follow system, zh-CN, zh-TW, zh-HK, en
-│   ├── AboutAircraftActivity.kt        # Project overview, GitHub link, manual check-for-updates card, and clickable project image viewer
-│   ├── AboutMeActivity.kt              # Compose-based developer profile and project details screen
-│   ├── PrivacyPolicyActivity.kt        # Standalone privacy policy viewer
-│   ├── DataPrivacyActivity.kt          # Delete on-device data + withdraw consent (re-opens the privacy gate on next launch)
-│   ├── ThemedMessage.kt                # Themed Material Snackbar factory (replaces system Toasts)
-│   ├── StarFieldView.kt                # Animated cinematic background
-│   └── dialogs/
-│       ├── DialogCompose.kt            # Dialog.setDialogComposeContent(host) — lifecycle + theme + dismiss plumbing
-│       ├── GameDialogContent.kt        # Compose game-over / level-complete / victory content + palette/stat models
-│       ├── ThemedAlertDialog.kt        # MaterialAlertDialogBuilder.showThemed() native confirmation theming
-│       └── UpdateDialogs.kt            # Shared update prompts: showUpdateAvailableDialog() (app-wide + About manual check) and showAlreadyLatestVersionDialog()
-├── providers/
-│   └── DatabaseProvider.kt             # Singleton Room provider (explicit migrations, no destructive fallback)
-├── service/
-│   └── MusicService.kt                 # Bound BGM + SFX playback service (MusicBinder inner class); FlashlightService lives in `:developtools`
-├── ui/
-│   ├── GameCoreView.kt                 # Main game loop, collision orchestration, gameCommands/pendingPlayerTouch queues
-│   ├── DrawBaseObject.kt               # Base drawable/update contract
-│   ├── DrawBackground.kt               # Mirrored seamless background renderer
-│   ├── DrawHeader.kt                   # Two-row in-canvas HUD: mission/hull cards top, timer below
-│   ├── Aircraft.kt                     # Player sprite and bullet system
-│   ├── Enemies.kt                      # Enemy spawning, movement, and bullets
-│   ├── BossEnemy.kt                    # Boss AI, bombs, low-HP spread shot, and scaling HP
-│   ├── BossFireworksEffect.kt          # Multi-burst particle fireworks played across the canvas on boss defeat
-│   ├── RedEnvelopes.kt                 # Rocket power-up and explosion handling
-│   ├── MedicalKits.kt                  # HP pickup spawning and lifetime rules
-│   ├── Shields.kt                      # Shield pickup spawning and lifetime rules
-│   ├── TimeFreezes.kt                  # Freeze pickup spawning and 5s freeze logic
-│   ├── ExplosionEffect.kt              # Particle explosion effect
-│   ├── GameHudFormatter.kt             # HUD data formatting (time, health %, score)
-│   ├── WideScreen.kt                   # Modifier.maxContentWidth() for tablet/foldable Compose layouts
-│   └── theme/
-│       └── AircraftTheme.kt            # Shared tactical palette, themeAccent/aircraftColorScheme, live preference listener
-├── utils/
-│   ├── AppLog.kt                       # Runtime kill-switch wrapper over android.util.Log; d() takes a lambda so disabled messages are never built
-│   ├── BitmapUtils.kt                  # Bitmap loading, scaling, mirroring, rotation
-│   ├── CrashReporter.kt                # Firebase Crashlytics facade: breadcrumb logging + non-fatal record(log(key, value) pairs); fails safe when Firebase is absent, expected control-flow exceptions only log a breadcrumb
-│   ├── GameInterruptionShield.kt       # Combat Do-Not-Disturb shield: requests DND full-suppression during dogfights; null when unauthorized (callers fall back to auto-pause)
-│   ├── HallOfHeroesNameUtils.kt        # Hero-name formatting and anonymous fallback logic
-│   ├── ScreenUtils.kt                  # Screen metrics and dp/sp conversions
-└── viewmodel/
-    ├── GameViewModel.kt                # Save/load game, sound prefs, player ID (MainActivity, PuzzleActivity)
-    ├── SettingsViewModel.kt            # Difficulty + sound toggles StateFlow (SettingsActivity, GameSettingsActivity)
-    ├── SettingsUiState.kt              # UI state data class for settings screen
-    ├── LaunchViewModel.kt              # Saved-game check and delete (LaunchActivity)
-    ├── HistoryViewModel.kt             # Leaderboard data loading and deletion (HistoryActivity)
-    ├── HistoryUiState.kt               # UI state data class for history screen
-    ├── OnboardingViewModel.kt          # Onboarding completion gate (OnboardingActivity)
-    ├── PrivacyPolicyViewModel.kt       # Privacy acceptance gate (PrivacyPolicyAcceptActivity)
-    ├── PuzzleImageViewModel.kt         # Puzzle Bing-feed request, regex parse, disk cache, and load state
-    ├── AboutAircraftViewModel.kt       # Project info StateFlow (AboutAircraftActivity)
-    ├── AboutAircraftUiState.kt         # UI state for about-aircraft screen
-    ├── AboutMeViewModel.kt             # Developer profile data (AboutMeActivity)
+├── src/main/java/com/young/aircraft/
+│   ├── common/
+│   │   ├── AircraftApplication.kt          # Application entry point; emits LOW_MEMORY events, refreshes the repo-update fallback JSON at startup, and enforces the minimum-version / optional-update prompts on every resume
+│   │   ├── AircraftRemoteConfig.kt         # Firebase Remote Config singleton: typed parameters, token JSON, version compare, Crashlytics collection toggle
+│   │   ├── LauncherIconManager.kt          # internal object switching the enabled launcher activity-alias for the Remote Config `AppIcon` variant (1..5, invalid → 1); debug builds pin LauncherIcon1 so the IDE launch target stays valid
+│   │   ├── RepoUpdateConfig.kt             # Repo `app-update.json` fallback: data class + RepoUpdateConfigStore (Firebase REMOTE wins; jsDelivr + raw fetched together, freshest `latest_version` kept)
+│   │   └── GameStateManager.kt             # SharedFlow game-state broadcaster + debug invincible flag
+│   ├── data/
+│   │   ├── AppDatabase.kt                  # Room database (v2033) + explicit migrations 2027→2033
+│   │   ├── ApiRequestHistory.kt            # API Debug Tool request/response history entity (incl. responseHeaders column)
+│   │   ├── ApiRequestHistoryDao.kt         # History DAO: insert/queryById/queryAll/deleteById/deleteAll
+│   │   ├── PlayerGameData.kt               # Saved run entity
+│   │   ├── PlayerGameDataDao.kt            # Leaderboard/save DAO; replaceForPlayer() @Transaction
+│   │   ├── PlayerAircraft.kt               # Player HP and damage model
+│   │   ├── EnemyState.kt                   # Enemy position and bullet state
+│   │   ├── BossState.kt                    # Boss HP, bombs (incl. spread-shot velocity), and sprite state
+│   │   ├── RedEnvelopeState.kt             # Red envelope pickup state
+│   │   ├── RocketState.kt                  # Rocket projectile state
+│   │   ├── MedicalKitState.kt              # Medical kit pickup state
+│   │   ├── ShieldState.kt                  # Shield pickup state
+│   │   ├── TimeFreezeState.kt              # Time-freeze pickup state
+│   │   ├── GameMode.kt                     # AIR_BATTLE / PUZZLE mode enum for persisted progress
+│   │   ├── GameDifficulty.kt               # EASY/NORMAL/HARD enum with fireRateMultiplier
+│   │   ├── AircraftConstants.kt            # HUD labels/colors, intent extras, URLs, privacy asset paths
+│   │   ├── SettingsRepository.kt           # SharedPreferences store: privacy, onboarding, difficulty, audio, six-theme palette, puzzle guide, install ID
+│   │   ├── RoomApiHistoryStore.kt           # ApiHistoryStore backed by the api_request_history table (wired via DevTools)
+│   │   ├── GameState.kt                    # PLAYING / PAUSED / GAME_OVER / LEVEL_COMPLETE / GAME_WON / LOW_MEMORY
+│   ├── gui/
+│   │   ├── PrivacyPolicyAcceptActivity.kt  # Launcher privacy gate
+│   │   ├── BaseAircraftActivity.kt         # Compose + Material3 base for the app screens (MainActivity and MandatoryUpdateActivity are the exceptions); initializeViewModel → initializeUI if (!isFinishing)
+│   │   ├── OnboardingActivity.kt           # Compose 4-page onboarding carousel (HorizontalPager); PAGE_COUNT drives pages/indicators/button
+│   │   ├── LaunchActivity.kt               # Main menu, jet selection, continue-game dialog
+│   │   ├── MainActivity.kt                 # Game host: GameCoreView via AndroidView + GameHudOverlay, pause flow, dialogs, DB save
+│   │   ├── MandatoryUpdateActivity.kt      # Blocking "update required" screen (ComponentActivity, back disabled); openUpdatePage() falls back market:// → web store
+│   │   ├── GameHudScreen.kt                # Compose HUD overlay (live, stacked over GameCoreView in MainActivity); ui/DrawHeader.kt still draws the in-surface stats readout
+│   │   ├── PuzzleActivity.kt               # Independent ten-level Compose puzzle game, opened from Settings
+│   │   ├── HistoryActivity.kt              # Compose leaderboard with top-record styling and deletion
+│   │   ├── SettingsActivity.kt             # Navigation hub over SettingsScreen's SettingsDestination list
+│   │   ├── SettingsScreen.kt               # Compose settings presentation + SettingsDestination enum
+│   │   ├── GameSettingsActivity.kt         # Difficulty / audio / color-theme screen (Settings → Game settings)
+│   │   ├── LanguageSettingsActivity.kt     # Per-app locale picker: follow system, zh-CN, zh-TW, zh-HK, en
+│   │   ├── AboutAircraftActivity.kt        # Project overview, GitHub link, manual check-for-updates card, and clickable project image viewer
+│   │   ├── AboutMeActivity.kt              # Compose-based developer profile and project details screen
+│   │   ├── PrivacyPolicyActivity.kt        # Standalone privacy policy viewer
+│   │   ├── DataPrivacyActivity.kt          # Delete on-device data + withdraw consent (re-opens the privacy gate on next launch)
+│   │   ├── ThemedMessage.kt                # Themed Material Snackbar factory (replaces system Toasts)
+│   │   ├── StarFieldView.kt                # Animated cinematic background
+│   │   └── dialogs/
+│   │       ├── DialogCompose.kt            # Dialog.setDialogComposeContent(host) — lifecycle + theme + dismiss plumbing
+│   │       ├── GameDialogContent.kt        # Compose game-over / level-complete / victory content + palette/stat models
+│   │       ├── ThemedAlertDialog.kt        # MaterialAlertDialogBuilder.showThemed() native confirmation theming
+│   │       └── UpdateDialogs.kt            # Shared update prompts: showUpdateAvailableDialog() (app-wide + About manual check) and showAlreadyLatestVersionDialog()
+│   ├── providers/
+│   │   └── DatabaseProvider.kt             # Singleton Room provider (explicit migrations, no destructive fallback)
+│   ├── service/
+│   │   └── MusicService.kt                 # Bound BGM + SFX playback service (MusicBinder inner class); FlashlightService lives in `:developtools`
+│   ├── ui/
+│   │   ├── GameCoreView.kt                 # Main game loop, collision orchestration, gameCommands/pendingPlayerTouch queues
+│   │   ├── DrawBaseObject.kt               # Base drawable/update contract
+│   │   ├── DrawBackground.kt               # Mirrored seamless background renderer
+│   │   ├── DrawHeader.kt                   # Two-row in-canvas HUD: mission/hull cards top, timer below
+│   │   ├── Aircraft.kt                     # Player sprite and bullet system
+│   │   ├── Enemies.kt                      # Enemy spawning, movement, and bullets
+│   │   ├── BossEnemy.kt                    # Boss AI, bombs, low-HP spread shot, and scaling HP
+│   │   ├── BossFireworksEffect.kt          # Multi-burst particle fireworks played across the canvas on boss defeat
+│   │   ├── RedEnvelopes.kt                 # Rocket power-up and explosion handling
+│   │   ├── MedicalKits.kt                  # HP pickup spawning and lifetime rules
+│   │   ├── Shields.kt                      # Shield pickup spawning and lifetime rules
+│   │   ├── TimeFreezes.kt                  # Freeze pickup spawning and 5s freeze logic
+│   │   ├── ExplosionEffect.kt              # Particle explosion effect
+│   │   ├── GameHudFormatter.kt             # HUD data formatting (time, health %, score)
+│   │   ├── WideScreen.kt                   # Modifier.maxContentWidth() for tablet/foldable Compose layouts
+│   │   └── theme/
+│   │       └── AircraftTheme.kt            # Shared tactical palette, themeAccent/aircraftColorScheme, live preference listener
+│   ├── utils/
+│   │   ├── AppLog.kt                       # Runtime kill-switch wrapper over android.util.Log; d() takes a lambda so disabled messages are never built
+│   │   ├── BitmapUtils.kt                  # Bitmap loading, scaling, mirroring, rotation
+│   │   ├── CrashReporter.kt                # Firebase Crashlytics facade: breadcrumb logging + non-fatal record(log(key, value) pairs); fails safe when Firebase is absent, expected control-flow exceptions only log a breadcrumb
+│   │   ├── GameInterruptionShield.kt       # Combat Do-Not-Disturb shield: requests DND full-suppression during dogfights; null when unauthorized (callers fall back to auto-pause)
+│   │   ├── HallOfHeroesNameUtils.kt        # Hero-name formatting and anonymous fallback logic
+│   │   ├── ScreenUtils.kt                  # Screen metrics and dp/sp conversions
+│   └── viewmodel/
+│       ├── GameViewModel.kt                # Save/load game, sound prefs, player ID (MainActivity, PuzzleActivity)
+│       ├── SettingsViewModel.kt            # Difficulty + sound toggles StateFlow (SettingsActivity, GameSettingsActivity)
+│       ├── SettingsUiState.kt              # UI state data class for settings screen
+│       ├── LaunchViewModel.kt              # Saved-game check and delete (LaunchActivity)
+│       ├── HistoryViewModel.kt             # Leaderboard data loading and deletion (HistoryActivity)
+│       ├── HistoryUiState.kt               # UI state data class for history screen
+│       ├── OnboardingViewModel.kt          # Onboarding completion gate (OnboardingActivity)
+│       ├── PrivacyPolicyViewModel.kt       # Privacy acceptance gate (PrivacyPolicyAcceptActivity)
+│       ├── PuzzleImageViewModel.kt         # Puzzle Bing-feed request, regex parse, disk cache, and load state
+│       ├── AboutAircraftViewModel.kt       # Project info StateFlow (AboutAircraftActivity)
+│       ├── AboutAircraftUiState.kt         # UI state for about-aircraft screen
+│       └── AboutMeViewModel.kt             # Developer profile data (AboutMeActivity)
+├── src/test/java/com/young/aircraft/    # Robolectric/JUnit suites (gameplay formulas, screens, migrations, strings)
+└── src/androidTest/java/com/young/aircraft/gui/  # Connected screen tests (device/emulator)
 
 ```
 
@@ -326,15 +331,15 @@ app/
 - data-model tests for gameplay and persistence state classes
 - `GameCoreViewFormulaTest` for level duration and kill-target math
 - `HistoryActivityTest` for Compose leaderboard first-place badge visibility, gold score styling, and deletion
-- - `SettingsActivityTest` for Compose settings controls, navigation, and cache-clear dialog wiring
+- `SettingsActivityTest` for Compose settings controls, navigation, and cache-clear dialog wiring
 - `GameSettingsActivityTest` and `LanguageSettingsActivityTest` for the split preference and per-app locale screens
 - `AircraftThemeTest`, `ThemedAlertDialogTest`, and `ThemedMessageTest` for accent propagation and themed transient UI
 - `AppDatabaseMigrationTest` for the registered 2027→2033 Room migrations (incl. `api_request_history` creation and the `responseHeaders` column)
-- - - `GameStateManagerTest` for game-state emission
-- - `BitmapUtilsTest`, `HallOfHeroesNameUtilsTest` for the utility layer
-- - `AboutMeActivityTest` for localized About Me copy, repo URL rendering, and back navigation
+- `GameStateManagerTest` for game-state emission
+- `BitmapUtilsTest`, `HallOfHeroesNameUtilsTest` for the utility layer
+- `AboutMeActivityTest` for localized About Me copy, repo URL rendering, and back navigation
 - `AboutAircraftActivityTest` and `PrivacyPolicyActivityTest` for the remaining Compose screens
-- - - - - - `SettingsRepositoryTest` for the SharedPreferences-backed settings store
+- `SettingsRepositoryTest` for the SharedPreferences-backed settings store
 - `MainActivityTest` for tactical overlay behavior, mission-briefing chips, and low-memory pause handling
 - `DrawBackgroundTest` for seamless mirrored tile coverage
 - `GameCoreViewCollisionTest` for per-frame collision resolution
@@ -353,9 +358,9 @@ app/
 
 `richtexteditor/src/test` includes focused unit tests for Markdown conversion, plain-text escaping, image tap URL round-tripping, and preview image format support. `supperbanner/src/test` covers banner auto-play interval clamping and the Robolectric-backed color palette and page transformers (`SupperBannerViewColorsTest`, `SupperBannerTransformerTest`, `@Config(sdk = [34])`).
 
-`developtools/src/test` holds every tool screen suite, mirrored from the app: `DevelopSettingsActivityTest` (version-badge toggle, crash dialog, QR notification), `AndroidDevAssistantToolsActivityTest` (module grid, toggles, log switch, and app-browser navigation), `AppListActivityTest` (user/system/all filters, search, empty state, details intent, rememberSaveable persistence across recreation, and back navigation over Robolectric's PackageManager shadow), `ApiDebugToolActivityTest` / `ApiDebugToolViewModelTest` / `ApiDebugRepositoryTest` (validation gate, history load-back over a fake store), `QRCodeToolActivityTest`, `RichTextEditorActivityTest`, `RichTextMarkdownTest`, `ShowImageDetailsActivityTest`, `DeviceInfoActivityTest` (unavailable/estimate rendering, layout, and navigation) plus `DeviceInfoViewModelTest` (source-unavailable retention, CPU estimate labeling, sampling lifecycle), `FlashlightTorchHeroTest`, `FlashlightViewModelTest` (SOS timing, brightness mapping), `PdfViewModelTest`, `DominantPageIndexTest`, `DeviceResourceCalculatorsTest`, `ContactsRepositoryTest` / `ContactsValidationTest` / `ContactsViewModelTest`, `BankCardTest`, `IdCardParserTest` (GB 11643 checksum cross-checked against ISO 7064 over generated prefixes, date validity, portrait/emblem layout parsing), `CardScanViewModelTest` (bank locking, ID side auto-detection, reset and type switching), `CardAiReplyTest` (AI reply checksum gates, OCR corroboration, digit-free trace), `OnDeviceAiModelStoreTest` (model discovery, metadata validity, switch order and rules, keep-instead-of-reimport), `OnDeviceAiSettingsViewModelTest` / `OnDeviceAiSettingsActivityTest` (import, delete, confirmed switching, row taps), `LogSettingsTest` / `LogSettingsViewModelTest` (now driving `DevLog`), `DataUriUtilsTest`, `BannerDetailsIntentContractTest`, `ImageDetailsIntentContractTest`, the `apidebug` pure-function tests, `ThemedMessageTest`, and a module `StringResourceTest` (locale parity + usage coverage). `build-logic`'s `:convention:test` runs `LogCheckTest` (9 cases over the shared AppLog/DevLog matching core behind `checkAppLogUsage` / `checkDevLogUsage`).
+`developtools/src/test` holds every tool screen suite, mirrored from the app: `DevelopSettingsActivityTest` (version-badge toggle, crash dialog, QR notification), `AndroidDevAssistantToolsActivityTest` (module grid, toggles, log switch, and app-browser navigation), `AppListActivityTest` (user/system/all filters, search, empty state, details intent, rememberSaveable persistence across recreation, and back navigation over Robolectric's PackageManager shadow), `ApiDebugToolActivityTest` / `ApiDebugToolViewModelTest` / `ApiDebugRepositoryTest` (validation gate, history load-back over a fake store), `QRCodeToolActivityTest`, `RichTextEditorActivityTest`, `RichTextMarkdownTest`, `ShowImageDetailsActivityTest`, `DeviceInfoActivityTest` (unavailable/estimate rendering, layout, and navigation) plus `DeviceInfoViewModelTest` (source-unavailable retention, CPU estimate labeling, sampling lifecycle), `FlashlightTorchHeroTest`, `FlashlightViewModelTest` (SOS timing, brightness mapping), `PdfViewModelTest`, `DominantPageIndexTest`, `DeviceResourceCalculatorsTest`, `ContactsRepositoryTest` / `ContactsValidationTest` / `ContactsViewModelTest`, `BankCardTest`, `IdCardParserTest` (GB 11643 checksum cross-checked against ISO 7064 over generated prefixes, date validity, portrait/emblem layout parsing), `CardScanViewModelTest` (bank locking, ID side auto-detection, the still capture/resume transitions, reset and type switching), `BankCardDetailsTest` / `BankCardSlotDecoderTest` (multi-frame voting for expiry, printed networks and issuing bank), `CaptureReadinessTest` / `CardMarksTest` / `StillCaptureGateTest` (still-readiness thresholds, UnionPay-logo / EMV-chip geometry and orientation, one capture in flight), `ImagePreprocessorTest` (rectification, contrast and the pure-Kotlin fallback), `CardAiReplyTest` (AI reply checksum gates, OCR corroboration, digit-free trace), `OnDeviceAiModelStoreTest` (model discovery, metadata validity, switch order and rules, keep-instead-of-reimport), `OnDeviceAiSettingsViewModelTest` / `OnDeviceAiSettingsActivityTest` (import, delete, confirmed switching, row taps), `LogSettingsTest` / `LogSettingsViewModelTest` (now driving `DevLog`), `DataUriUtilsTest`, `BannerDetailsIntentContractTest`, `ImageDetailsIntentContractTest`, the `apidebug` pure-function tests, `ThemedMessageTest`, and a module `StringResourceTest` (locale parity + usage coverage). `build-logic`'s `:convention:test` runs `LogCheckTest` (9 cases over the shared AppLog/DevLog matching core behind `checkAppLogUsage` / `checkDevLogUsage`).
 
-`app/src/androidTest` and `developtools/src/androidTest` hold connected screen tests — one per page plus interaction flows — that run on a device/emulator (locally, or on the CI AVD in the `instrumented` job). `ScreensTestSupport` in each module launches the activity without `ActivityScenario` (which idles the main thread and blocks on continuously animating screens), tracks it through `ActivityLifecycleCallbacks`, and polls the live semantics tree. `:app` covers the launch hub (including its settings action and START MISSION hand-off), combat (HUD, pause panel, resume teardown, canvas), puzzle, settings (row navigation), about, history (back finishes the screen), language, about (version-badge developer-mode gate), privacy and onboarding gates (pager advance and skip); `:developtools` covers the developer hub (including row navigation to the PDF reader and API debugger, and back finishing the screen), API debugger (empty/invalid URL validation, clear, history hand-off), API history, app browser (search filtering to the empty state), assistant tools (module card hand-off), contacts, camera scan, card scan, QR tool, flashlight, PDF reader, rich text editor (example-JSON Snackbar), device info sections and both detail viewers (intent payload echo).
+`app/src/androidTest` and `developtools/src/androidTest` hold connected screen tests — one per page plus interaction flows — that run on a device/emulator (locally, or on the CI AVD in the `instrumented` job). `ScreensTestSupport` in each module launches the activity without `ActivityScenario` (which idles the main thread and blocks on continuously animating screens), tracks it through `ActivityLifecycleCallbacks`, and polls the live semantics tree; clicks go through `clickTag` / `clickText`, which retry against that tree for up to 10s so a software-rendered CI emulator's slow first Compose frame cannot make a click miss. `:app` covers the launch hub (including its settings action and START MISSION hand-off), combat (HUD, pause panel, resume teardown, canvas), puzzle, settings (row navigation), about, history (back finishes the screen), language, about (version-badge developer-mode gate), privacy and onboarding gates (pager advance and skip); `:developtools` covers the developer hub (including row navigation to the PDF reader and API debugger, and back finishing the screen), API debugger (empty/invalid URL validation, clear, history hand-off), API history, app browser (search filtering to the empty state), assistant tools (module card hand-off), contacts, camera scan, card scan, QR tool, flashlight, PDF reader, rich text editor (example-JSON Snackbar), device info sections and both detail viewers (intent payload echo). The module's androidTest set also holds the device-only checks for the on-device model and OpenCV (`GemmaCardReaderTest`, `OpenCvSupportTest`). The click-timing race behind that polling is diagrammed at [docs/connected-screen-test-click-timing.workflow.html](docs/connected-screen-test-click-timing.workflow.html) (source: `.workflow.json`).
 
 ## Game Assets
 
