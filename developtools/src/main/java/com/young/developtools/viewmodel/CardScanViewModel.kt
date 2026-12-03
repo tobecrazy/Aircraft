@@ -1,6 +1,7 @@
 package com.young.developtools.viewmodel
 
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.graphics.Rect
 import android.net.Uri
 import android.os.SystemClock
@@ -33,10 +34,11 @@ import com.young.developtools.data.decodeEmbossedSlots
 import com.young.developtools.data.embossedDigitVotes
 import com.young.developtools.data.geometrySupportedCardRuns
 import com.young.developtools.data.longestDigitRun
+import com.young.developtools.data.aiBankCombineTrace
 import com.young.developtools.data.aiBankReplyTrace
+import com.young.developtools.data.combineAiBankReadings
 import com.young.developtools.data.aiIdReplyTrace
 import com.young.developtools.data.normalizeOcrDigits
-import com.young.developtools.data.parseAiBankReply
 import com.young.developtools.data.parseAiIdEmblemReply
 import com.young.developtools.data.parseAiIdPortraitReply
 import com.young.developtools.data.parseBankCards
@@ -60,6 +62,7 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 // shortcut: five-degree sampling can miss a narrow OCR tolerance; reduce the step if field testing shows misses.
 internal val BANK_CARD_ROTATION_ANGLES = (
@@ -512,9 +515,13 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                                 )
                             }
                         } else {
-                            val ocrOrigin = recognizeBankCardFromGallery(ownedBitmap)?.origin
-                            if (needsAiBankRead(_uiState.value.bankCard != null, ocrOrigin)) {
-                                readBankCardWithAi(ownedBitmap, ocrOrigin)
+                            val outcome = recognizeBankCardFromGallery(ownedBitmap)
+                            try {
+                                if (needsAiBankRead(_uiState.value.bankCard != null, outcome.origin)) {
+                                    readBankCardWithAi(outcome.aiViews + ("photo" to ownedBitmap), outcome.origin)
+                                }
+                            } finally {
+                                outcome.aiViews.forEach { (_, view) -> if (!view.isRecycled) view.recycle() }
                             }
                         }
                     }
@@ -561,10 +568,14 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
      * not localized keeps the rotation sweep as its fallback. All temporary
      * bitmaps are recycled as soon as their awaited ML Kit task completes.
      *
-     * Returns the provenance of the accepted card, or null when none was accepted.
+     * Also crops the located number line for a possible AI read; the caller
+     * owns and recycles [GalleryBankOutcome.aiViews].
      */
-    private suspend fun recognizeBankCardFromGallery(source: Bitmap): BankCardCandidateTrace? {
+    private suspend fun recognizeBankCardFromGallery(source: Bitmap): GalleryBankOutcome {
         val confirmer = BankCardRotationConfirmer()
+        val aiViews = mutableListOf<Pair<String, Bitmap>>()
+        var aiViewsFromLine = false
+        var handedOver = false
         val trace = mutableListOf<BankCardScanTraceEntry>()
         var cards: List<BankCard> = emptyList()
         val partials = mutableListOf<PartialCardNumber>()
@@ -603,6 +614,17 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                         trace = trace,
                     )
                     cards = full.accepted
+                    // Crops follow the orientation whose OCR found the digit line, so
+                    // an upside-down card hands the model upright digits.
+                    val line = cardDigitLine(full.text)
+                    if (!aiViewsFromLine && (line != null || aiViews.isEmpty())) {
+                        aiViews.forEach { (_, view) -> view.recycle() }
+                        aiViews.clear()
+                        aiViews += withContext(Dispatchers.Default) {
+                            aiNumberViews(oriented, line, region.rectified)
+                        }
+                        aiViewsFromLine = line != null
+                    }
                     if (cards.isEmpty()) {
                         cards = runEmbossedSlotPass(oriented, full.text, orientation, trace, partials)
                     }
@@ -698,8 +720,10 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                     errorRes = if (cards.isEmpty() && partials.isEmpty()) R.string.card_scan_no_card else null,
                 )
             }
-            return selectedCandidate
+            handedOver = true
+            return GalleryBankOutcome(selectedCandidate?.origin, aiViews)
         } finally {
+            if (!handedOver) aiViews.forEach { (_, view) -> view.recycle() }
             if (card !== source && !card.isRecycled) card.recycle()
         }
     }
@@ -1120,17 +1144,28 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
 
     /**
      * AI read after the OCR pipeline found no valid number, or found one only
-     * by stitching fragments ([ocrOrigin]). A verified reading becomes the
-     * result, replacing an inferred OCR number it disagrees with; an
-     * unverified one never replaces an OCR card and replaces an OCR partial
-     * only when it leaves the user fewer digits to check.
+     * by stitching fragments ([ocrOrigin]). [views] are read in order (number
+     * line crops first: a whole photo shrinks embossed digits until the model
+     * drops one) and combined by [combineAiBankReadings], stopping at the
+     * first verified result. A verified result replaces a disagreeing inferred
+     * OCR number; an unverified one never replaces an OCR card and replaces an
+     * OCR partial only when it leaves the user fewer digits to check.
      */
-    private suspend fun readBankCardWithAi(bitmap: Bitmap, ocrOrigin: BankCardCandidateOrigin?) {
+    private suspend fun readBankCardWithAi(views: List<Pair<String, Bitmap>>, ocrOrigin: BankCardCandidateOrigin?) {
         val ocrCard = _uiState.value.bankCard
         val ocrPartial = _uiState.value.partialBankCard
         val trigger = if (ocrCard != null) "inferred(${ocrOrigin?.name})" else ocrPartial.ocrTraceLabel()
-        val reply = readWithAi(bitmap, CardType.BANK_CARD, trigger) ?: return
-        val decision = when (val reading = parseAiBankReply(reply, ocrPartial)) {
+        val replies = mutableListOf<String>()
+        var combined: AiBankReading? = null
+        for ((name, view) in views) {
+            val reply = readWithAi(view, CardType.BANK_CARD, "$trigger view=$name") ?: break
+            DevLog.d(AI_TAG) { "view=$name ${aiBankReplyTrace(reply, ocrPartial)}" }
+            replies += reply
+            combined = combineAiBankReadings(replies, ocrPartial)
+            if (combined is AiBankReading.Verified) break
+        }
+        if (replies.isEmpty()) return
+        val decision = when (val reading = combined) {
             is AiBankReading.Verified -> when {
                 ocrCard == null -> {
                     _uiState.update {
@@ -1170,7 +1205,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 else -> "none"
             }
         }
-        DevLog.d(AI_TAG) { "${aiBankReplyTrace(reply, ocrPartial)} shown=$decision" }
+        DevLog.d(AI_TAG) { "${aiBankCombineTrace(replies, ocrPartial)} shown=$decision" }
     }
 
     /**
@@ -1396,6 +1431,50 @@ private val INFERRED_ORIGINS = setOf(
     BankCardCandidateOrigin.CROSS_LINE_STITCH,
     BankCardCandidateOrigin.VOTE,
 )
+
+/** Result of the gallery OCR pipeline: provenance of the accepted card plus owned AI crops. */
+private class GalleryBankOutcome(
+    val origin: BankCardCandidateOrigin?,
+    val aiViews: List<Pair<String, Bitmap>>,
+)
+
+/**
+ * Number-line crops for the AI read, most zoomed first: a strip around the
+ * OCR-located digit line padded to [AI_STRIP_PAD] line heights (the line box
+ * can sit off the embossing, so a tight crop cuts glyphs), then the fixed
+ * number band of a rectified card. Without a located line the card's upright
+ * direction is unknown, so the band is also offered turned 180 degrees.
+ * Tuned on a real embossed UnionPay photo: the whole photo dropped a digit,
+ * both crops read all 19. Owned by the caller.
+ */
+private fun aiNumberViews(card: Bitmap, line: Rect?, rectified: Boolean): List<Pair<String, Bitmap>> = buildList {
+    fun crop(top: Int, bottom: Int): Bitmap {
+        val cropped = Bitmap.createBitmap(card, 0, top, card.width, bottom - top)
+        // createBitmap returns the source itself for a full-size crop, which
+        // the caller must not recycle.
+        return if (cropped === card) card.copy(card.config ?: Bitmap.Config.ARGB_8888, false) else cropped
+    }
+    if (line != null && line.height() > 0) {
+        val pad = (line.height() * AI_STRIP_PAD).roundToInt()
+        val top = (line.top - pad).coerceIn(0, card.height - 1)
+        val bottom = (line.bottom + pad).coerceIn(top + 1, card.height)
+        add("strip" to crop(top, bottom))
+    }
+    if (rectified) {
+        val bounds = ImagePreprocessor.rowCropBounds(card.width, card.height, ImagePreprocessor.NUMBER_BAND_ROW)
+        val band = crop(bounds[1], bounds[3])
+        add("band" to band)
+        if (line == null) {
+            val turned = Bitmap.createBitmap(
+                band, 0, 0, band.width, band.height,
+                Matrix().apply { postRotate(180f) }, true,
+            )
+            add("band180" to turned)
+        }
+    }
+}
+
+private const val AI_STRIP_PAD = 1.5f
 
 /** Redacted OCR state that triggered the AI fallback: counts only, never digits. */
 private fun PartialCardNumber?.ocrTraceLabel(): String =

@@ -99,6 +99,94 @@ internal fun parseAiIdEmblemReply(reply: String): IdCardEmblem? {
 }
 
 /**
+ * Combines readings of the same card taken from different crops (number-line
+ * strip, number band, whole photo). One model read drops or swaps a digit
+ * often enough that no single crop is reliable, but the crops fail on
+ * different digits:
+ *
+ * 1. A reading verified on its own ([parseAiBankReply]) wins.
+ * 2. Otherwise the most common reading length is voted slot by slot, with the
+ *    confident digits of [ocrPartial] as one more voter when it has that
+ *    length. If exactly one combination of the observed digits at the
+ *    disputed slots passes Luhn with a known scheme, every slot is backed by
+ *    at least one reading and the checksum settles the rest: verified.
+ * 3. Otherwise the vote, with the disputed slots highlighted, goes to review;
+ *    a lone reading falls back to [parseAiBankReply].
+ */
+internal fun combineAiBankReadings(replies: List<String>, ocrPartial: PartialCardNumber?): AiBankReading? {
+    replies.firstNotNullOfOrNull { parseAiBankReply(it, ocrPartial) as? AiBankReading.Verified }?.let { return it }
+    val readings = replies.mapNotNull(::replyCardDigits)
+    if (readings.isEmpty()) return null
+    val byLength = readings.groupBy { it.length }
+    val group = byLength.entries
+        .maxWith(compareBy<Map.Entry<Int, List<String>>>({ it.value.size }, { it.key }))
+        .value
+    if (group.size < 2) {
+        // No two readings share a length: keep the one whose length its scheme issues, else the longest.
+        val best = readings.maxWith(compareBy({ hasIssuedLength(it) }, { it.length }))
+        return replies.firstOrNull { replyCardDigits(it) == best }?.let { parseAiBankReply(it, ocrPartial) }
+    }
+    val length = group.first().length
+    val ocrVoter = ocrPartial?.takeIf { it.digits.size == length }
+    val slotVotes = (0 until length).map { index ->
+        val votes = group.map { it[index] }.toMutableList()
+        ocrVoter?.let { partial ->
+            val digit = partial.digits[index]
+            if (digit != null && index !in partial.uncertain) votes += digit
+        }
+        votes.groupingBy { it }.eachCount()
+    }
+    val voted = slotVotes.map { counts -> counts.entries.maxBy { it.value }.key }
+    val disputed = slotVotes.indices.filter { slotVotes[it].size > 1 }
+    if (disputed.size <= MAX_DISPUTED_SLOTS) {
+        val valid = disputedCombinations(voted, disputed, slotVotes)
+            .filter { number -> parseBankCards(number).any { it.number == number && it.scheme != BankCardScheme.UNKNOWN } }
+        if (valid.size == 1) {
+            val number = valid.single()
+            return AiBankReading.Verified(BankCard(number, schemeFor(number), formatBankCardNumber(number, schemeFor(number))))
+        }
+    }
+    return AiBankReading.NeedsReview(PartialCardNumber(voted, disputed.toSet()))
+}
+
+/** Every number formed by taking any observed digit at each disputed slot (at most 10^3). */
+private fun disputedCombinations(
+    voted: List<Char>,
+    disputed: List<Int>,
+    slotVotes: List<Map<Char, Int>>,
+): List<String> {
+    var numbers = listOf(voted.toCharArray())
+    for (slot in disputed) {
+        numbers = numbers.flatMap { digits ->
+            slotVotes[slot].keys.map { digit -> digits.copyOf().also { it[slot] = digit } }
+        }
+    }
+    return numbers.map(::String)
+}
+
+/** Card-number digits of a reply, or null when it carries no 12–19 digit number. */
+private fun replyCardDigits(reply: String): String? {
+    val json = replyJson(reply) ?: return null
+    return normalizeOcrDigits(json.text("card_number")).filter(Char::isDigit)
+        .takeIf { it.length in MIN_CARD_DIGITS..MAX_CARD_DIGITS }
+}
+
+private fun hasIssuedLength(number: String): Boolean =
+    parseBankCards(number).any { it.number == number && it.scheme != BankCardScheme.UNKNOWN } ||
+        (schemeFor(number) == BankCardScheme.UNIONPAY && number.length in 16..19)
+
+/** Redacted summary of a multi-crop combination: reading lengths and the verdict, never digits. */
+internal fun aiBankCombineTrace(replies: List<String>, ocrPartial: PartialCardNumber?): String {
+    val lengths = replies.map { replyCardDigits(it)?.length ?: 0 }
+    val verdict = when (val reading = combineAiBankReadings(replies, ocrPartial)) {
+        is AiBankReading.Verified -> "VERIFIED(len=${reading.card.number.length},scheme=${reading.card.scheme.name})"
+        is AiBankReading.NeedsReview -> "REVIEW(len=${reading.partial.digits.size},uncertain=${reading.partial.uncertain.size})"
+        null -> "REJECTED"
+    }
+    return "combine views=${replies.size} lengths=$lengths ocr=${ocrPartial?.digits?.size ?: "none"} verdict=$verdict"
+}
+
+/**
  * Redacted summary of a bank-card reply for the debug trace: shape, lengths,
  * checksum and verdict only. Never holds a digit of the reply or of [ocrPartial].
  */
@@ -212,3 +300,6 @@ private fun List<String>.toLabelledOcrLines(): List<OcrLine> =
 
 private const val MIN_CARD_DIGITS = 12
 private const val MAX_CARD_DIGITS = 19
+
+/** Bounds the checksum search over disputed slots; more disagreement goes to the user. */
+private const val MAX_DISPUTED_SLOTS = 3

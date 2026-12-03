@@ -219,6 +219,113 @@ class CardAiReplyTest {
         assertFalse(trace, trace.contains("北京"))
     }
 
+    private val unionPay19 = luhnComplete("622262011003808330")
+
+    private fun replaceAt(number: String, index: Int, digit: Char) =
+        number.substring(0, index) + digit + number.substring(index + 1)
+
+    private fun wrongAt(number: String, index: Int) = replaceAt(number, index, if (number[index] == '7') '1' else '7')
+
+    @Test
+    fun `combine keeps a reading that verifies on its own`() {
+        val dropped = unionPay19.removeRange(2, 3)
+
+        val reading = combineAiBankReadings(listOf(bankReply(dropped), bankReply(unionPay19)), null)
+
+        assertEquals(unionPay19, (reading as AiBankReading.Verified).card.number)
+    }
+
+    @Test
+    fun `combine settles two single-digit misreads with the checksum`() {
+        val first = wrongAt(unionPay19, 9)
+        val second = wrongAt(unionPay19, 14)
+        assertFalse(isLuhnValid(first))
+        assertFalse(isLuhnValid(second))
+        // The double misread is the only other combination; it must fail too for the vote to be unique.
+        assertFalse(isLuhnValid(wrongAt(wrongAt(unionPay19, 9), 14)))
+
+        val reading = combineAiBankReadings(listOf(bankReply(first), bankReply(second)), null)
+
+        assertEquals(unionPay19, (reading as AiBankReading.Verified).card.number)
+    }
+
+    @Test
+    fun `combine votes within the most common length`() {
+        val dropped = unionPay19.removeRange(4, 5)
+        val first = wrongAt(unionPay19, 7)
+        val second = wrongAt(unionPay19, 15)
+
+        val reading = combineAiBankReadings(
+            listOf(bankReply(dropped), bankReply(first), bankReply(second)),
+            null,
+        )
+
+        assertEquals(unionPay19, (reading as AiBankReading.Verified).card.number)
+    }
+
+    @Test
+    fun `combinations that both pass the checksum are not guessed between`() {
+        // Misreads at 3 and 12 happen to cancel out in Luhn, so two candidates verify.
+        assertTrue(isLuhnValid(wrongAt(wrongAt(unionPay19, 3), 12)))
+
+        val reading = combineAiBankReadings(listOf(bankReply(wrongAt(unionPay19, 3)), bankReply(wrongAt(unionPay19, 12))), null)
+
+        assertEquals(setOf(3, 12), (reading as AiBankReading.NeedsReview).partial.uncertain)
+    }
+
+    @Test
+    fun `agreeing readings that fail the checksum go to review`() {
+        val wrong = wrongAt(unionPay19, 5)
+
+        val reading = combineAiBankReadings(listOf(bankReply(wrong), bankReply(wrong)), null)
+
+        val review = reading as AiBankReading.NeedsReview
+        assertEquals(wrong, review.partial.text)
+        assertTrue(review.partial.uncertain.isEmpty())
+    }
+
+    @Test
+    fun `wide disagreement is not searched and goes to review`() {
+        var other = unionPay19
+        listOf(1, 4, 8, 12).forEach { other = wrongAt(other, it) }
+
+        val reading = combineAiBankReadings(listOf(bankReply(wrongAt(unionPay19, 16)), bankReply(other)), null)
+
+        assertEquals(setOf(1, 4, 8, 12, 16), (reading as AiBankReading.NeedsReview).partial.uncertain)
+    }
+
+    @Test
+    fun `confident OCR digits vote alongside the model`() {
+        val wrong = wrongAt(unionPay19, 9)
+        // Two model readings disagree at slot 9; OCR read slot 9 correctly.
+        val ocr = PartialCardNumber(unionPay19.mapIndexed { index, digit -> digit.takeIf { index != 2 } }, emptySet())
+
+        val reading = combineAiBankReadings(listOf(bankReply(wrong), bankReply(wrongAt(unionPay19, 14))), ocr)
+
+        assertEquals(unionPay19, (reading as AiBankReading.Verified).card.number)
+    }
+
+    @Test
+    fun `lone readings of different lengths fall back to the issued length`() {
+        val reading = combineAiBankReadings(
+            listOf(bankReply(unionPay19.removeRange(4, 5)), bankReply(wrongAt(unionPay19, 6))),
+            null,
+        )
+
+        assertEquals(19, (reading as AiBankReading.NeedsReview).partial.digits.size)
+        assertNull(combineAiBankReadings(listOf("{}", "no json"), null))
+    }
+
+    @Test
+    fun `combine trace reports lengths and verdict without digits`() {
+        val trace = aiBankCombineTrace(
+            listOf(bankReply(unionPay19.removeRange(2, 3)), bankReply(unionPay19), "nothing"),
+            null,
+        )
+
+        assertEquals("combine views=3 lengths=[18, 19, 0] ocr=none verdict=VERIFIED(len=19,scheme=UNIONPAY)", trace)
+    }
+
     @Test
     fun `installed models are listed E4B first, ignoring partial or unknown files`() {
         val directory = folder.root
