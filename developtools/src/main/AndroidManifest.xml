@@ -16,6 +16,14 @@
 
     <!-- Theme.Aircraft.Common resolves from :app at merge time. -->
     <application>
+        <!-- GPU backend of the card scanner's on-device AI fallback (LiteRT-LM).
+             Optional: without them the engine falls back to the CPU. -->
+        <uses-native-library
+            android:name="libOpenCL.so"
+            android:required="false" />
+        <uses-native-library
+            android:name="libvndksupport.so"
+            android:required="false" />
         <activity
             android:name=".gui.DevelopSettingsActivity"
             android:exported="false"
@@ -28,9 +36,14 @@
             android:label="@string/camera_scan_title"
             android:theme="@style/Theme.Aircraft.Common" />
         <activity
-            android:name=".gui.BankCardScanActivity"
+            android:name=".gui.CardScanActivity"
             android:exported="false"
-            android:label="@string/bank_card_scan_title"
+            android:label="@string/card_scan_title"
+            android:theme="@style/Theme.Aircraft.Common" />
+        <activity
+            android:name=".gui.OnDeviceAiSettingsActivity"
+            android:exported="false"
+            android:label="@string/ai_model_settings_title"
             android:theme="@style/Theme.Aircraft.Common" />
         <activity
             android:name=".gui.ApiDebugToolActivity"

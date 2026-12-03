@@ -1,0 +1,321 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Card Scan and On-device AI",
+    "output": "docs/card-scan-on-device-ai.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1080,
+      560
+    ],
+    "views": [
+      {
+        "id": "live-capture",
+        "label": "Live camera capture",
+        "focus": [
+          "camera",
+          "gate",
+          "rectify",
+          "ocr",
+          "parse",
+          "result"
+        ],
+        "note": "Preview frames only find the card; one focused still is rectified and read by ML Kit."
+      },
+      {
+        "id": "gallery-scan",
+        "label": "Gallery image scan",
+        "focus": [
+          "picker",
+          "localize",
+          "ocr",
+          "parse",
+          "result"
+        ],
+        "note": "A picked image pauses live scanning, is downsampled, localized and read like a still."
+      },
+      {
+        "id": "ai-fallback",
+        "label": "On-device AI fallback",
+        "focus": [
+          "ocr",
+          "ai",
+          "aiGate",
+          "result"
+        ],
+        "note": "Unread or stitched numbers go to Gemma on LiteRT-LM; every reply passes the checksum gates."
+      },
+      {
+        "id": "model-management",
+        "label": "Model management",
+        "focus": [
+          "aiSettings",
+          "store",
+          "ai"
+        ],
+        "note": "Side-loaded .litertlm files are imported, switched and deleted only through the model store."
+      }
+    ]
+  },
+  "stages": [
+    {
+      "label": "Input"
+    },
+    {
+      "label": "Locate"
+    },
+    {
+      "label": "Read"
+    },
+    {
+      "label": "Verify"
+    },
+    {
+      "label": "Result"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "camera",
+      "type": "frontend",
+      "label": "CameraX preview",
+      "sublabel": "analysis + ImageCapture",
+      "stage": 0,
+      "row": 0,
+      "tag": "180 ms throttle"
+    },
+    {
+      "id": "picker",
+      "type": "external",
+      "label": "SAF image picker",
+      "sublabel": "OpenDocument image/*",
+      "stage": 0,
+      "row": 1,
+      "tag": "isGalleryScan"
+    },
+    {
+      "id": "aiSettings",
+      "type": "frontend",
+      "label": "AI model screen",
+      "sublabel": "OnDeviceAiSettings",
+      "stage": 0,
+      "row": 2,
+      "tag": "confirm switch"
+    },
+    {
+      "id": "gate",
+      "type": "backend",
+      "label": "Capture gate",
+      "sublabel": "CaptureReadiness",
+      "stage": 1,
+      "row": 0,
+      "tag": "UnionPay or chip"
+    },
+    {
+      "id": "localize",
+      "type": "backend",
+      "label": "Card localizer",
+      "sublabel": "localizeCardForOcr",
+      "stage": 1,
+      "row": 1,
+      "tag": "cap 2048 px"
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "AI model store",
+      "sublabel": "OnDeviceAiModelStore",
+      "stage": 1,
+      "row": 2,
+      "tag": "DevPrefs"
+    },
+    {
+      "id": "rectify",
+      "type": "backend",
+      "label": "Still rectifier",
+      "sublabel": "rectifyStillCard",
+      "stage": 2,
+      "row": 0,
+      "tag": "blur check"
+    },
+    {
+      "id": "ocr",
+      "type": "backend",
+      "label": "ML Kit OCR",
+      "sublabel": "Latin + Chinese",
+      "stage": 2,
+      "row": 1,
+      "tag": "bundled"
+    },
+    {
+      "id": "ai",
+      "type": "cloud",
+      "label": "GemmaCardReader",
+      "sublabel": "LiteRT-LM, on device",
+      "stage": 2,
+      "row": 2,
+      "tag": "Mutex"
+    },
+    {
+      "id": "parse",
+      "type": "security",
+      "label": "Card parsers",
+      "sublabel": "Luhn, GB 11643",
+      "stage": 3,
+      "row": 1,
+      "tag": "checksum"
+    },
+    {
+      "id": "aiGate",
+      "type": "security",
+      "label": "CardAiReply gates",
+      "sublabel": "OCR corroboration",
+      "stage": 3,
+      "row": 2,
+      "tag": "NeedsReview"
+    },
+    {
+      "id": "result",
+      "type": "frontend",
+      "label": "Scan result",
+      "sublabel": "CardScanUiState",
+      "stage": 4,
+      "row": 1,
+      "tag": "no persistence"
+    }
+  ],
+  "flows": [
+    {
+      "id": "frames",
+      "from": "camera",
+      "to": "gate",
+      "label": "outline + marks",
+      "classification": "preview frames",
+      "variant": "emphasis"
+    },
+    {
+      "id": "still",
+      "from": "gate",
+      "to": "rectify",
+      "label": "focused still",
+      "classification": "full resolution",
+      "variant": "emphasis"
+    },
+    {
+      "id": "crop",
+      "from": "rectify",
+      "to": "ocr",
+      "label": "card crop",
+      "classification": "capturedCard",
+      "variant": "emphasis"
+    },
+    {
+      "id": "picked",
+      "from": "picker",
+      "to": "localize",
+      "label": "downsampled image",
+      "classification": "user file"
+    },
+    {
+      "id": "rectified",
+      "from": "localize",
+      "to": "ocr",
+      "label": "rectified card",
+      "classification": "gallery path"
+    },
+    {
+      "id": "text",
+      "from": "ocr",
+      "to": "parse",
+      "label": "OCR lines",
+      "classification": "never logged",
+      "variant": "emphasis"
+    },
+    {
+      "id": "fields",
+      "from": "parse",
+      "to": "result",
+      "label": "verified fields",
+      "classification": "number, expiry, bank",
+      "variant": "emphasis",
+      "labelAt": [
+        853,
+        222
+      ]
+    },
+    {
+      "id": "fallback",
+      "from": "ocr",
+      "to": "ai",
+      "label": "unread or stitched",
+      "classification": "AI fallback",
+      "variant": "dashed"
+    },
+    {
+      "id": "manage",
+      "from": "aiSettings",
+      "to": "store",
+      "label": "import, switch, delete",
+      "classification": "user action",
+      "labelAt": [
+        208,
+        428
+      ]
+    },
+    {
+      "id": "model",
+      "from": "store",
+      "to": "ai",
+      "label": "active .litertlm",
+      "classification": "usable models"
+    },
+    {
+      "id": "reply",
+      "from": "ai",
+      "to": "aiGate",
+      "label": "JSON reply",
+      "classification": "untrusted",
+      "variant": "dashed"
+    },
+    {
+      "id": "checked",
+      "from": "aiGate",
+      "to": "result",
+      "label": "Verified or review",
+      "classification": "checksum passed",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "bottom"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Live capture contract",
+      "items": [
+        "Preview frames only find the card outline, marks and sharpness",
+        "A steady, sharp card triggers one focused still",
+        "A blurred or unread still resumes the preview"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "On-device AI fallback",
+      "items": [
+        "Runs only when OCR misses or stitches the number",
+        "Backends: GPU, mixed, then CPU; failed models are remembered",
+        "Replies re-run Luhn and network rules, else NeedsReview"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Privacy boundary",
+      "items": [
+        "Card numbers, expiry and OCR text stay in memory only",
+        "CardScanAi traces log counts and timings only",
+        "Copies are marked sensitive, cleared after 60 s"
+      ]
+    }
+  ]
+}

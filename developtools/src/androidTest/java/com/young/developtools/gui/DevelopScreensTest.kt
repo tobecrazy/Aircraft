@@ -43,6 +43,14 @@ class DevelopScreensTest {
     }
 
     @Test
+    fun onDeviceAiSettingsScreenRenders() {
+        withScreen(OnDeviceAiSettingsActivity::class.java) { screen ->
+            assertTrue("ai model title", screen.waitForText(R.string.ai_model_settings_title))
+            assertTrue("ai model summary", screen.waitForText(R.string.ai_model_settings_summary))
+        }
+    }
+
+    @Test
     fun assistantToolsScreenRenders() {
         withScreen(AndroidDevAssistantToolsActivity::class.java) { screen ->
             assertTrue("assistant title", screen.waitForText(R.string.android_dev_assistant_tools_title))

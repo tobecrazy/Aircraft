@@ -1,0 +1,171 @@
+package com.young.developtools.gui
+
+import androidx.activity.compose.setContent
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.young.developtools.R
+import com.young.developtools.ui.theme.AircraftTheme
+import com.young.developtools.utils.ModelProblem
+import com.young.developtools.utils.OnDeviceAiModel
+import com.young.developtools.viewmodel.OnDeviceAiSettingsUiState
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w420dp-h2000dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class OnDeviceAiSettingsActivityTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<OnDeviceAiSettingsActivity>()
+
+    private fun string(res: Int) = composeRule.activity.getString(res)
+
+    private val models = listOf(
+        OnDeviceAiModel(E4B, sizeBytes = 3_659_530_240, installed = true, unusable = true),
+        OnDeviceAiModel(E2B, sizeBytes = 2_588_147_712, installed = true, active = true),
+    )
+
+    private fun show(
+        state: OnDeviceAiSettingsUiState,
+        onImport: () -> Unit = {},
+        onDelete: (String) -> Unit = {},
+        onSwitch: (String) -> Unit = {},
+    ) {
+        composeRule.activity.setContent {
+            AircraftTheme {
+                OnDeviceAiSettingsScreen(
+                    uiState = state,
+                    onBack = {},
+                    onImport = onImport,
+                    onDelete = onDelete,
+                    onSwitch = onSwitch,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `each model shows its status and installed ones can be deleted`() {
+        val deleted = mutableListOf<String>()
+        show(
+            OnDeviceAiSettingsUiState(
+                directoryPath = "/storage/models",
+                models = models + OnDeviceAiModel("other.litertlm", 0, installed = false),
+            ),
+            onDelete = { deleted += it },
+        )
+
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_status_unusable)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_status_active)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_status_missing)).assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_delete_other.litertlm").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("btn_delete_$E2B").performClick()
+        assertEquals(listOf(E2B), deleted)
+    }
+
+    @Test
+    fun `any valid model offers Use, invalid ones say why and offer only Delete`() {
+        val switched = mutableListOf<String>()
+        show(
+            OnDeviceAiSettingsUiState(
+                models = models + listOf(
+                    OnDeviceAiModel(OTHER, sizeBytes = 3_000_000_000, installed = true),
+                    OnDeviceAiModel(QWEN, sizeBytes = 2_701_438_880, installed = true, problem = ModelProblem.NO_VISION),
+                ),
+            ),
+            onSwitch = { switched += it },
+        )
+
+        composeRule.onNodeWithTag("btn_use_$E2B").assertDoesNotExist() // already in use
+        composeRule.onNodeWithTag("btn_use_$E4B").assertDoesNotExist() // failed to load
+        composeRule.onNodeWithTag("btn_use_$QWEN").assertDoesNotExist() // no image input
+        composeRule.onNodeWithTag("btn_delete_$QWEN").assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_problem_no_vision)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_note_other)).assertIsDisplayed()
+
+        composeRule.onNodeWithTag("btn_use_$OTHER").performClick()
+        assertEquals(listOf(OTHER), switched)
+    }
+
+    @Test
+    fun `tapping a switchable model row asks to switch, other rows do nothing`() {
+        val switched = mutableListOf<String>()
+        show(
+            OnDeviceAiSettingsUiState(
+                models = models + listOf(
+                    OnDeviceAiModel(OTHER, sizeBytes = 3_000_000_000, installed = true),
+                    OnDeviceAiModel(QWEN, sizeBytes = 2_701_438_880, installed = true, problem = ModelProblem.NO_VISION),
+                ),
+            ),
+            onSwitch = { switched += it },
+        )
+
+        listOf(E2B, E4B, QWEN).forEach { composeRule.onNodeWithTag("row_ai_model_$it").performClick() }
+        assertEquals(emptyList<String>(), switched)
+
+        composeRule.onNodeWithTag("row_ai_model_$OTHER").performClick()
+        assertEquals(listOf(OTHER), switched)
+    }
+
+    @Test
+    fun `nothing can be switched or deleted while a switch is applied`() {
+        show(
+            OnDeviceAiSettingsUiState(
+                models = models + OnDeviceAiModel(OTHER, sizeBytes = 1, installed = true),
+                isSwitching = true,
+            ),
+        )
+
+        composeRule.onNodeWithTag("btn_use_$OTHER").assertIsNotEnabled()
+        composeRule.onNodeWithTag("row_ai_model_$OTHER").assertIsNotEnabled()
+        composeRule.onNodeWithTag("btn_delete_$OTHER").assertIsNotEnabled()
+        composeRule.onNodeWithTag("btn_import_ai_model").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `import button opens the picker and the folder is shown with the adb command`() {
+        var imports = 0
+        show(OnDeviceAiSettingsUiState(directoryPath = "/storage/models", models = models), onImport = { imports++ })
+
+        composeRule.onNodeWithTag("btn_import_ai_model").performClick()
+        assertEquals(1, imports)
+        composeRule.onNodeWithTag("txt_ai_model_folder").assertIsDisplayed()
+        composeRule.onNodeWithText("adb shell cp /sdcard/Download/$E4B /storage/models/").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an import in progress shows its percentage and locks import and delete`() {
+        show(OnDeviceAiSettingsUiState(models = models, importProgress = 42))
+
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.ai_model_settings_importing, 42))
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_import_ai_model").assertIsNotEnabled()
+        composeRule.onNodeWithTag("btn_delete_$E2B").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `an unsupported device explains why and offers no import`() {
+        show(OnDeviceAiSettingsUiState(isSupported = false, models = models))
+
+        composeRule.onNodeWithTag("txt_ai_unsupported").assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_import_ai_model").assertDoesNotExist()
+    }
+
+    private companion object {
+        const val E4B = "gemma-4-E4B-it.litertlm"
+        const val E2B = "gemma-4-E2B-it.litertlm"
+        const val OTHER = "gemma-3n-E2B-it.litertlm"
+        const val QWEN = "Qwen3-ASR-1.7B-15s.litertlm"
+    }
+}

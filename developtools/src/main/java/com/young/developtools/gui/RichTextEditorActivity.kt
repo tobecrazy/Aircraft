@@ -56,6 +56,7 @@ import com.young.developtools.ui.theme.HeaderBackground
 import com.young.developtools.ui.theme.NeonDivider
 import com.young.developtools.ui.theme.themeAccent
 import com.young.developtools.utils.DataUriUtils
+import com.young.developtools.utils.DevLog
 import com.young.developtools.utils.DeveloperMode
 import com.young.developtools.viewmodel.RichTextEditorViewModel
 import com.young.richtext.RichTextEditorView
@@ -64,6 +65,9 @@ import com.young.supperbanner.SupperBannerItem
 import org.json.JSONObject
 
 private val ModeInactiveColor = Color(0x66FFFFFF)
+
+/** Schemes the preview may hand to another app; everything else stays in the WebView. */
+private val EXTERNAL_LINK_SCHEMES = setOf("http", "https", "mailto", "tel")
 
 class RichTextEditorActivity : BaseAircraftActivity() {
 
@@ -427,12 +431,20 @@ private fun PreviewWebView(
                     @Deprecated("Deprecated in Java")
                     @Suppress("DEPRECATION")
                     override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
-                        url?.let {
-                            if (RichTextEditorView.isImageTapUrl(it)) {
-                                onImageTap(it)
-                                return true
+                        val target = url ?: return true
+                        if (RichTextEditorView.isImageTapUrl(target)) {
+                            onImageTap(target)
+                            return true
+                        }
+                        // Only hand known external schemes to the system: user content must
+                        // not turn file:, content: or intent: links into a component launch.
+                        val scheme = Uri.parse(target).scheme?.lowercase()
+                        if (scheme in EXTERNAL_LINK_SCHEMES) {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
+                            }.onFailure {
+                                DevLog.w("RichTextEditor", "No handler for preview link")
                             }
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)))
                         }
                         return true
                     }

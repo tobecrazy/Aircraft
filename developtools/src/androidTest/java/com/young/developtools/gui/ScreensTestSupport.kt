@@ -162,39 +162,58 @@ internal fun Activity.waitForNoText(text: String, timeoutMs: Long = 10_000): Boo
 internal fun Activity.waitForNoText(res: Int, timeoutMs: Long = 10_000): Boolean =
     waitForNoText(scenarioString(res), timeoutMs)
 
-/** Clicks the first node carrying [tag]; false when absent. */
-internal fun Activity.clickTag(tag: String): Boolean {
-    var clicked = false
-    runCatching {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val root = window.decorView.findSemanticsOwner()?.rootSemanticsNode ?: return@runOnMainSync
-            val target = findAllNodes(root).firstOrNull {
-                it.config.getOrNull(SemanticsProperties.TestTag) == tag
-            } ?: return@runOnMainSync
-            target.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke()
-            clicked = true
-        }
+/**
+ * Clicks the first node carrying [tag]; false when it never becomes clickable.
+ *
+ * Polls rather than trying once: a test clicks as soon as its activity is
+ * RESUMED, while the first Compose frame — and with it the semantics tree —
+ * only lands on a later Choreographer pass. A software-rendered CI emulator
+ * needs seconds for that frame, so a single attempt fails there while passing
+ * on a fast device.
+ */
+internal fun Activity.clickTag(tag: String, timeoutMs: Long = 10_000): Boolean =
+    pollClick(timeoutMs) { root ->
+        val target = findAllNodes(root).firstOrNull {
+            it.config.getOrNull(SemanticsProperties.TestTag) == tag
+        } ?: return@pollClick false
+        val click = target.config.getOrNull(SemanticsActions.OnClick)?.action
+            ?: return@pollClick false
+        click()
+        true
     }
-    return clicked
-}
 
 /** Clicks the first clickable node whose text contains [res]; false when absent. */
 internal fun Activity.clickText(res: Int): Boolean = clickText(scenarioString(res))
 
-internal fun Activity.clickText(text: String): Boolean {
-    var clicked = false
-    runCatching {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val root = window.decorView.findSemanticsOwner()?.rootSemanticsNode ?: return@runOnMainSync
-            val target = findAllNodes(root)
-                .filter { it.displayText()?.contains(text) == true }
-                .firstOrNull { it.config.getOrNull(SemanticsActions.OnClick) != null }
-                ?: return@runOnMainSync
-            target.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke()
-            clicked = true
-        }
+internal fun Activity.clickText(text: String, timeoutMs: Long = 10_000): Boolean =
+    pollClick(timeoutMs) { root ->
+        val target = findAllNodes(root)
+            .filter { it.displayText()?.contains(text) == true }
+            .firstOrNull { it.config.getOrNull(SemanticsActions.OnClick) != null }
+            ?: return@pollClick false
+        target.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke()
+        true
     }
-    return clicked
+
+/** Retries [attempt] against the live semantics tree until it succeeds or time runs out. */
+private fun Activity.pollClick(
+    timeoutMs: Long,
+    attempt: (SemanticsNode) -> Boolean
+): Boolean {
+    val deadline = SystemClock.elapsedRealtime() + timeoutMs
+    while (true) {
+        var clicked = false
+        runCatching {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                val root = window.decorView.findSemanticsOwner()?.rootSemanticsNode
+                    ?: return@runOnMainSync
+                clicked = attempt(root)
+            }
+        }
+        if (clicked) return true
+        if (SystemClock.elapsedRealtime() >= deadline) return false
+        Thread.sleep(100)
+    }
 }
 
 /** Types [value] into the field carrying [tag]; false when absent or read-only. */
@@ -221,7 +240,9 @@ internal fun Activity.setText(tag: String, value: String): Boolean {
  */
 internal fun Activity.clickTagScrolling(tag: String, attempts: Int = 10): Boolean {
     repeat(attempts) {
-        if (clickTag(tag)) return true
+        // Short wait per attempt: the row below the fold only joins the tree
+        // after scrolling, so a full clickTag timeout here would stall the loop.
+        if (clickTag(tag, timeoutMs = 300)) return true
         if (!scrollForward()) return false
         SystemClock.sleep(300)
     }
