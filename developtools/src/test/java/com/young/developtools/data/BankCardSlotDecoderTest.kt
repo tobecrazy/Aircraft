@@ -77,6 +77,53 @@ class BankCardSlotDecoderTest {
     }
 
     @Test
+    fun `pitch is measured across jittered boxes and group separators`() {
+        val readings = listOf(
+            reading(0f, emptySet()),
+            reading(25f, setOf(9, 10)),
+            reading(-22f, setOf(0, 13)),
+            reading(12f, setOf(6)),
+        )
+
+        // The median neighbour gap alone lands near 77 here: the per-glyph
+        // jitter makes wide gaps more common than narrow ones.
+        assertEquals(PITCH, checkNotNull(estimatePitch(readings)), PITCH * 0.02f)
+    }
+
+    @Test
+    fun `an unread glyph next to a group separator keeps its slot`() {
+        assertEquals(number.replaceRange(7, 8, "?"), unreadEverywhere(7).text)
+    }
+
+    @Test
+    fun `an unread first or last glyph is left for the user instead of shortening the number`() {
+        assertEquals(number.replaceRange(0, 1, "?"), unreadEverywhere(0).text)
+        assertEquals(number.replaceRange(15, 16, "?"), unreadEverywhere(15).text)
+    }
+
+    @Test
+    fun `bare strip past the number adds no slot`() {
+        val decode = decodeEmbossedSlots((0 until 4).map { reading(it * 6f, emptySet()) }, inkMap())
+
+        assertEquals(number, decode.number)
+    }
+
+    /** Decodes readings that all miss glyph [index] and each drop one other; asserts one unread slot. */
+    private fun unreadEverywhere(index: Int): PartialCardNumber {
+        val readings = listOf(
+            reading(0f, setOf(index)),
+            reading(18f, setOf(index, (index + 5) % number.length)),
+            reading(-16f, setOf(index, (index + 9) % number.length)),
+            reading(8f, setOf(index)),
+        )
+        val decode = decodeEmbossedSlots(readings, inkMap())
+        assertNull(decode.number)
+        val partial = checkNotNull(decode.partial)
+        assertEquals(1, partial.unreadCount)
+        return partial
+    }
+
+    @Test
     fun `more unread glyphs than a user should fill give no result`() {
         val readings = (0 until 4).map { reading(it * 6f, setOf(2, 6, 11)) }
 
@@ -85,11 +132,13 @@ class BankCardSlotDecoderTest {
 
     @Test
     fun `a split vote that fails the checksum is shown as doubtful`() {
-        // Half the readings see the wrong digit at slot 3: Luhn rejects the
-        // winner and no single repair is clearly more likely than the others.
-        val wrong = if (number[3] == '9') '8' else number[3] + 1
+        // Every reading misreads slot 3 and they disagree: Luhn rejects the
+        // winner, and repairing slot 3 to a digit no reading saw is not clearly
+        // more likely than keeping the winner and repairing another slot.
+        val misreads = ('0'..'9').filter { it != number[3] }.take(3)
+        val wrong = misreads.first()
         val readings = (0 until 4).map { index ->
-            reading(index * 5f, emptySet()) { position, digit -> if (position == 3 && index != 1) wrong else digit }
+            reading(index * 5f, emptySet()) { position, digit -> if (position == 3) misreads[index % misreads.size] else digit }
         }
 
         val decode = decodeEmbossedSlots(readings, inkMap())

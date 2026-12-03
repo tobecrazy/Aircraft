@@ -30,6 +30,9 @@ internal class GlyphInkMap(
         for (y in glyphTop until glyphBottom) for (x in left until right) sum += ink[y * width + x]
         return (sum / ((right - left) * (glyphBottom - glyphTop)).coerceAtLeast(1)).toFloat()
     }
+
+    /** Whether a box of half-width [halfWidth] around [center] lies inside the strip. */
+    fun covers(center: Float, halfWidth: Float): Boolean = center - halfWidth >= 0f && center + halfWidth <= width
 }
 
 /**
@@ -61,7 +64,8 @@ internal data class EmbossedSlotDecode(val number: String?, val partial: Partial
  *
  * A slot inside the number that no reading covered is classified by [ink]: a
  * bare slot is a group separator, an inked one a glyph nobody read, which
- * blocks the automatic result. Without that check a dropped glyph would silently shorten
+ * blocks the automatic result. Slots just past either end are checked the same
+ * way. Without that check a dropped glyph would silently shorten
  * the number, and a shortened number still passes Luhn one time in ten. The
  * unread glyph is never filled from Luhn either: the checksum would then pick
  * it to cover any misread elsewhere instead of catching that misread.
@@ -98,19 +102,19 @@ internal fun decodeEmbossedSlots(readings: List<List<SlotSymbol>>, ink: GlyphInk
     val center = { slot: Int -> positions.getValue(slot).average().toFloat() }
 
     // Every slot index between the first and last accepted glyph is a glyph,
-    // a weakly read glyph, or a separator.
+    // a weakly read glyph, or a separator. Past either end, inked slots are
+    // glyphs nobody read: dropping them would shorten the number just the same.
     val halfWidth = pitch * GLYPH_HALF_WIDTH
     val typicalInk = accepted.map { ink.inkAt(center(it), halfWidth) }.sorted()[accepted.size / 2]
-    val numberSlots = mutableListOf<Int>()
-    for (slot in accepted.first()..accepted.last()) {
-        if (slot in accepted) {
-            numberSlots += slot
-            continue
-        }
-        val estimated = positions[slot]?.average()?.toFloat() ?: interpolate(slot, accepted, center, pitch)
-        if (ink.inkAt(estimated, halfWidth) < typicalInk * MIN_GLYPH_INK_RATIO) continue
-        numberSlots += slot
+    val inked = { slot: Int ->
+        val estimated = positions[slot]?.average()?.toFloat() ?: estimateSlotCenter(slot, accepted, center, pitch)
+        ink.covers(estimated, halfWidth) && ink.inkAt(estimated, halfWidth) >= typicalInk * MIN_GLYPH_INK_RATIO
     }
+    val firstSlot = generateSequence(accepted.first() - 1) { it - 1 }
+        .take(MAX_UNREAD_SLOTS + 1).takeWhile(inked).lastOrNull() ?: accepted.first()
+    val lastSlot = generateSequence(accepted.last() + 1) { it + 1 }
+        .take(MAX_UNREAD_SLOTS + 1).takeWhile(inked).lastOrNull() ?: accepted.last()
+    val numberSlots = (firstSlot..lastSlot).filter { it in accepted || inked(it) }
     if (numberSlots.size !in 12..19) return none
     val unread = numberSlots.indices.filter { numberSlots[it] !in support }.toSet()
     if (unread.size > MAX_UNREAD_SLOTS) return none
@@ -148,9 +152,10 @@ internal fun decodeEmbossedSlots(readings: List<List<SlotSymbol>>, ink: GlyphInk
     return if (confident) EmbossedSlotDecode(best?.digits, null) else EmbossedSlotDecode(null, partial)
 }
 
-private fun interpolate(slot: Int, accepted: List<Int>, center: (Int) -> Float, pitch: Float): Float {
-    val left = accepted.last { it < slot }
-    val right = accepted.first { it > slot }
+/** Centre of [slot]: interpolated between accepted glyphs, or extrapolated past either end. */
+private fun estimateSlotCenter(slot: Int, accepted: List<Int>, center: (Int) -> Float, pitch: Float): Float {
+    val left = accepted.lastOrNull { it < slot } ?: return center(accepted.first()) - (accepted.first() - slot) * pitch
+    val right = accepted.firstOrNull { it > slot } ?: return center(left) + (slot - left) * pitch
     val fromLeft = center(left) + (slot - left) * pitch
     val fromRight = center(right) - (right - slot) * pitch
     val leftWeight = (right - slot).toFloat()
@@ -207,13 +212,31 @@ private fun registerSegments(segments: List<Segment>, origin: Float, pitch: Floa
     return slots
 }
 
-/** Typical glyph pitch: the median neighbour gap after dropped-glyph gaps are excluded. */
-private fun estimatePitch(readings: List<List<SlotSymbol>>): Float? {
+/**
+ * Glyph pitch. A median neighbour gap (dropped-glyph gaps excluded) seeds the
+ * estimate, but per-glyph box jitter biases any single gap, so it is refined
+ * as total span over total whole cells, counting separator and dropped-glyph
+ * gaps as the several cells they cover; the jitter then cancels along the line.
+ */
+internal fun estimatePitch(readings: List<List<SlotSymbol>>): Float? {
     val gaps = readings.flatMap { reading -> reading.zipWithNext { a, b -> b.center - a.center } }.filter { it > 0f }
     if (gaps.isEmpty()) return null
     val rough = gaps.sorted()[gaps.size / 2]
     val near = gaps.filter { it in rough * 0.6f..rough * 1.4f }.sorted()
-    return near.getOrNull(near.size / 2)?.takeIf { it > 0f }
+    var pitch = near.getOrNull(near.size / 2)?.takeIf { it > 0f } ?: return null
+    repeat(PITCH_REFINE_ROUNDS) {
+        var span = 0.0
+        var cells = 0
+        for (gap in gaps) {
+            val ratio = gap / pitch
+            val whole = ratio.roundToInt()
+            if (whole !in 1..MAX_PITCH_CELLS || abs(ratio - whole) > PITCH_CELL_TOLERANCE) continue
+            span += gap
+            cells += whole
+        }
+        if (cells > 0) pitch = (span / cells).toFloat()
+    }
+    return pitch
 }
 
 private data class ScoredSequence(val digits: String, val score: Double)
@@ -259,6 +282,9 @@ private const val MIN_SLOT_SUPPORT = 2
 private const val MIN_GAP_RATIO = 0.4f
 private const val MAX_GAP_RATIO = 1.5f
 private const val REGISTRATION_ROUNDS = 3
+private const val PITCH_REFINE_ROUNDS = 2
+private const val MAX_PITCH_CELLS = 4
+private const val PITCH_CELL_TOLERANCE = 0.35f
 private const val POSITION_PENALTY = 3.0
 private const val GLYPH_HALF_WIDTH = 0.35f
 private const val MIN_GLYPH_INK_RATIO = 0.5f
