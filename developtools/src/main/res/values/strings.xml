@@ -80,8 +80,8 @@
     <string name="develop_settings_title">Develop Settings</string>
     <string name="develop_settings_banner_summary">Internal tools for validating runtime flags, editor surfaces, and crash reporting.</string>
     <string name="develop_settings_section_gameplay">Gameplay Overrides</string>
+    <string name="develop_settings_section_tools">Debug Tools</string>
     <string name="develop_settings_section_supper_banner">SupperBanner</string>
-    <string name="develop_settings_section_tools">Internal Tools</string>
     <string name="develop_settings_assistant_badge">ANDROID DEV ASSISTANT</string>
     <string name="develop_settings_assistant_module_system_info">Module: System Information</string>
     <string name="develop_settings_assistant_module_quick_settings">Module: Quick Settings Launcher</string>
@@ -153,10 +153,14 @@ Installed browsers:
     <string name="contacts_address_display">Home address: %1$s</string>
     <string name="contacts_save">Save</string>
     <string name="develop_settings_notification_button">Test QR Tool Notification</string>
+    <string name="develop_settings_notification_summary">Post a test notification that opens the QR code tool.</string>
     <string name="develop_settings_camera_scan_button">Live QR Scan (CameraX)</string>
+    <string name="develop_settings_camera_scan_summary">Scan QR codes live through the CameraX pipeline.</string>
     <string name="develop_settings_api_debug_button">API Tool</string>
+    <string name="develop_settings_api_debug_summary">Send a request to any endpoint and inspect the response.</string>
     <string name="camera_scan_title">Live QR Scan</string>
     <string name="develop_settings_card_scan_button">Card Scan (ML Kit OCR)</string>
+    <string name="develop_settings_card_scan_summary">Read bank cards with on-device ML Kit OCR and OpenCV preprocessing.</string>
     <string name="card_scan_title">Card Scan</string>
     <string name="card_scan_back">Back</string>
     <string name="card_scan_scanning">Scanning. Keep the card in the scan area…</string>
@@ -241,6 +245,7 @@ Installed browsers:
     <string name="card_scan_bank_scb">Standard Chartered</string>
     <string name="card_scan_bank_citi">Citibank</string>
     <string name="develop_settings_ai_model_button">On-device AI model (Gemma 4)</string>
+    <string name="develop_settings_ai_model_summary">Import and switch the on-device Gemma model used for card reading.</string>
     <string name="ai_model_settings_title">On-device AI model</string>
     <string name="ai_model_settings_summary">On-device vision models read gallery cards that OCR misses. Models and card images never leave this device.</string>
     <string name="ai_model_settings_unsupported">This device cannot run the on-device model: it needs a 64-bit ARM CPU.</string>
@@ -401,10 +406,10 @@ Installed browsers:
     <string name="device_info_disk_scope">Internal storage</string>
     <string name="invincible_mode_on">Invincible mode enabled. No damage will be taken.</string>
     <string name="invincible_mode_off">Normal mode restored. Damage will be taken normally.</string>
-    <string name="rich_text_section_title">Rich Text</string>
-    <string name="rich_text_card_title">Rich Text Editor</string>
-    <string name="rich_text_card_summary">Test the built-in rich text editor with formatting, Markdown, and HTML support.</string>
-    <string name="test_rich_text_editor">Test Rich Text Editor</string>
+    <string name="internal_tools_card_title">Internal Tools</string>
+    <string name="internal_tools_card_summary">Developer utilities for rich text, PDFs, scanning, on-device models and API debugging.</string>
+    <string name="internal_tool_rich_text_title">Rich Text Editor</string>
+    <string name="internal_tool_rich_text_summary">Test the built-in rich text editor with formatting, Markdown, and HTML support.</string>
     <string name="rich_text_editor_title">Rich Text Editor</string>
     <string name="rich_text_mode_edit">EDIT</string>
     <string name="rich_text_mode_preview">PREVIEW</string>
@@ -413,6 +418,7 @@ Installed browsers:
     <string name="rich_text_example_json_failed">Could not load example JSON</string>
     <string name="pdf_reader_title">PDF Reader</string>
     <string name="pdf_reader_button">PDF Reader</string>
+    <string name="pdf_reader_summary">Open a local PDF file and page through it.</string>
     <string name="pdf_reader_choose_file">Choose PDF File</string>
     <string name="pdf_reader_open">Open</string>
     <string name="pdf_reader_empty_hint">Select a PDF file to start reading</string>

@@ -1,4 +1,5 @@
 import aircraft.buildlogic.registerLogCheck
+import aircraft.buildlogic.registerStringUsageCheck
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -84,6 +85,9 @@ registerLogCheck(
     "/utils/AppLog.kt",
     "Use AppLog instead of android.util.Log in production sources"
 )
+
+// Fails on keys in values/strings.xml that no shipped source references.
+registerStringUsageCheck("checkAppStringUsage")
 
 // Generates the repo-root app-update.json served to clients as the Remote
 // Config fallback (jsDelivr @main). latest_version tracks versionName;

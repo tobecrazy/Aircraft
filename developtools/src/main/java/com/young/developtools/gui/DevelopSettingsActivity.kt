@@ -35,7 +35,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -60,6 +59,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -106,6 +107,8 @@ private val StatusInactiveBg = Color(0x18FFFFFF)
 private val StatusInactiveBorder = Color(0x28FFFFFF)
 private val RejectBg = Color(0x1A161A26)
 private val DangerRed = Color(0xFFFF5555)
+private val ToolsAccent = Color(0xFFFF9F3C)
+private val ToolsSectionLabel = Color(0xFFFFC98A)
 private val BannerAccent = Color(0xFF4EA1FF)
 private val BannerSectionLabel = Color(0xFF8CC6FF)
 private val DangerBadgeText = Color(0xFFFF6F7E)
@@ -501,39 +504,27 @@ internal fun DevelopSettingsScreen(
                 }
             }
 
-            ToolButton(
-                textRes = R.string.pdf_reader_button,
-                onClick = onOpenPdfReader,
-                modifier = Modifier
-                    .padding(top = 16.dp)
-                    .testTag("btn_pdf_reader")
-            )
-
-            SectionHeader(R.string.develop_settings_section_tools, AccentGreen, SectionLabel)
+            SectionHeader(R.string.develop_settings_section_tools, ToolsAccent, ToolsSectionLabel)
 
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 10.dp),
+                    .padding(top = 10.dp)
+                    .testTag("internal_tools_panel"),
                 shape = RoundedCornerShape(16.dp),
                 color = PanelBg,
                 border = BorderStroke(1.dp, PanelBorder)
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                    BadgePill(
-                        text = stringResource(R.string.rich_text_section_title),
-                        tint = TextBright
-                    )
                     Text(
-                        text = stringResource(R.string.rich_text_card_title),
+                        text = stringResource(R.string.internal_tools_card_title),
                         color = Color.White,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        modifier = Modifier.padding(top = 12.dp)
+                        fontFamily = FontFamily.Monospace
                     )
                     Text(
-                        text = stringResource(R.string.rich_text_card_summary),
+                        text = stringResource(R.string.internal_tools_card_summary),
                         color = TextSubtle,
                         fontSize = 12.sp,
                         lineHeight = 15.sp,
@@ -541,47 +532,54 @@ internal fun DevelopSettingsScreen(
                         modifier = Modifier.padding(top = 6.dp)
                     )
 
-                    ToolButton(
-                        textRes = R.string.test_rich_text_editor,
+                    // Each row names its own tool, so the panel header stays a neutral group label.
+                    InternalToolRow(
+                        titleRes = R.string.internal_tool_rich_text_title,
+                        summaryRes = R.string.internal_tool_rich_text_summary,
                         onClick = onOpenRichText,
-                        modifier = Modifier
-                            .padding(top = 14.dp)
-                            .testTag("btn_test_rich_text")
+                        modifier = Modifier.testTag("btn_test_rich_text")
                     )
-                    ToolButton(
-                        textRes = R.string.develop_settings_notification_button,
+                    ToolRowDivider()
+                    InternalToolRow(
+                        titleRes = R.string.pdf_reader_button,
+                        summaryRes = R.string.pdf_reader_summary,
+                        onClick = onOpenPdfReader,
+                        modifier = Modifier.testTag("btn_pdf_reader")
+                    )
+                    ToolRowDivider()
+                    InternalToolRow(
+                        titleRes = R.string.develop_settings_notification_button,
+                        summaryRes = R.string.develop_settings_notification_summary,
                         onClick = onNotificationTest,
-                        modifier = Modifier
-                            .padding(top = 10.dp)
-                            .testTag("btn_notification")
+                        modifier = Modifier.testTag("btn_notification")
                     )
-                    ToolButton(
-                        textRes = R.string.develop_settings_camera_scan_button,
+                    ToolRowDivider()
+                    InternalToolRow(
+                        titleRes = R.string.develop_settings_camera_scan_button,
+                        summaryRes = R.string.develop_settings_camera_scan_summary,
                         onClick = onOpenCameraScan,
-                        modifier = Modifier
-                            .padding(top = 10.dp)
-                            .testTag("btn_camera_scan")
+                        modifier = Modifier.testTag("btn_camera_scan")
                     )
-                    ToolButton(
-                        textRes = R.string.develop_settings_card_scan_button,
+                    ToolRowDivider()
+                    InternalToolRow(
+                        titleRes = R.string.develop_settings_card_scan_button,
+                        summaryRes = R.string.develop_settings_card_scan_summary,
                         onClick = onOpenCardScan,
-                        modifier = Modifier
-                            .padding(top = 10.dp)
-                            .testTag("btn_card_scan")
+                        modifier = Modifier.testTag("btn_card_scan")
                     )
-                    ToolButton(
-                        textRes = R.string.develop_settings_ai_model_button,
+                    ToolRowDivider()
+                    InternalToolRow(
+                        titleRes = R.string.develop_settings_ai_model_button,
+                        summaryRes = R.string.develop_settings_ai_model_summary,
                         onClick = onOpenAiModel,
-                        modifier = Modifier
-                            .padding(top = 10.dp)
-                            .testTag("btn_ai_model")
+                        modifier = Modifier.testTag("btn_ai_model")
                     )
-                    ToolButton(
-                        textRes = R.string.develop_settings_api_debug_button,
+                    ToolRowDivider()
+                    InternalToolRow(
+                        titleRes = R.string.develop_settings_api_debug_button,
+                        summaryRes = R.string.develop_settings_api_debug_summary,
                         onClick = onOpenApiDebug,
-                        modifier = Modifier
-                            .padding(top = 10.dp)
-                            .testTag("btn_api_debug")
+                        modifier = Modifier.testTag("btn_api_debug")
                     )
                 }
             }
@@ -812,7 +810,7 @@ private fun BadgePill(
     Box(
         modifier = modifier.then(
             if (onClick != null) {
-                Modifier.clickable(onClick = onClick).heightIn(min = 48.dp)
+                Modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp)
             } else {
                 Modifier
             }
@@ -986,28 +984,65 @@ private fun TransitionField(
     )
 }
 
+/**
+ * One tappable tool entry inside the Internal Tools panel: the whole row is the target and the
+ * chevron only hints that it navigates. Every row carries its own title and summary.
+ */
 @Composable
-private fun ToolButton(textRes: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    // Accent-derived (not a literal green) so the fill follows the selected theme, and kept
-    // very light: the 1dp border plus the accent text carry the button, the fill only hints.
-    Button(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(4.dp),
-        border = BorderStroke(1.dp, AccentGreen.copy(alpha = 0.40f)),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = AccentGreen.copy(alpha = 0.06f),
-            contentColor = AccentGreen
-        )
+private fun InternalToolRow(
+    titleRes: Int,
+    summaryRes: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            // Role.Button keeps TalkBack from announcing the row as plain text; the 56dp minimum
+            // holds the 48dp touch target even when a summary collapses to one short line.
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(titleRes),
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace
+            )
+            Text(
+                text = stringResource(summaryRes),
+                color = TextSubtle,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
         Text(
-            text = stringResource(textRes),
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
+            text = "\u203A",
+            color = AccentGreen,
+            fontSize = 20.sp,
             fontFamily = FontFamily.Monospace,
-            letterSpacing = 0.15.sp
+            // Decorative: TalkBack must not read the glyph, the row title carries the meaning.
+            modifier = Modifier
+                .padding(start = 10.dp)
+                .clearAndSetSemantics {}
         )
     }
+}
+
+@Composable
+private fun ToolRowDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(HeroDivider)
+    )
 }
 
 @Composable

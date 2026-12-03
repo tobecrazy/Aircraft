@@ -80,8 +80,8 @@
     <string name="develop_settings_title">開發設置</string>
     <string name="develop_settings_banner_summary">用於驗證運行時開關、編輯器界面和崩潰上報的內部工具。</string>
     <string name="develop_settings_section_gameplay">玩法覆蓋</string>
+    <string name="develop_settings_section_tools">偵錯工具</string>
     <string name="develop_settings_section_supper_banner">SupperBanner</string>
-    <string name="develop_settings_section_tools">內部工具</string>
     <string name="develop_settings_assistant_badge">ANDROID DEV ASSISTANT</string>
     <string name="develop_settings_assistant_module_system_info">模塊：系統信息</string>
     <string name="develop_settings_assistant_module_quick_settings">模塊：快捷設置入口</string>
@@ -153,10 +153,14 @@ UA：%5$s
     <string name="contacts_address_display">住址：%1$s</string>
     <string name="contacts_save">保存</string>
     <string name="develop_settings_notification_button">測試 QR 工具通知</string>
+    <string name="develop_settings_notification_summary">傳送一則點擊後開啟 QR 工具的測試通知。</string>
     <string name="develop_settings_camera_scan_button">實時掃碼 (CameraX)</string>
+    <string name="develop_settings_camera_scan_summary">透過 CameraX 即時辨識 QR Code。</string>
     <string name="develop_settings_api_debug_button">API 工具</string>
+    <string name="develop_settings_api_debug_summary">向任意介面位址發起請求並檢視回應。</string>
     <string name="camera_scan_title">實時掃碼</string>
     <string name="develop_settings_card_scan_button">卡片掃描 (ML Kit OCR)</string>
+    <string name="develop_settings_card_scan_summary">使用裝置端 ML Kit OCR 與 OpenCV 預處理辨識金融卡。</string>
     <string name="card_scan_title">卡片掃描</string>
     <string name="card_scan_back">返回</string>
     <string name="card_scan_scanning">掃描中，請勿離開掃描內容...</string>
@@ -241,6 +245,7 @@ UA：%5$s
     <string name="card_scan_bank_scb">渣打銀行</string>
     <string name="card_scan_bank_citi">花旗銀行</string>
     <string name="develop_settings_ai_model_button">裝置端 AI 模型 (Gemma 4)</string>
+    <string name="develop_settings_ai_model_summary">匯入並切換卡片辨識使用的裝置端 Gemma 模型。</string>
     <string name="ai_model_settings_title">裝置端 AI 模型</string>
     <string name="ai_model_settings_summary">裝置端視覺模型用於識別 OCR 讀不出的相簿卡片。模型和卡片圖片都不會離開本機。</string>
     <string name="ai_model_settings_unsupported">本裝置無法執行裝置端模型：需要 64 位元 ARM 處理器。</string>
@@ -401,10 +406,10 @@ UA：%5$s
     <string name="device_info_disk_scope">內部儲存</string>
     <string name="invincible_mode_on">你已經進入無敵模式。該模式下被攻擊不掉血。</string>
     <string name="invincible_mode_off">你已經恢復正常模式。該模式下正常掉血。</string>
-    <string name="rich_text_section_title">富文本</string>
-    <string name="rich_text_card_title">富文本編輯器</string>
-    <string name="rich_text_card_summary">測試內置富文本編輯器，支持格式化、Markdown 和 HTML。</string>
-    <string name="test_rich_text_editor">測試富文本編輯器</string>
+    <string name="internal_tools_card_title">內部工具</string>
+    <string name="internal_tools_card_summary">開發除錯用的內置工具：富文本、PDF、掃碼、裝置端模型與 API 調試。</string>
+    <string name="internal_tool_rich_text_title">富文本編輯器</string>
+    <string name="internal_tool_rich_text_summary">測試內置富文本編輯器，支持格式化、Markdown 和 HTML。</string>
     <string name="rich_text_editor_title">富文本編輯器</string>
     <string name="rich_text_mode_edit">編輯</string>
     <string name="rich_text_mode_preview">預覽</string>
@@ -413,6 +418,7 @@ UA：%5$s
     <string name="rich_text_example_json_failed">無法加載示例 JSON</string>
     <string name="pdf_reader_title">PDF 閱讀器</string>
     <string name="pdf_reader_button">PDF 閱讀器</string>
+    <string name="pdf_reader_summary">開啟本機 PDF 檔案並逐頁閱讀。</string>
     <string name="pdf_reader_choose_file">選擇 PDF 文件</string>
     <string name="pdf_reader_open">打開</string>
     <string name="pdf_reader_empty_hint">請選擇一個 PDF 文件開始閱讀</string>

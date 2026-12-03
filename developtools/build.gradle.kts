@@ -1,4 +1,5 @@
 import aircraft.buildlogic.registerLogCheck
+import aircraft.buildlogic.registerStringUsageCheck
 
 plugins {
     id("aircraft.android.library")
@@ -20,6 +21,9 @@ registerLogCheck(
     "/utils/DevLog.kt",
     "Use DevLog instead of android.util.Log in developtools production sources"
 )
+
+// Mirrors :app's checkAppStringUsage for this module's own strings.
+registerStringUsageCheck("checkDevStringUsage")
 
 dependencies {
     implementation(project(":richtexteditor"))
