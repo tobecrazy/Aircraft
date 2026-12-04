@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.Composable
@@ -35,7 +34,6 @@ val DividerGreen: Color
 val TextBright = Color(0xFFD8E0EF)
 val TextBody = Color(0xFFCDD2E0)
 val TextSubtle = Color(0xFFAAB4C8)
-val TextMuted = Color(0x88FFFFFF)
 
 val FlashSurface = Color(0xFF151A24)
 val FlashCritical = Color(0xFFFF6F7E)
@@ -104,25 +102,6 @@ fun AircraftTheme(content: @Composable () -> Unit) {
     val colorScheme = remember(theme, context) { aircraftColorScheme(context, theme) }
     MaterialTheme(colorScheme = colorScheme, content = content)
 }
-
-// Switch track follows SwitchCompat's rendered look: solid white pill when checked,
-// dark pill when not; the accent only ever paints the thumb.
-private val SwitchTrackOn = Color(0xFFFFFFFF)
-private val SwitchTrackOff = Color(0xFF1F2330)
-private val SwitchThumbOff = Color(0xFF8F939E)
-
-/** Single switch palette for every screen. */
-@Composable
-fun aircraftSwitchColors() = SwitchDefaults.colors(
-    checkedThumbColor = AccentGreen,
-    checkedTrackColor = SwitchTrackOn,
-    checkedBorderColor = SwitchTrackOn,
-    uncheckedThumbColor = SwitchThumbOff,
-    uncheckedTrackColor = SwitchTrackOff,
-    uncheckedBorderColor = SwitchTrackOff,
-    disabledCheckedTrackColor = SwitchTrackOn.copy(alpha = 0.35f),
-    disabledUncheckedTrackColor = SwitchTrackOff.copy(alpha = 0.6f)
-)
 
 /** Thin accent divider under/above screen headers. */
 @Composable

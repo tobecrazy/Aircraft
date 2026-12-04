@@ -20,11 +20,6 @@ class AiPrefs(context: Context) {
         ?.takeIf { it in THEME_IDS }
         ?: THEME_GREEN
 
-    fun setTheme(theme: String) {
-        require(theme in THEME_IDS) { "unknown theme: $theme" }
-        prefs.edit { putString(KEY_THEME, theme) }
-    }
-
     fun isDeveloperOptionsUnlocked(): Boolean =
         prefs.getBoolean(KEY_DEVELOPER_OPTIONS_UNLOCKED, false)
 

@@ -131,6 +131,20 @@ class OnDeviceAiModelStoreTest {
     }
 
     @Test
+    fun `legacy prefs keys still drive model selection and failure records`() {
+        // The extraction must not rename the persisted keys: write them as the
+        // old DevPrefs did, then read through the new AiPrefs.
+        context.getSharedPreferences("aircraft_prefs", Context.MODE_PRIVATE).edit()
+            .putString("card_ai_selected_model", E2B)
+            .putStringSet("card_ai_unloadable_models", setOf("legacy|1"))
+            .commit()
+
+        val prefs = AiPrefs(context)
+        assertEquals(E2B, prefs.getSelectedCardAiModel())
+        assertEquals(setOf("legacy|1"), prefs.getUnloadableCardAiModels())
+    }
+
+    @Test
     fun `deleting the chosen model returns the scanner to automatic`() = runBlocking {
         install(E4B)
         install(E2B)
