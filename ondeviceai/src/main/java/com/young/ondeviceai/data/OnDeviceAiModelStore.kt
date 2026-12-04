@@ -1,4 +1,4 @@
-package com.young.developtools.utils
+package com.young.ondeviceai.data
 
 import android.content.Context
 import android.net.Uri
@@ -9,6 +9,8 @@ import android.provider.OpenableColumns
 import androidx.annotation.VisibleForTesting
 import com.google.ai.edge.litertlm.ModelInfo
 import com.google.ai.edge.litertlm.ModelType
+import com.young.ondeviceai.utils.AiLog
+import com.young.ondeviceai.utils.AiPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -145,10 +147,10 @@ interface AiModelStore {
  * A model is valid when its metadata says it is a language model that accepts
  * images; the result is cached per file version ([loadKey]). A valid model can
  * still fail to load on a given device (an op its GPU driver lacks, a graph the
- * CPU runtime cannot prepare); [markUnloadable] keeps that verdict in [DevPrefs]
+ * CPU runtime cannot prepare); [markUnloadable] keeps that verdict in [AiPrefs]
  * until the file changes or the app is updated, so later launches neither offer
  * it nor spend seconds retrying it. The user's choice ([select]) is kept in
- * [DevPrefs] and only reorders [usableModels]: when the chosen model is deleted
+ * [AiPrefs] and only reorders [usableModels]: when the chosen model is deleted
  * or fails to load, the scanner falls back to the next.
  *
  * Replacing or deleting a file a loaded engine still maps is safe: the old
@@ -162,7 +164,7 @@ class OnDeviceAiModelStore(
 ) : AiModelStore {
 
     private val appContext = context.applicationContext
-    private val prefs = DevPrefs(appContext)
+    private val prefs = AiPrefs(appContext)
 
     private fun directory(): File? = appContext.getExternalFilesDir(null)
 
@@ -205,14 +207,14 @@ class OnDeviceAiModelStore(
         val model = models().firstOrNull { it.fileName == fileName }
         val accepted = model != null && model.installed && model.problem == null && !model.unusable
         if (accepted) prefs.setSelectedCardAiModel(fileName)
-        DevLog.i(TAG, "select model=$fileName accepted=$accepted")
+        AiLog.i(TAG, "select model=$fileName accepted=$accepted")
         accepted
     }
 
     override fun markUnloadable(model: File) {
         val entry = model.unloadableEntry()
         updateUnloadable { it += entry }
-        DevLog.i(TAG, "model=${model.name} marked unloadable until the file changes or the app is updated")
+        AiLog.i(TAG, "model=${model.name} marked unloadable until the file changes or the app is updated")
     }
 
     override suspend fun import(source: Uri, onProgress: (Int) -> Unit): ModelImportResult {
@@ -224,10 +226,10 @@ class OnDeviceAiModelStore(
                 copiedBytes = it
             }
         } catch (error: Exception) {
-            DevLog.w(TAG, "import FAILED picked=${picked ?: "-"} ${error.summary()}")
+            AiLog.w(TAG, "import FAILED picked=${picked ?: "-"} ${error.summary()}")
             throw error
         }
-        DevLog.i(
+        AiLog.i(
             TAG,
             "import $result picked=${picked ?: "-"} copiedMB=${if (copiedBytes < 0) "-" else copiedBytes shr 20} " +
                 "ms=${SystemClock.elapsedRealtime() - startedAt}",
@@ -246,7 +248,7 @@ class OnDeviceAiModelStore(
             problems.remove(key)
             if (prefs.getSelectedCardAiModel() == fileName) prefs.setSelectedCardAiModel(null)
         }
-        DevLog.i(TAG, "delete model=$fileName deleted=$deleted")
+        AiLog.i(TAG, "delete model=$fileName deleted=$deleted")
         deleted
     }
 

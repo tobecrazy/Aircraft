@@ -12,6 +12,7 @@ import com.young.developtools.data.CardType
 import com.young.developtools.data.isLuhnValid
 import com.young.developtools.data.parseAiBankReply
 import com.young.developtools.data.parseAiIdPortraitReply
+import com.young.ondeviceai.utils.AiLog
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -40,8 +41,8 @@ class GemmaCardReaderTest {
     @Before
     fun setUp() {
         // Emits the redacted CardScanAi trace: `adb logcat -s CardScanAi`.
-        logWasEnabled = DevLog.enabled
-        DevLog.enabled = true
+        logWasEnabled = AiLog.enabled
+        AiLog.enabled = true
         reader = GemmaCardReader(InstrumentationRegistry.getInstrumentation().targetContext)
         assumeTrue("No on-device card model installed", reader.installedModel() != null)
     }
@@ -49,7 +50,7 @@ class GemmaCardReaderTest {
     @After
     fun tearDown() {
         if (::reader.isInitialized) reader.close()
-        DevLog.enabled = logWasEnabled
+        AiLog.enabled = logWasEnabled
     }
 
     @Test

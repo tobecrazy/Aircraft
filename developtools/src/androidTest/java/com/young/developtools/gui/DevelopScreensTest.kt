@@ -5,6 +5,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.young.developtools.R
+import com.young.ondeviceai.R as AiR
+import com.young.ondeviceai.gui.OnDeviceAiSettingsActivity
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -45,8 +47,8 @@ class DevelopScreensTest {
     @Test
     fun onDeviceAiSettingsScreenRenders() {
         withScreen(OnDeviceAiSettingsActivity::class.java) { screen ->
-            assertTrue("ai model title", screen.waitForText(R.string.ai_model_settings_title))
-            assertTrue("ai model summary", screen.waitForText(R.string.ai_model_settings_summary))
+            assertTrue("ai model title", screen.waitForText(AiR.string.ai_model_settings_title))
+            assertTrue("ai model summary", screen.waitForText(AiR.string.ai_model_settings_summary))
         }
     }
 

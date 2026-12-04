@@ -15,6 +15,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.young.developtools.R
 import com.young.developtools.DevTools
 import com.young.developtools.utils.DevPrefs
+import com.young.ondeviceai.gui.OnDeviceAiSettingsActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -133,8 +134,9 @@ class DevelopSettingsActivityTest {
         ActivityScenario.launch(DevelopSettingsActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val rootNode = root(activity)
+                // The panel spans the capped column; the tool rows inside it are inset by its padding.
                 val node = findAllNodes(rootNode).first {
-                    it.config.getOrNull(SemanticsProperties.TestTag) == "btn_pdf_reader"
+                    it.config.getOrNull(SemanticsProperties.TestTag) == "internal_tools_panel"
                 }
                 val density = activity.resources.displayMetrics.density
                 val bounds = node.boundsInRoot

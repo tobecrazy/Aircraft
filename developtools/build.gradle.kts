@@ -1,4 +1,5 @@
 import aircraft.buildlogic.registerLogCheck
+import aircraft.buildlogic.registerStringUsageCheck
 
 plugins {
     id("aircraft.android.library")
@@ -21,9 +22,13 @@ registerLogCheck(
     "Use DevLog instead of android.util.Log in developtools production sources"
 )
 
+// Mirrors :app's checkAppStringUsage for this module's own strings.
+registerStringUsageCheck("checkDevStringUsage")
+
 dependencies {
     implementation(project(":richtexteditor"))
     implementation(project(":supperbanner"))
+    implementation(project(":ondeviceai"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
@@ -50,8 +55,6 @@ dependencies {
     implementation(libs.mlkit.text.recognition.chinese)
     // Local-contrast filters for embossed card numbers whose ink matches the card face.
     implementation(libs.opencv)
-    // On-device Gemma 4 vision fallback for cards ML Kit cannot read; the model file is side-loaded.
-    implementation(libs.litertlm.android)
     implementation(libs.coroutines.play.services)
 
     implementation(libs.coil.compose)

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_model_settings_import">导入 AI 模型</string>
+    <string name="ai_model_settings_importing">正在导入 AI 模型… %1$d%%</string>
+    <string name="ai_model_settings_import_done">AI 模型已导入。</string>
+    <string name="ai_model_settings_import_unsupported">请选择 .litertlm 模型文件。</string>
+    <string name="ai_model_settings_import_no_space">存储空间不足，无法导入模型。</string>
+    <string name="ai_model_settings_import_failed">无法导入模型文件。</string>
+    <string name="ai_model_settings_title">端侧 AI 模型</string>
+    <string name="ai_model_settings_summary">端侧视觉模型用于识别 OCR 读不出的相册卡片。模型和卡片图片都不会离开本机。</string>
+    <string name="ai_model_settings_unsupported">本设备无法运行端侧模型：需要 64 位 ARM 处理器。</string>
+    <string name="ai_model_settings_section_models">模型</string>
+    <string name="ai_model_settings_status_active">使用中</string>
+    <string name="ai_model_settings_status_installed">已安装</string>
+    <string name="ai_model_settings_status_missing">未安装</string>
+    <string name="ai_model_settings_status_unusable">本机无法加载：请改用其他模型</string>
+    <string name="ai_model_settings_note_e4b">首选：识别细小凸印数字效果最好。</string>
+    <string name="ai_model_settings_note_e2b">备选：体积更小，加载更快。</string>
+    <string name="ai_model_settings_delete">删除</string>
+    <string name="ai_model_settings_delete_title">删除模型？</string>
+    <string name="ai_model_settings_delete_message">将从本机删除 %1$s，之后可以重新导入。</string>
+    <string name="ai_model_settings_deleted">模型已删除。</string>
+    <string name="ai_model_settings_delete_failed">无法删除模型。</string>
+    <string name="ai_model_settings_section_folder">模型目录</string>
+    <string name="ai_model_settings_adb_hint">也可以用 adb 复制模型（请先打开一次本页面以创建目录）：</string>
+    <string name="ai_model_settings_import_kept">该模型已导入，已保留现有文件。</string>
+    <string name="ai_model_settings_import_invalid">该模型不支持图像输入，无法识别卡片。未替换任何文件。</string>
+    <string name="ai_model_settings_problem_no_vision">不支持图像输入，无法识别卡片</string>
+    <string name="ai_model_settings_problem_not_llm">不是语言模型</string>
+    <string name="ai_model_settings_problem_unreadable">无法读取的模型文件</string>
+    <string name="ai_model_settings_note_other">其他视觉模型：识别提示词针对 Gemma 4 调优。</string>
+    <string name="ai_model_settings_use">使用</string>
+    <string name="ai_model_settings_switch_title">切换 AI 模型？</string>
+    <string name="ai_model_settings_switch_message">卡片识别将从下一次 AI 识别开始使用 %1$s。首次识别需要加载模型，耗时较长。</string>
+    <string name="ai_model_settings_switch_confirm">切换</string>
+    <string name="ai_model_settings_switched">已切换到 %1$s。</string>
+    <string name="ai_model_settings_switch_failed">无法使用该模型。</string>
+    <string name="ai_model_settings_back">返回</string>
+    <string name="ai_model_settings_cancel">取消</string>
+</resources>

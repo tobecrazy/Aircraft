@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- GPU backend of the on-device vision model. Optional: without them the
+             engine falls back to the CPU. -->
+        <uses-native-library
+            android:name="libOpenCL.so"
+            android:required="false" />
+        <uses-native-library
+            android:name="libvndksupport.so"
+            android:required="false" />
+
+        <!-- Theme.Aircraft.Common resolves from :app at merge time. -->
+        <activity
+            android:name=".gui.OnDeviceAiSettingsActivity"
+            android:exported="false"
+            android:label="@string/ai_model_settings_title"
+            android:theme="@style/Theme.Aircraft.Common" />
+    </application>
+
+</manifest>

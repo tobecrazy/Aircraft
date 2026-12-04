@@ -192,6 +192,7 @@ import com.young.developtools.utils.DeveloperMode
 import com.young.developtools.utils.GemmaCardReader
 import com.young.developtools.utils.ImagePreprocessor
 import com.young.developtools.utils.ImageQuality
+import com.young.ondeviceai.gui.OnDeviceAiSettingsActivity
 import com.young.developtools.viewmodel.AiModelStatus
 import com.young.developtools.viewmodel.CardScanUiState
 import com.young.developtools.viewmodel.CardScanViewModel

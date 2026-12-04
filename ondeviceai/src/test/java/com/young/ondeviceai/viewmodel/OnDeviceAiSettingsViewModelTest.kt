@@ -1,11 +1,11 @@
-package com.young.developtools.viewmodel
+package com.young.ondeviceai.viewmodel
 
 import android.net.Uri
-import com.young.developtools.R
-import com.young.developtools.utils.AiModelStore
-import com.young.developtools.utils.ModelImportResult
-import com.young.developtools.utils.ModelProblem
-import com.young.developtools.utils.OnDeviceAiModel
+import com.young.ondeviceai.R
+import com.young.ondeviceai.data.AiModelStore
+import com.young.ondeviceai.data.ModelImportResult
+import com.young.ondeviceai.data.ModelProblem
+import com.young.ondeviceai.data.OnDeviceAiModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

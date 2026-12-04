@@ -1,19 +1,14 @@
 package com.young.developtools.data
 
-import com.young.developtools.utils.SUPPORTED_CARD_AI_MODELS
-import com.young.developtools.utils.installedCardAiModels
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 
 class CardAiReplyTest {
 
-    @get:Rule
-    val folder = TemporaryFolder()
 
     private val visa = "4242424242424242"
     private val validId = "11010519491231002X"
@@ -326,23 +321,4 @@ class CardAiReplyTest {
         assertEquals("combine views=3 lengths=[18, 19, 0] ocr=none verdict=VERIFIED(len=19,scheme=UNIONPAY)", trace)
     }
 
-    @Test
-    fun `installed models are listed recommended first, then any other model by name`() {
-        val directory = folder.root
-        assertTrue(installedCardAiModels(null).isEmpty())
-        assertTrue(installedCardAiModels(directory).isEmpty())
-
-        java.io.File(directory, ".gemma-4-E4B-it.litertlm.part").writeText("x")
-        java.io.File(directory, "gemma-4-E4B-it.litertlm").createNewFile()
-        java.io.File(directory, "readme.txt").writeText("x")
-        assertTrue(installedCardAiModels(directory).isEmpty())
-
-        java.io.File(directory, "Qwen3-ASR-1.7B-15s.litertlm").writeText("x")
-        java.io.File(directory, SUPPORTED_CARD_AI_MODELS[1]).writeText("x")
-        java.io.File(directory, SUPPORTED_CARD_AI_MODELS[0]).writeText("x")
-        assertEquals(
-            SUPPORTED_CARD_AI_MODELS + "Qwen3-ASR-1.7B-15s.litertlm",
-            installedCardAiModels(directory).map { it.name },
-        )
-    }
 }
