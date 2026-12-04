@@ -1,7 +1,7 @@
 [versions]
 agp = "9.5.3"
 ksp = "2.3.14"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 google-services = "4.6.0"
 crashlytics-plugin = "3.0.8"
 zxing = "3.5.4"
