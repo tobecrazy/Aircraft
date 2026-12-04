@@ -38,6 +38,8 @@ class OnDeviceAiSettingsActivityTest {
     private fun show(
         state: OnDeviceAiSettingsUiState,
         onImport: () -> Unit = {},
+        onDownload: (String) -> Unit = {},
+        onClearCache: () -> Unit = {},
         onDelete: (String) -> Unit = {},
         onSwitch: (String) -> Unit = {},
         onOpenChat: () -> Unit = {},
@@ -48,6 +50,8 @@ class OnDeviceAiSettingsActivityTest {
                     uiState = state,
                     onBack = {},
                     onImport = onImport,
+                    onDownload = onDownload,
+                    onClearCache = onClearCache,
                     onDelete = onDelete,
                     onSwitch = onSwitch,
                     onOpenChat = onOpenChat,
@@ -154,6 +158,105 @@ class OnDeviceAiSettingsActivityTest {
             .assertIsDisplayed()
         composeRule.onNodeWithTag("btn_import_ai_model").assertIsNotEnabled()
         composeRule.onNodeWithTag("btn_delete_$E2B").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `a missing catalog model shows its download size and can be downloaded`() {
+        val downloads = mutableListOf<String>()
+        show(
+            OnDeviceAiSettingsUiState(
+                models = listOf(OnDeviceAiModel(E4B, 0, installed = false, downloadSizeBytes = 3_659_530_240)),
+            ),
+            onDownload = { downloads += it },
+        )
+
+        composeRule.onNodeWithTag("btn_download_$E4B").assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_status_missing)).assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_delete_$E4B").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("btn_download_$E4B").performClick()
+        assertEquals(listOf(E4B), downloads)
+    }
+
+    @Test
+    fun `a download with kept bytes is offered as resume`() {
+        val downloads = mutableListOf<String>()
+        show(
+            OnDeviceAiSettingsUiState(
+                models = listOf(
+                    OnDeviceAiModel(
+                        E4B,
+                        sizeBytes = 0,
+                        installed = false,
+                        downloadSizeBytes = 3_659_530_240,
+                        keptBytes = 1_000_000_000,
+                    )
+                ),
+            ),
+            onDownload = { downloads += it },
+        )
+
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_resume)).assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_download_$E4B").performClick()
+        assertEquals(listOf(E4B), downloads)
+    }
+
+    @Test
+    fun `a model with no catalog entry gets no download button`() {
+        show(OnDeviceAiSettingsUiState(models = listOf(OnDeviceAiModel("other.litertlm", 0, installed = false))))
+
+        composeRule.onNodeWithTag("btn_download_other.litertlm").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a running download shows its percentage and locks other actions`() {
+        show(
+            OnDeviceAiSettingsUiState(
+                models = listOf(OnDeviceAiModel(E4B, 0, installed = false, downloadSizeBytes = 3_659_530_240)),
+                downloadingModel = E4B,
+                downloadProgress = 42,
+            ),
+        )
+
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.ai_model_settings_downloading, 42))
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_download_$E4B").assertDoesNotExist()
+        composeRule.onNodeWithTag("btn_import_ai_model").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `kept downloads show their size and a one-tap clear`() {
+        var cleared = 0
+        show(
+            OnDeviceAiSettingsUiState(models = models, cachedDownloadBytes = 1_500_000_000),
+            onClearCache = { cleared++ },
+        )
+
+        composeRule.onNodeWithTag("txt_ai_cache_size").assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_cache_title)).assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_clear_download_cache").performClick()
+        assertEquals(1, cleared)
+    }
+
+    @Test
+    fun `no cache panel without kept downloads`() {
+        show(OnDeviceAiSettingsUiState(models = models))
+
+        composeRule.onNodeWithTag("btn_clear_download_cache").assertDoesNotExist()
+    }
+
+    @Test
+    fun `clearing the cache is disabled while a transfer runs`() {
+        show(
+            OnDeviceAiSettingsUiState(
+                models = models,
+                cachedDownloadBytes = 1_000,
+                downloadingModel = E2B,
+                downloadProgress = 10,
+            ),
+        )
+
+        composeRule.onNodeWithTag("btn_clear_download_cache").assertIsNotEnabled()
     }
 
     @Test

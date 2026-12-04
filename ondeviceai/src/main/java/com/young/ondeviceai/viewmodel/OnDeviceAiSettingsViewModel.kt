@@ -29,15 +29,22 @@ data class OnDeviceAiSettingsUiState(
     val models: List<OnDeviceAiModel> = emptyList(),
     /** 0–100 while a model file is being copied in, null otherwise. */
     val importProgress: Int? = null,
+    /** The catalog model being fetched, null when no download is running. */
+    val downloadingModel: String? = null,
+    /** 0–100 while [downloadingModel] is being fetched. */
+    val downloadProgress: Int = 0,
+    /** Bytes kept from interrupted downloads, resumable or removable. */
+    val cachedDownloadBytes: Long = 0,
     /** True while a switch is being applied, so a second tap cannot race it. */
     val isSwitching: Boolean = false,
     /** For the screen to show and then [OnDeviceAiSettingsViewModel.consumeMessage]. */
     val message: AiSettingsMessage? = null,
 ) {
     val isImporting: Boolean get() = importProgress != null
+    val isDownloading: Boolean get() = downloadingModel != null
 
-    /** Import, delete and switch are mutually exclusive. */
-    val isBusy: Boolean get() = isImporting || isSwitching
+    /** Import, download, delete and switch are mutually exclusive. */
+    val isBusy: Boolean get() = isImporting || isDownloading || isSwitching
 }
 
 /**
@@ -60,6 +67,31 @@ class OnDeviceAiSettingsViewModel(
     /** Re-reads the folder; called on resume because adb can copy a model in meanwhile. */
     fun refresh() {
         viewModelScope.launch(ioDispatcher) { reload() }
+    }
+
+    /** Downloads a catalog model the screen listed as [OnDeviceAiModel.canDownload]. */
+    fun downloadModel(fileName: String) {
+        val state = _uiState.value
+        if (!store.isSupported || state.isBusy) return
+        if (state.models.none { it.fileName == fileName && it.canDownload }) return
+        _uiState.update { it.copy(downloadingModel = fileName, downloadProgress = 0) }
+        viewModelScope.launch(ioDispatcher) {
+            val result = try {
+                store.download(fileName) { progress -> _uiState.update { it.copy(downloadProgress = progress) } }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                ModelImportResult.FAILED
+            }
+            reload()
+            _uiState.update {
+                it.copy(
+                    downloadingModel = null,
+                    downloadProgress = 0,
+                    message = AiSettingsMessage(result.downloadMessageRes()),
+                )
+            }
+        }
     }
 
     fun importModel(source: Uri) {
@@ -126,6 +158,29 @@ class OnDeviceAiSettingsViewModel(
         }
     }
 
+    /** Drops every incomplete download; installed models are untouched. */
+    fun clearDownloadCache() {
+        if (_uiState.value.isBusy) return
+        viewModelScope.launch(ioDispatcher) {
+            val cleared = try {
+                store.clearDownloadCache()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                false
+            }
+            reload()
+            _uiState.update {
+                it.copy(
+                    message = AiSettingsMessage(
+                        if (cleared) R.string.ai_model_settings_cache_cleared
+                        else R.string.ai_model_settings_cache_clear_failed
+                    )
+                )
+            }
+        }
+    }
+
     fun consumeMessage() {
         _uiState.update { it.copy(message = null) }
     }
@@ -133,7 +188,8 @@ class OnDeviceAiSettingsViewModel(
     private fun reload() {
         val models = store.models()
         val directory = store.directoryPath()
-        _uiState.update { it.copy(models = models, directoryPath = directory) }
+        val cached = store.downloadCacheBytes()
+        _uiState.update { it.copy(models = models, directoryPath = directory, cachedDownloadBytes = cached) }
     }
 
     class Factory(private val context: Context) : ViewModelProvider.Factory {
@@ -142,6 +198,15 @@ class OnDeviceAiSettingsViewModel(
             return OnDeviceAiSettingsViewModel(OnDeviceAiModelStore(context.applicationContext)) as T
         }
     }
+}
+
+internal fun ModelImportResult.downloadMessageRes(): Int = when (this) {
+    ModelImportResult.SUCCESS -> R.string.ai_model_settings_download_done
+    ModelImportResult.ALREADY_INSTALLED -> R.string.ai_model_settings_import_kept
+    ModelImportResult.UNSUPPORTED_FILE -> R.string.ai_model_settings_import_unsupported
+    ModelImportResult.INVALID_MODEL -> R.string.ai_model_settings_download_invalid
+    ModelImportResult.NO_SPACE -> R.string.ai_model_settings_download_no_space
+    ModelImportResult.FAILED -> R.string.ai_model_settings_download_failed
 }
 
 internal fun ModelImportResult.messageRes(): Int = when (this) {

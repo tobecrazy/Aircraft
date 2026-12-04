@@ -4,13 +4,13 @@ Aircraft is a Kotlin Android vertical-scrolling shooter built on a custom `Surfa
 
 ## Download
 
-Latest published release APK (V1.6.1):
+Latest published release APK (V1.6.2):
 
-- [app-release.apk](https://github.com/tobecrazy/Aircraft/releases/download/V1.6.1/app-release.apk)
+- [app-release.apk](https://github.com/tobecrazy/Aircraft/releases/download/V1.6.2/app-release.apk)
 
 All releases: <https://github.com/tobecrazy/Aircraft/releases>
 
-> The app currently builds as `1.6.1` (`versionCode` 33); `V1.6.1` is the current release.
+> The app currently builds as `1.6.2` (`versionCode` 34); `V1.6.2` is the current release.
 
 ## Demo
 
@@ -52,7 +52,7 @@ The demo above walks through the end-to-end player experience on a real device:
 | `service/` | Pink | `MusicService`, `MusicBinder` | BGM/SFX bound service (`FlashlightService` lives in `:developtools`) |
 | `providers/` | Gray | `DatabaseProvider` | Singleton DB provider |
 | `developtools/` | Slate-blue | `gui/` (15 tool Activities, incl. `CardScanActivity` and `CameraScanActivity`), `viewmodel/` (15 tool ViewModels + 2 UiState files, plus the `CaptureReadiness` / `StillCaptureGate` still-capture rules), `data/` (`ImageDetails`, `BannerDetails`, `BankCard`, `BankCardDetails`, `BankCardSlotDecoder`, `CardScan`, `CardAiReply`, `ContactsRepository`, `ChinaPhoneNumber`, `EmailAddress`, `LogSettings`), `repository/` (`ApiDebugRepository`, `ApiHistoryStore`, `InMemoryApiHistoryStore`), `service/` (`FlashlightService`), `utils/` (`DeveloperMode`, `DebugTools` per-variant, `DevLog`, `DevPrefs`, `DataUriUtils`, `FilePickerHelper`, `CardAiReader`/`GemmaCardReader` wrapper, `CardMarks`, `ImagePreprocessor`, `ImageQuality`) | All developer/utility screens + gate, logging, history contract, and the bank/ID-card scan pipeline (prompts + reply gates); on-device model engine/settings come from `:ondeviceai`; host wiring via `DevTools` |
-| `ondeviceai/` | Violet | `data/OnDeviceAiModelStore.kt` (model discovery, import/delete/switch, prefs), `utils/GemmaOnDeviceReader.kt` (LiteRT-LM engine), `gui/OnDeviceAiSettingsActivity` + `gui/OnDeviceAiChatActivity` + their ViewModels, `data/ChatStore.kt` (sampling config + text-only history in prefs), `ui/theme`/`gui/dialogs` self-contained copies, `utils/AiPrefs` + `AiLog` | Reusable on-device vision-model engine, side-loaded `.litertlm` model management, and a local AI chat page with sampling/system-prompt settings and on-device chat history, self-contained like `:supperbanner`; currently consumed as a project dependency by `:developtools` (no maven-publish). Never depends on `:app`/`:developtools` |
+| `ondeviceai/` | Violet | `data/OnDeviceAiModelStore.kt` + `data/ModelDownloader.kt` (model discovery, import/download/delete/switch, prefs), `utils/GemmaOnDeviceReader.kt` (LiteRT-LM engine), `gui/OnDeviceAiSettingsActivity` + `gui/OnDeviceAiChatActivity` + their ViewModels, `data/ChatStore.kt` (sampling config + text-only history in prefs), `ui/theme`/`gui/dialogs` self-contained copies, `utils/AiPrefs` + `AiLog` | Reusable on-device vision-model engine, side-loaded/downloaded `.litertlm` model management, and a local AI chat page with sampling/system-prompt settings and on-device chat history, self-contained like `:supperbanner`; currently consumed as a project dependency by `:developtools` (no maven-publish). Never depends on `:app`/`:developtools` |
 | `utils/` | Light green | `ScreenUtils`, `BitmapUtils`, `HallOfHeroesNameUtils`, `AppLog`, `CrashReporter`, `GameInterruptionShield` | Screen metrics, bitmap utilities, name formatting, runtime log kill-switch, fail-safe Crashlytics facade (breadcrumbs + non-fatal records, no-ops when Firebase is absent), combat DND shield (tool helpers live in `:developtools`) |
 
 ### Key Relationships
@@ -139,7 +139,7 @@ Shared Compose screens, game/clear-cache dialogs, native confirmation dialogs, a
 - Jet selection with 4 playable plane sprites and saved `jet_plane_index`
 - QR code utility with live camera scan, gallery image import, rich-text encoding input, framed preview output, and long-press save to device
 - Bank-card and ID-card scanner (`CardScanActivity`): on-device ML Kit text recognition (Latin for bank cards, bundled Chinese for ID cards), Luhn / GB 11643 validation, and three-frame confirmation. Live scanning is sequential: preview frames only detect the card outline (colour mask, OpenCV edge fallback, edge support required); a card that holds still and sharp, confirmed by its UnionPay logo or EMV chip, triggers one focused full-resolution still, the preview pauses while the in-memory crop is rectified and read, and a failed read resumes the preview. A card result also carries its expiry, printed networks and issuing bank, read from the full-card text only. Gallery images switch live scanning off and run through the same parsers with EXIF rotation and contrast enhancement; the ID mode accepts either side and detects it from the content (checksum-valid number = portrait side, printed emblem markers = national-emblem side)
-- On-device AI fallback for the scanner: a gallery or still image that OCR cannot read, or reads only by stitching fragments, is read by an on-device vision model (LiteRT-LM `.litertlm`). Its reply is parsed by `CardAiReply` and must pass the same checksum gates, and only redacted counts and timings reach the `CardScanAi` trace. Models are imported, kept, switched (with confirmation) and deleted on the On-device AI model screen (`:ondeviceai`) under Developer Settings › Internal tools; a model no LiteRT backend can load on this device is remembered in `AiPrefs` until the file changes or the app updates, so it is not retried on every scan
+- On-device AI fallback for the scanner: a gallery or still image that OCR cannot read, or reads only by stitching fragments, is read by an on-device vision model (LiteRT-LM `.litertlm`). Its reply is parsed by `CardAiReply` and must pass the same checksum gates, and only redacted counts and timings reach the `CardScanAi` trace. Models are imported or downloaded (Gemma 4 E4B/E2B and LFM3-VL-2B from hf-mirror's `litert-community`; an interrupted download resumes and can be cleared in one tap), kept, switched (with confirmation) and deleted on the On-device AI model screen (`:ondeviceai`) under Developer Settings › Internal tools; a model no LiteRT backend can load on this device is remembered in `AiPrefs` until the file changes or the app updates, so it is not retried on every scan
 - Flashlight utility backed by a camera-type foreground service (`FlashlightService`): Camera2 torch on/off, SOS blink mode with `PARTIAL_WAKE_LOCK` for accurate pacing when the screen is off, Android 13+ brightness levels, persistent notification with a "Turn off" action, and a one-shot battery-optimization whitelist prompt that fires after the first successful torch-on
 - Device information screen (`DeviceInfoActivity`, Jetpack Compose) with CPU, memory, disk, battery, and network telemetry; the hero card places Current Time and Uptime side by side, and the System Info card places Screen Resolution and Boot Time side by side, while a foldable's hinge reports FLAT (unfolded) — both stack otherwise, via Jetpack WindowManager posture detection
 - Runtime app-log switch: `AppLog` gates every `android.util.Log` call on a `@Volatile` flag seeded from `BuildConfig.DEBUG` and toggled from Settings → Assistant Tools; the toggle persists in DataStore Preferences, and the `checkAppLogUsage` Gradle task fails `lint*` if any production source bypasses `AppLog` for `android.util.Log`
@@ -423,14 +423,14 @@ app/
 
 ## Requirements
 
-- **Version**: `1.6.1` (`versionCode` 33)
+- **Version**: `1.6.2` (`versionCode` 34)
 - **Android Studio**: Meerkat (`2024.3.1`) or later
 - **Compile SDK**: `37`
 - **Min SDK**: `33`
 - **Target SDK**: `37`
 - **Java**: `17`
 - **Gradle Wrapper**: `9.9.2`
-- **Android Gradle Plugin**: `9.5.3` (AGP built-in Kotlin; the Compose compiler plugin and the root `buildscript` `kotlin-gradle-plugin` pin both track the catalog `kotlin` ref `2.4.21`)
+- **Android Gradle Plugin**: `9.5.3` (AGP built-in Kotlin; the Compose compiler plugin and the root `buildscript` `kotlin-gradle-plugin` pin both track the catalog `kotlin` ref `2.5.0`)
 - **KSP**: `2.3.14`
 - **Build scripts**: Kotlin DSL (`*.gradle.kts`)
 - **Release minification**: R8 code shrinking + resource shrinking enabled (mapping files uploaded to Crashlytics automatically)

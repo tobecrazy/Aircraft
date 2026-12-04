@@ -112,6 +112,144 @@ class OnDeviceAiSettingsViewModelTest {
     }
 
     @Test
+    fun `download reports progress, then refreshes the list and confirms`() {
+        val store = FakeStore()
+        val gate = CompletableDeferred<Unit>().also { store.downloadGate = it }
+        val model = viewModel(store)
+
+        model.downloadModel(E2B)
+        assertEquals(E2B, model.uiState.value.downloadingModel)
+        assertEquals(30, model.uiState.value.downloadProgress)
+        assertTrue(model.uiState.value.isDownloading)
+
+        // A second tap while fetching must not start another download.
+        model.downloadModel(E4B)
+        assertEquals(1, store.downloadCalls)
+
+        gate.complete(Unit)
+
+        val state = model.uiState.value
+        assertNull(state.downloadingModel)
+        assertEquals(0, state.downloadProgress)
+        assertEquals(AiSettingsMessage(R.string.ai_model_settings_download_done), state.message)
+        assertTrue(state.models.first { it.fileName == E2B }.installed)
+    }
+
+    @Test
+    fun `only missing catalog models are downloaded`() {
+        val store = FakeStore().apply { install(E4B) }
+        val model = viewModel(store)
+
+        model.downloadModel(E4B) // installed
+        model.downloadModel(QWEN) // not in the catalog
+        model.downloadModel(E2B) // available
+
+        assertEquals(1, store.downloadCalls)
+        assertEquals(E2B, store.downloaded)
+    }
+
+    @Test
+    fun `download outcomes map to their messages`() {
+        val cases = mapOf(
+            ModelImportResult.SUCCESS to R.string.ai_model_settings_download_done,
+            ModelImportResult.ALREADY_INSTALLED to R.string.ai_model_settings_import_kept,
+            ModelImportResult.INVALID_MODEL to R.string.ai_model_settings_download_invalid,
+            ModelImportResult.NO_SPACE to R.string.ai_model_settings_download_no_space,
+            ModelImportResult.FAILED to R.string.ai_model_settings_download_failed,
+        )
+        cases.forEach { (result, message) ->
+            val model = viewModel(FakeStore().apply { downloadResult = result })
+
+            model.downloadModel(E2B)
+
+            assertEquals(result.name, AiSettingsMessage(message), model.uiState.value.message)
+            assertFalse(model.uiState.value.isDownloading)
+        }
+    }
+
+    @Test
+    fun `a download that throws ends as a failure instead of crashing`() {
+        val model = viewModel(FakeStore().apply { downloadError = IllegalStateException("network") })
+
+        model.downloadModel(E2B)
+
+        assertEquals(AiSettingsMessage(R.string.ai_model_settings_download_failed), model.uiState.value.message)
+        assertNull(model.uiState.value.downloadingModel)
+    }
+
+    @Test
+    fun `an import blocks a download and vice versa`() {
+        val store = FakeStore()
+        val importGate = CompletableDeferred<Unit>().also { store.importGate = it }
+        val model = viewModel(store)
+
+        model.importModel(source)
+        model.downloadModel(E2B)
+
+        assertEquals(0, store.downloadCalls)
+        importGate.complete(Unit)
+
+        val downloadGate = CompletableDeferred<Unit>().also { store.downloadGate = it }
+        model.downloadModel(E2B)
+        model.importModel(source)
+
+        assertEquals(1, store.importCalls)
+        assertEquals(1, store.downloadCalls)
+        downloadGate.complete(Unit)
+    }
+
+    @Test
+    fun `the size of kept downloads is listed and refreshed`() {
+        val store = FakeStore().apply { cacheBytes = 1_500_000_000 }
+        val model = viewModel(store)
+
+        assertEquals(1_500_000_000L, model.uiState.value.cachedDownloadBytes)
+
+        store.cacheBytes = 2_000_000_000
+        model.refresh()
+
+        assertEquals(2_000_000_000L, model.uiState.value.cachedDownloadBytes)
+    }
+
+    @Test
+    fun `clearing the cache reports the outcome and empties the size`() {
+        val store = FakeStore().apply { cacheBytes = 900_000_000 }
+        val model = viewModel(store)
+
+        model.clearDownloadCache()
+
+        assertEquals(1, store.clearCacheCalls)
+        assertEquals(0L, model.uiState.value.cachedDownloadBytes)
+        assertEquals(AiSettingsMessage(R.string.ai_model_settings_cache_cleared), model.uiState.value.message)
+    }
+
+    @Test
+    fun `a failed cache clear is reported`() {
+        val store = FakeStore().apply {
+            cacheBytes = 1
+            clearCacheResult = false
+        }
+        val model = viewModel(store)
+
+        model.clearDownloadCache()
+
+        assertEquals(AiSettingsMessage(R.string.ai_model_settings_cache_clear_failed), model.uiState.value.message)
+    }
+
+    @Test
+    fun `a running transfer blocks clearing the cache`() {
+        val store = FakeStore()
+        val gate = CompletableDeferred<Unit>().also { store.downloadGate = it }
+        val model = viewModel(store)
+
+        model.downloadModel(E2B)
+        model.clearDownloadCache()
+
+        assertEquals(0, store.clearCacheCalls)
+        gate.complete(Unit)
+    }
+
+    @Test
     fun `delete removes the model and reports the outcome`() {
         val store = FakeStore().apply { install(E4B) }
         val model = viewModel(store)
@@ -205,6 +343,14 @@ class OnDeviceAiSettingsViewModelTest {
         var importError: Exception? = null
         var importGate: CompletableDeferred<Unit>? = null
         var importCalls = 0
+        var downloadCalls = 0
+        var downloaded: String? = null
+        var downloadResult = ModelImportResult.SUCCESS
+        var downloadError: Exception? = null
+        var downloadGate: CompletableDeferred<Unit>? = null
+        var cacheBytes = 0L
+        var clearCacheCalls = 0
+        var clearCacheResult = true
         var selectCalls = 0
         var refuseSelect = false
 
@@ -226,6 +372,7 @@ class OnDeviceAiSettingsViewModelTest {
                     problem = if (name in noVision) ModelProblem.NO_VISION else null,
                     active = name == active,
                     selected = name == selected,
+                    downloadSizeBytes = if (name in listOf(E4B, E2B)) 1L shl 30 else 0L,
                 )
             }
         }
@@ -251,6 +398,24 @@ class OnDeviceAiSettingsViewModelTest {
             importError?.let { throw it }
             if (importResult == ModelImportResult.SUCCESS) installed += E4B
             return importResult
+        }
+
+        override suspend fun download(fileName: String, onProgress: (Int) -> Unit): ModelImportResult {
+            downloadCalls++
+            downloaded = fileName
+            onProgress(30)
+            downloadGate?.await()
+            downloadError?.let { throw it }
+            if (downloadResult == ModelImportResult.SUCCESS) installed += fileName
+            return downloadResult
+        }
+
+        override fun downloadCacheBytes(): Long = cacheBytes
+
+        override suspend fun clearDownloadCache(): Boolean {
+            clearCacheCalls++
+            if (clearCacheResult) cacheBytes = 0
+            return clearCacheResult
         }
 
         override suspend fun delete(fileName: String): Boolean = installed.remove(fileName)

@@ -23,6 +23,8 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.IOException
+import java.io.RandomAccessFile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -38,7 +40,8 @@ class OnDeviceAiModelStoreTest {
         if (noVision.any { file.name.contains(it) }) ModelProblem.NO_VISION else null
     }
 
-    private fun store() = OnDeviceAiModelStore(context, inspector, isSupported = true)
+    private fun store(downloader: ModelDownloader = FakeDownloader()) =
+        OnDeviceAiModelStore(context, inspector, isSupported = true, downloader = downloader)
 
     private fun install(name: String, bytes: Int = 16): File =
         File(folder, name).apply { writeBytes(ByteArray(bytes) { 1 }) }
@@ -68,8 +71,8 @@ class OnDeviceAiModelStoreTest {
 
         val models = store().models()
 
-        assertEquals(listOf(E4B, E2B, QWEN), models.map { it.fileName })
-        assertEquals(listOf(false, true, true), models.map { it.installed })
+        assertEquals(listOf(E4B, E2B, LFM3, QWEN), models.map { it.fileName })
+        assertEquals(listOf(false, true, false, true), models.map { it.installed })
     }
 
     @Test
@@ -252,10 +255,191 @@ class OnDeviceAiModelStoreTest {
         assertEquals(listOf(E4B, E2B), orderCardAiModels(listOf(E2B, E4B), "deleted.litertlm"))
     }
 
+    @Test
+    fun `catalog models download from the mirror's resolve path`() {
+        assertEquals(
+            "https://hf-mirror.com/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm",
+            cardAiModelSource(E4B)?.downloadUrl,
+        )
+        assertEquals(
+            "https://hf-mirror.com/litert-community/LFM3-VL-2B-LiteRT/resolve/main/LFM3-VL-2B_int4.litertlm",
+            cardAiModelSource(LFM3)?.downloadUrl,
+        )
+        assertEquals(null, cardAiModelSource("other.litertlm"))
+        assertEquals(listOf(E4B, E2B, LFM3), SUPPORTED_CARD_AI_MODELS)
+        assertTrue(SUPPORTED_CARD_AI_MODEL_SOURCES.all { it.sizeBytes > 0 })
+    }
+
+    @Test
+    fun `missing catalog models say they can be downloaded`() {
+        install(LFM3)
+
+        val models = store().models()
+
+        val e4b = models.first { it.fileName == E4B }
+        assertTrue(e4b.canDownload)
+        assertEquals(3_659_530_240, e4b.downloadSizeBytes)
+        assertFalse(models.first { it.fileName == LFM3 }.canDownload)
+    }
+
+    @Test
+    fun `downloading a catalog model installs it at full progress`() = runBlocking {
+        val downloader = FakeDownloader(reportedBytes = 2_588_147_712) { file ->
+            file.writeBytes(ByteArray(32) { 3 })
+        }
+        val progress = mutableListOf<Int>()
+
+        val result = store(downloader).download(E2B) { progress += it }
+
+        assertEquals(ModelImportResult.SUCCESS, result)
+        assertEquals(3.toByte(), File(folder, E2B).readBytes().first())
+        assertTrue(folder.listFiles().orEmpty().none { it.name.endsWith(".part") })
+        assertEquals(1, downloader.calls)
+        assertEquals(
+            "https://hf-mirror.com/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
+            downloader.url,
+        )
+        assertEquals(100, progress.last())
+        assertEquals(E2B, store().usableModels().single().name)
+    }
+
+    @Test
+    fun `progress follows the length the server reports, not the published size`() = runBlocking {
+        // E4B is published at 3.6 GB; the transfer below reports 1000 bytes total.
+        val downloader = FakeDownloader(reportedBytes = 1_000)
+        val progress = mutableListOf<Int>()
+
+        store(downloader).download(E4B) { progress += it }
+
+        assertEquals(listOf(50, 100), progress)
+    }
+
+    @Test
+    fun `an installed model is not downloaded again`() = runBlocking {
+        install(E2B, bytes = 64)
+        val downloader = FakeDownloader()
+
+        assertEquals(ModelImportResult.ALREADY_INSTALLED, store(downloader).download(E2B) {})
+
+        assertEquals(0, downloader.calls)
+        assertEquals(64L, File(folder, E2B).length())
+    }
+
+    @Test
+    fun `a download without image input never replaces the installed model`() = runBlocking {
+        install(LFM3, bytes = 64)
+        // The fake rejects any name it is told to, including the partial copy being checked.
+        noVision += LFM3
+        val downloader = FakeDownloader { file -> file.writeBytes(ByteArray(128) { 2 }) }
+
+        val result = store(downloader).download(LFM3) {}
+
+        assertEquals(ModelImportResult.INVALID_MODEL, result)
+        assertEquals(64L, File(folder, LFM3).length())
+        assertTrue(folder.listFiles().orEmpty().none { it.name.endsWith(".part") })
+    }
+
+    @Test
+    fun `a model outside the catalog is never downloaded`() = runBlocking {
+        val downloader = FakeDownloader()
+
+        assertEquals(ModelImportResult.UNSUPPORTED_FILE, store(downloader).download("other.litertlm") {})
+
+        assertEquals(0, downloader.calls)
+    }
+
+    @Test
+    fun `a failed download keeps its bytes so the next attempt can resume`() = runBlocking {
+        val downloader = FakeDownloader { file -> file.writeBytes(ByteArray(32) { 4 }) }
+            .apply { failure = IOException("network down") }
+
+        val error = runCatching { store(downloader).download(E4B) {} }.exceptionOrNull()
+
+        assertTrue(error is IOException)
+        assertFalse(File(folder, E4B).exists())
+        assertEquals(32L, partialFile(folder, E4B).length())
+        assertEquals(32L, store().downloadCacheBytes())
+        assertEquals(32L, store().models().single { it.fileName == E4B }.keptBytes)
+    }
+
+    @Test
+    fun `a kept part is handed back to the next attempt and installed`() = runBlocking {
+        partialFile(folder, E2B).writeBytes(ByteArray(16) { 1 })
+        val downloader = FakeDownloader { file -> file.writeBytes(ByteArray(16) { 2 }) }
+
+        val result = store(downloader).download(E2B) {}
+
+        assertEquals(ModelImportResult.SUCCESS, result)
+        assertEquals(16L, downloader.partialBytesOnCall)
+        assertFalse(partialFile(folder, E2B).exists())
+        assertEquals(2.toByte(), File(folder, E2B).readBytes().first())
+    }
+
+    @Test
+    fun `a part that already reached the published size is installed without a request`() = runBlocking {
+        val downloader = FakeDownloader()
+        // A sparse file: the size is what matters, and the fake inspector does not read it.
+        RandomAccessFile(partialFile(folder, E2B), "rw").use { it.setLength(2_588_147_712) }
+
+        val result = store(downloader).download(E2B) {}
+
+        assertEquals(ModelImportResult.SUCCESS, result)
+        assertEquals(0, downloader.calls)
+        assertTrue(File(folder, E2B).isFile)
+    }
+
+    @Test
+    fun `clearing the cache drops only partial files, never installed models`() = runBlocking {
+        install(E2B, bytes = 64)
+        partialFile(folder, E4B).writeBytes(ByteArray(32))
+        File(folder, ".hidden.litertlm").writeBytes(ByteArray(8))
+        val store = store()
+
+        assertEquals(32L, store.downloadCacheBytes())
+        assertTrue(store.clearDownloadCache())
+
+        assertFalse(partialFile(folder, E4B).exists())
+        assertTrue(File(folder, ".hidden.litertlm").exists())
+        assertEquals(64L, File(folder, E2B).length())
+        assertEquals(listOf(E2B), store.usableModels().map { it.name })
+        assertEquals(0L, store.downloadCacheBytes())
+        assertTrue(store.clearDownloadCache())
+    }
+
+    @Test
+    fun `a partial file is recognised by its dot and suffix, not by its model name`() {
+        assertTrue(isPartialFileName(".gemma-4-E4B-it.litertlm.part"))
+        assertFalse(isPartialFileName("gemma-4-E4B-it.litertlm"))
+        assertFalse(isPartialFileName(".gemma-4-E4B-it.litertlm"))
+        assertFalse(isPartialFileName(".part"))
+    }
+
     private fun pick(name: String, bytes: Int, fill: Int = 1) {
         val file = File(context.cacheDir, "picked-$name").apply { writeBytes(ByteArray(bytes) { fill.toByte() }) }
         PickedFileProvider.file = file
         PickedFileProvider.displayName = name
+    }
+
+    /** Replays a download without network access; [reportedBytes] drives the progress figures. */
+    private class FakeDownloader(
+        private val reportedBytes: Long = 1_000,
+        private val write: (File) -> Unit = { it.writeBytes(ByteArray(16) { 1 }) },
+    ) : ModelDownloader {
+        var calls = 0
+        var url: String? = null
+        var failure: Exception? = null
+        /** Bytes the store kept from an earlier attempt when this one started. */
+        var partialBytesOnCall = -1L
+
+        override suspend fun download(url: String, target: File, onProgress: (Long, Long) -> Unit) {
+            calls++
+            this.url = url
+            partialBytesOnCall = if (target.isFile) target.length() else 0L
+            onProgress(reportedBytes / 2, reportedBytes)
+            write(target)
+            onProgress(reportedBytes, reportedBytes)
+            failure?.let { throw it }
+        }
     }
 
     /** Stands in for the system file picker's document provider. */
@@ -293,6 +477,7 @@ class OnDeviceAiModelStoreTest {
         const val E2B = "gemma-4-E2B-it.litertlm"
         const val QWEN = "Qwen3-ASR-1.7B-15s.litertlm"
         const val OTHER = "gemma-3n-E2B-it.litertlm"
+        const val LFM3 = "LFM3-VL-2B_int4.litertlm"
     }
 
     @Test
@@ -306,8 +491,7 @@ class OnDeviceAiModelStoreTest {
         assertTrue(installedCardAiModels(folder).isEmpty())
 
         File(folder, "Qwen3-ASR-1.7B-15s.litertlm").writeText("x")
-        File(folder, SUPPORTED_CARD_AI_MODELS[1]).writeText("x")
-        File(folder, SUPPORTED_CARD_AI_MODELS[0]).writeText("x")
+        SUPPORTED_CARD_AI_MODELS.reversed().forEach { File(folder, it).writeText("x") }
         assertEquals(
             SUPPORTED_CARD_AI_MODELS + "Qwen3-ASR-1.7B-15s.litertlm",
             installedCardAiModels(folder).map { it.name },

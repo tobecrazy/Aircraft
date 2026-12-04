@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Model files are downloaded from the hf-mirror hub. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application>
         <!-- GPU backend of the on-device vision model. Optional: without them the
              engine falls back to the CPU. -->
