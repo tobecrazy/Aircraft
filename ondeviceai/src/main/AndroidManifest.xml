@@ -17,6 +17,11 @@
             android:exported="false"
             android:label="@string/ai_model_settings_title"
             android:theme="@style/Theme.Aircraft.Common" />
+        <activity
+            android:name=".gui.OnDeviceAiChatActivity"
+            android:exported="false"
+            android:label="@string/ai_chat_title"
+            android:theme="@style/Theme.Aircraft.Common" />
     </application>
 
 </manifest>

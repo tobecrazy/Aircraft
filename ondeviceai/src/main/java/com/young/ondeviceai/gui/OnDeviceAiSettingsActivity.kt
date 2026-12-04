@@ -1,5 +1,6 @@
 package com.young.ondeviceai.gui
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.text.format.Formatter
@@ -41,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -150,6 +152,7 @@ class OnDeviceAiSettingsActivity : BaseOnDeviceAiActivity() {
                     onImport = { modelPickerLauncher.launch(arrayOf("*/*")) },
                     onDelete = ::confirmDelete,
                     onSwitch = ::confirmSwitch,
+                    onOpenChat = { startActivity(Intent(this@OnDeviceAiSettingsActivity, OnDeviceAiChatActivity::class.java)) },
                 )
             }
         }
@@ -181,6 +184,7 @@ internal fun OnDeviceAiSettingsScreen(
     onImport: () -> Unit,
     onDelete: (String) -> Unit,
     onSwitch: (String) -> Unit,
+    onOpenChat: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -205,6 +209,9 @@ internal fun OnDeviceAiSettingsScreen(
         ) {
             AiSummaryCard(supported = uiState.isSupported)
             if (uiState.isSupported) {
+                if (uiState.models.any { it.installed && it.problem == null && !it.unusable }) {
+                    ChatEntryButton(onClick = onOpenChat)
+                }
                 ModelSettingsContent(uiState = uiState, onImport = onImport, onDelete = onDelete, onSwitch = onSwitch)
             }
         }
@@ -259,6 +266,32 @@ private fun AiSummaryCard(supported: Boolean) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ChatEntryButton(onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .testTag("btn_open_ai_chat"),
+        shape = ButtonShape,
+        border = BorderStroke(1.dp, AccentGreen.copy(alpha = 0.4f)),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentGreen)
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_ai_chat_new),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = stringResource(R.string.ai_chat_open),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 

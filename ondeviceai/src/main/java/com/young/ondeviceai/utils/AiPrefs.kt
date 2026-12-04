@@ -52,6 +52,20 @@ class AiPrefs(context: Context) {
         }
     }
 
+    /** JSON of the chat sampling settings, or null for the defaults. */
+    fun getChatConfig(): String? = prefs.getString(KEY_CHAT_CONFIG, null)
+
+    fun setChatConfig(json: String?) {
+        prefs.edit { if (json == null) remove(KEY_CHAT_CONFIG) else putString(KEY_CHAT_CONFIG, json) }
+    }
+
+    /** JSON array of the saved chat conversations, or null when empty. */
+    fun getChatHistory(): String? = prefs.getString(KEY_CHAT_HISTORY, null)
+
+    fun setChatHistory(json: String?) {
+        prefs.edit { if (json == null) remove(KEY_CHAT_HISTORY) else putString(KEY_CHAT_HISTORY, json) }
+    }
+
     companion object {
         // Mirrors SettingsRepository/DevPrefs.
         const val PREFS_NAME = "aircraft_prefs"
@@ -71,5 +85,8 @@ class AiPrefs(context: Context) {
         const val KEY_CARD_AI_MODEL = "card_ai_selected_model"
         // Model file versions that failed to load on every backend.
         const val KEY_CARD_AI_UNLOADABLE = "card_ai_unloadable_models"
+        // Local chat page: sampling settings JSON and saved conversations JSON.
+        const val KEY_CHAT_CONFIG = "ondeviceai_chat_config"
+        const val KEY_CHAT_HISTORY = "ondeviceai_chat_history"
     }
 }

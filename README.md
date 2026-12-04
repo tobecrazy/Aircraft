@@ -52,7 +52,7 @@ The demo above walks through the end-to-end player experience on a real device:
 | `service/` | Pink | `MusicService`, `MusicBinder` | BGM/SFX bound service (`FlashlightService` lives in `:developtools`) |
 | `providers/` | Gray | `DatabaseProvider` | Singleton DB provider |
 | `developtools/` | Slate-blue | `gui/` (15 tool Activities, incl. `CardScanActivity` and `CameraScanActivity`), `viewmodel/` (15 tool ViewModels + 2 UiState files, plus the `CaptureReadiness` / `StillCaptureGate` still-capture rules), `data/` (`ImageDetails`, `BannerDetails`, `BankCard`, `BankCardDetails`, `BankCardSlotDecoder`, `CardScan`, `CardAiReply`, `ContactsRepository`, `ChinaPhoneNumber`, `EmailAddress`, `LogSettings`), `repository/` (`ApiDebugRepository`, `ApiHistoryStore`, `InMemoryApiHistoryStore`), `service/` (`FlashlightService`), `utils/` (`DeveloperMode`, `DebugTools` per-variant, `DevLog`, `DevPrefs`, `DataUriUtils`, `FilePickerHelper`, `CardAiReader`/`GemmaCardReader` wrapper, `CardMarks`, `ImagePreprocessor`, `ImageQuality`) | All developer/utility screens + gate, logging, history contract, and the bank/ID-card scan pipeline (prompts + reply gates); on-device model engine/settings come from `:ondeviceai`; host wiring via `DevTools` |
-| `ondeviceai/` | Violet | `data/OnDeviceAiModelStore.kt` (model discovery, import/delete/switch, prefs), `utils/GemmaOnDeviceReader.kt` (LiteRT-LM engine), `gui/OnDeviceAiSettingsActivity` + `viewmodel/OnDeviceAiSettingsViewModel`, `ui/theme`/`gui/dialogs` self-contained copies, `utils/AiPrefs` + `AiLog` | Reusable on-device vision-model engine and side-loaded `.litertlm` model management, self-contained like `:supperbanner`; currently consumed as a project dependency by `:developtools` (no maven-publish). Never depends on `:app`/`:developtools` |
+| `ondeviceai/` | Violet | `data/OnDeviceAiModelStore.kt` (model discovery, import/delete/switch, prefs), `utils/GemmaOnDeviceReader.kt` (LiteRT-LM engine), `gui/OnDeviceAiSettingsActivity` + `gui/OnDeviceAiChatActivity` + their ViewModels, `data/ChatStore.kt` (sampling config + text-only history in prefs), `ui/theme`/`gui/dialogs` self-contained copies, `utils/AiPrefs` + `AiLog` | Reusable on-device vision-model engine, side-loaded `.litertlm` model management, and a local AI chat page with sampling/system-prompt settings and on-device chat history, self-contained like `:supperbanner`; currently consumed as a project dependency by `:developtools` (no maven-publish). Never depends on `:app`/`:developtools` |
 | `utils/` | Light green | `ScreenUtils`, `BitmapUtils`, `HallOfHeroesNameUtils`, `AppLog`, `CrashReporter`, `GameInterruptionShield` | Screen metrics, bitmap utilities, name formatting, runtime log kill-switch, fail-safe Crashlytics facade (breadcrumbs + non-fatal records, no-ops when Firebase is absent), combat DND shield (tool helpers live in `:developtools`) |
 
 ### Key Relationships
@@ -144,7 +144,7 @@ Shared Compose screens, game/clear-cache dialogs, native confirmation dialogs, a
 - Device information screen (`DeviceInfoActivity`, Jetpack Compose) with CPU, memory, disk, battery, and network telemetry; the hero card places Current Time and Uptime side by side, and the System Info card places Screen Resolution and Boot Time side by side, while a foldable's hinge reports FLAT (unfolded) — both stack otherwise, via Jetpack WindowManager posture detection
 - Runtime app-log switch: `AppLog` gates every `android.util.Log` call on a `@Volatile` flag seeded from `BuildConfig.DEBUG` and toggled from Settings → Assistant Tools; the toggle persists in DataStore Preferences, and the `checkAppLogUsage` Gradle task fails `lint*` if any production source bypasses `AppLog` for `android.util.Log`
 - Remote Config update enforcement runs in `ActivityLifecycleCallbacks` rather than a base class: `AircraftApplication` re-checks the version on every `onActivityResumed` and again whenever a real-time config update activates, so the gate applies to every Activity without them opting in. `MandatoryUpdateActivity` disables the back button and finishes itself once the requirement is lifted; a malformed version string fails open (treated as "no update needed")
-- Robolectric coverage for onboarding, privacy gate, About Me Compose UI wiring, leaderboard styling, string parity, and gameplay formulas; the `:developtools` suite covers every tool screen (QR, flashlight, device info incl. foldable layout, PDF, API debug, contacts, banner details, card scan) plus the scan rules (`CaptureReadiness`, `CardMarks`, `StillCaptureGate`, `BankCardDetails`) while `:ondeviceai` covers the model store and AI settings screen; device-only checks (`GemmaCardReaderTest`, `OpenCvSupportTest`) live in `:developtools`' androidTest set
+- Robolectric coverage for onboarding, privacy gate, About Me Compose UI wiring, leaderboard styling, string parity, and gameplay formulas; the `:developtools` suite covers every tool screen (QR, flashlight, device info incl. foldable layout, PDF, API debug, contacts, banner details, card scan) plus the scan rules (`CaptureReadiness`, `CardMarks`, `StillCaptureGate`, `BankCardDetails`) while `:ondeviceai` covers the model store and the AI settings and chat screens; device-only checks (`GemmaCardReaderTest`, `OpenCvSupportTest`) live in `:developtools`' androidTest set
 
 ## Project Structure
 
@@ -235,15 +235,15 @@ developtools/
 ondeviceai/
 ├── build.gradle.kts                    # aircraft.android.library + compose; LiteRT-LM dependency, buildConfig for the gate, log/string checks
 ├── consumer-rules.pro                  # Keeps com.google.ai.edge.litertlm.** for its JNI callbacks
-├── src/main/AndroidManifest.xml        # OnDeviceAiSettingsActivity + optional OpenCL/vndksupport native-library hints
+├── src/main/AndroidManifest.xml        # OnDeviceAiSettingsActivity + OnDeviceAiChatActivity + optional OpenCL/vndksupport hints
 ├── src/main/java/com/young/ondeviceai/
 │   ├── data/                           # OnDeviceAiModelStore + model types/inspector (export/import/delete/switch, unloadable records)
-│   ├── gui/                            # OnDeviceAiSettingsActivity + BaseOnDeviceAiActivity + ThemedMessage + dialogs/showThemed copies
+│   ├── gui/                            # OnDeviceAiSettingsActivity + OnDeviceAiChatActivity + BaseOnDeviceAiActivity + ThemedMessage + dialogs/showThemed copies
 │   ├── ui/                             # WideScreen + theme/AircraftTheme copies (read AiPrefs, same prefs file)
-│   ├── utils/                          # GemmaOnDeviceReader (LiteRT-LM), OnDeviceAiReader, AiPrefs, AiLog, OnDeviceAiGate
-│   └── viewmodel/                      # OnDeviceAiSettingsViewModel + UiState
+│   ├── utils/                          # GemmaOnDeviceReader (LiteRT-LM), OnDeviceAiReader/OnDeviceAiChat, AiPrefs, AiLog, OnDeviceAiGate
+│   └── viewmodel/                      # OnDeviceAiSettingsViewModel + OnDeviceAiChatViewModel + UiStates
 ├── src/main/res/                       # AI model strings (4 locales), drawables, Theme.Aircraft.Common + color fallback
-└── src/test/java/com/young/ondeviceai/ # Model store, settings ViewModel/Activity and StringResource suites
+└── src/test/java/com/young/ondeviceai/ # Model store, settings/chat ViewModel+Activity and StringResource suites
 
 app/
 ├── build.gradle.kts                    # aircraft.android.application convention + KSP/Firebase plugins; signing, R8, buildTools 37.0.0, generateRepoUpdateConfig, checkAppLogUsage stay here

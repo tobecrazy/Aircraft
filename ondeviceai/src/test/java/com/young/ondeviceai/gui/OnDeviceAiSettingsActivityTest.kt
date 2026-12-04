@@ -40,6 +40,7 @@ class OnDeviceAiSettingsActivityTest {
         onImport: () -> Unit = {},
         onDelete: (String) -> Unit = {},
         onSwitch: (String) -> Unit = {},
+        onOpenChat: () -> Unit = {},
     ) {
         composeRule.activity.setContent {
             AircraftTheme {
@@ -49,6 +50,7 @@ class OnDeviceAiSettingsActivityTest {
                     onImport = onImport,
                     onDelete = onDelete,
                     onSwitch = onSwitch,
+                    onOpenChat = onOpenChat,
                 )
             }
         }
@@ -152,6 +154,22 @@ class OnDeviceAiSettingsActivityTest {
             .assertIsDisplayed()
         composeRule.onNodeWithTag("btn_import_ai_model").assertIsNotEnabled()
         composeRule.onNodeWithTag("btn_delete_$E2B").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `an installed model offers the chat page`() {
+        var opened = 0
+        show(OnDeviceAiSettingsUiState(models = models), onOpenChat = { opened++ })
+
+        composeRule.onNodeWithTag("btn_open_ai_chat").performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `a folder without a usable model offers no chat page`() {
+        show(OnDeviceAiSettingsUiState(models = listOf(OnDeviceAiModel(E4B, 0, installed = false))))
+
+        composeRule.onNodeWithTag("btn_open_ai_chat").assertDoesNotExist()
     }
 
     @Test
