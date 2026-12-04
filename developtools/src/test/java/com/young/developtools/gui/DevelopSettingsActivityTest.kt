@@ -15,6 +15,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.young.developtools.R
 import com.young.developtools.DevTools
 import com.young.developtools.utils.DevPrefs
+import com.young.ondeviceai.gui.OnDeviceAiSettingsActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

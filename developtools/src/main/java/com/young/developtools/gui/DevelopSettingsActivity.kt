@@ -85,6 +85,7 @@ import com.young.developtools.ui.theme.TextBody
 import com.young.developtools.ui.theme.TextBright
 import com.young.developtools.ui.theme.TextSubtle
 import com.young.developtools.utils.DeveloperMode
+import com.young.ondeviceai.gui.OnDeviceAiSettingsActivity
 import com.young.developtools.viewmodel.DevelopSettingsViewModel
 import com.young.supperbanner.SupperBannerConfig
 import com.young.supperbanner.SupperBannerEffect

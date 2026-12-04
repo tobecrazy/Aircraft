@@ -1,4 +1,4 @@
-package com.young.developtools.utils
+package com.young.ondeviceai.data
 
 import android.content.ContentProvider
 import android.content.ContentValues
@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import androidx.test.core.app.ApplicationProvider
+import com.young.ondeviceai.utils.AiPrefs
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,8 +48,8 @@ class OnDeviceAiModelStoreTest {
         context = ApplicationProvider.getApplicationContext()
         folder = requireNotNull(context.getExternalFilesDir(null))
         folder.listFiles()?.forEach(File::delete)
-        DevPrefs(context).setSelectedCardAiModel(null)
-        DevPrefs(context).setUnloadableCardAiModels(emptySet())
+        AiPrefs(context).setSelectedCardAiModel(null)
+        AiPrefs(context).setUnloadableCardAiModels(emptySet())
         OnDeviceAiModelStore.clearProcessState()
         Robolectric.setupContentProvider(PickedFileProvider::class.java, PickedFileProvider.AUTHORITY)
     }
@@ -126,7 +127,7 @@ class OnDeviceAiModelStoreTest {
         assertFalse(store.select(QWEN))
         assertFalse(store.select(E4B))
         assertFalse(store.select(E2B))
-        assertNull(DevPrefs(context).getSelectedCardAiModel())
+        assertNull(AiPrefs(context).getSelectedCardAiModel())
     }
 
     @Test
@@ -138,7 +139,7 @@ class OnDeviceAiModelStoreTest {
 
         assertTrue(store.delete(E2B))
 
-        assertNull(DevPrefs(context).getSelectedCardAiModel())
+        assertNull(AiPrefs(context).getSelectedCardAiModel())
         assertEquals(listOf(E4B), store.usableModels().map { it.name })
         assertFalse(store.delete("../secrets.litertlm"))
     }
@@ -213,7 +214,7 @@ class OnDeviceAiModelStoreTest {
 
         assertTrue(store().delete(E4B))
 
-        assertTrue(DevPrefs(context).getUnloadableCardAiModels().isEmpty())
+        assertTrue(AiPrefs(context).getUnloadableCardAiModels().isEmpty())
         install(E4B).setLastModified(modified)
         assertFalse(store().models().single { it.fileName == E4B }.unusable)
     }
@@ -266,7 +267,7 @@ class OnDeviceAiModelStoreTest {
         override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
 
         companion object {
-            const val AUTHORITY = "com.young.developtools.test.models"
+            const val AUTHORITY = "com.young.ondeviceai.test.models"
             val uri: Uri = Uri.parse("content://$AUTHORITY/picked")
             var file: File? = null
             var displayName: String = ""
@@ -279,4 +280,24 @@ class OnDeviceAiModelStoreTest {
         const val QWEN = "Qwen3-ASR-1.7B-15s.litertlm"
         const val OTHER = "gemma-3n-E2B-it.litertlm"
     }
+
+    @Test
+    fun `installed models are listed recommended first, then any other model by name`() {
+        assertTrue(installedCardAiModels(null).isEmpty())
+        assertTrue(installedCardAiModels(folder).isEmpty())
+
+        File(folder, ".gemma-4-E4B-it.litertlm.part").writeText("x")
+        File(folder, "gemma-4-E4B-it.litertlm").createNewFile()
+        File(folder, "readme.txt").writeText("x")
+        assertTrue(installedCardAiModels(folder).isEmpty())
+
+        File(folder, "Qwen3-ASR-1.7B-15s.litertlm").writeText("x")
+        File(folder, SUPPORTED_CARD_AI_MODELS[1]).writeText("x")
+        File(folder, SUPPORTED_CARD_AI_MODELS[0]).writeText("x")
+        assertEquals(
+            SUPPORTED_CARD_AI_MODELS + "Qwen3-ASR-1.7B-15s.litertlm",
+            installedCardAiModels(folder).map { it.name },
+        )
+    }
+
 }

@@ -2,6 +2,7 @@ package com.young.developtools.utils
 
 import android.util.Log
 import com.young.developtools.DevTools
+import com.young.ondeviceai.utils.AiLog
 
 /**
  * Module-local logging kill-switch. Same shape and call conventions as the app's AppLog
@@ -46,6 +47,8 @@ object DevLog {
     /** Single choke point for external writes; forwards to the host hook when wired. */
     fun setEnabledAndForward(value: Boolean) {
         enabled = value
+        // The extracted on-device AI module keeps its own switch; both follow one toggle.
+        AiLog.enabled = value
         runCatching { DevTools.onLogEnabledChanged?.invoke(value) }
     }
 }

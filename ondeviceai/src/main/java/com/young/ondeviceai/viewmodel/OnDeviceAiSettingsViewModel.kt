@@ -1,4 +1,4 @@
-package com.young.developtools.viewmodel
+package com.young.ondeviceai.viewmodel
 
 import android.content.Context
 import android.net.Uri
@@ -6,11 +6,11 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.young.developtools.R
-import com.young.developtools.utils.AiModelStore
-import com.young.developtools.utils.ModelImportResult
-import com.young.developtools.utils.OnDeviceAiModel
-import com.young.developtools.utils.OnDeviceAiModelStore
+import com.young.ondeviceai.R
+import com.young.ondeviceai.data.AiModelStore
+import com.young.ondeviceai.data.ModelImportResult
+import com.young.ondeviceai.data.OnDeviceAiModel
+import com.young.ondeviceai.data.OnDeviceAiModelStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers

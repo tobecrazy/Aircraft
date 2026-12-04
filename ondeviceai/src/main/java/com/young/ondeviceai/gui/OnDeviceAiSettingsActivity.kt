@@ -1,4 +1,4 @@
-package com.young.developtools.gui
+package com.young.ondeviceai.gui
 
 import android.net.Uri
 import android.os.Bundle
@@ -71,24 +71,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.young.developtools.R
-import com.young.developtools.gui.dialogs.showThemed
-import com.young.developtools.ui.maxContentWidth
-import com.young.developtools.ui.theme.AccentGreen
-import com.young.developtools.ui.theme.AircraftTheme
-import com.young.developtools.ui.theme.BackgroundDark
-import com.young.developtools.ui.theme.FlashSurface
-import com.young.developtools.ui.theme.HeaderBackground
-import com.young.developtools.ui.theme.NeonDivider
-import com.young.developtools.ui.theme.TextBody
-import com.young.developtools.ui.theme.TextBright
-import com.young.developtools.ui.theme.TextSubtle
-import com.young.developtools.utils.DeveloperMode
-import com.young.developtools.utils.ModelProblem
-import com.young.developtools.utils.OnDeviceAiModel
-import com.young.developtools.utils.SUPPORTED_CARD_AI_MODELS
-import com.young.developtools.viewmodel.OnDeviceAiSettingsUiState
-import com.young.developtools.viewmodel.OnDeviceAiSettingsViewModel
+import com.young.ondeviceai.R
+import com.young.ondeviceai.gui.dialogs.showThemed
+import com.young.ondeviceai.ui.maxContentWidth
+import com.young.ondeviceai.ui.theme.AccentGreen
+import com.young.ondeviceai.ui.theme.AircraftTheme
+import com.young.ondeviceai.ui.theme.BackgroundDark
+import com.young.ondeviceai.ui.theme.FlashSurface
+import com.young.ondeviceai.ui.theme.HeaderBackground
+import com.young.ondeviceai.ui.theme.NeonDivider
+import com.young.ondeviceai.ui.theme.TextBody
+import com.young.ondeviceai.ui.theme.TextBright
+import com.young.ondeviceai.ui.theme.TextSubtle
+import com.young.ondeviceai.utils.OnDeviceAiGate
+import com.young.ondeviceai.data.ModelProblem
+import com.young.ondeviceai.data.OnDeviceAiModel
+import com.young.ondeviceai.data.SUPPORTED_CARD_AI_MODELS
+import com.young.ondeviceai.viewmodel.OnDeviceAiSettingsUiState
+import com.young.ondeviceai.viewmodel.OnDeviceAiSettingsViewModel
 
 private val SectionLabel = Color(0x88FFFFFF)
 private val WarningAmber = Color(0xFFFFC107)
@@ -103,7 +103,7 @@ private val ButtonShape = RoundedCornerShape(14.dp)
  * Imported models stay in the folder until deleted here. Reached from
  * Developer Settings › Internal tools and from the card scanner's AI status line.
  */
-class OnDeviceAiSettingsActivity : BaseAircraftActivity() {
+class OnDeviceAiSettingsActivity : BaseOnDeviceAiActivity() {
 
     private lateinit var viewModel: OnDeviceAiSettingsViewModel
 
@@ -116,7 +116,7 @@ class OnDeviceAiSettingsActivity : BaseAircraftActivity() {
     }
 
     override fun initializeViewModel(savedInstanceState: Bundle?) {
-        if (!DeveloperMode.isEnabled(this)) {
+        if (!OnDeviceAiGate.isEnabled(this)) {
             finish()
             return
         }
@@ -160,7 +160,7 @@ class OnDeviceAiSettingsActivity : BaseAircraftActivity() {
             .setTitle(R.string.ai_model_settings_switch_title)
             .setMessage(getString(R.string.ai_model_settings_switch_message, fileName.removeSuffix(".litertlm")))
             .setPositiveButton(R.string.ai_model_settings_switch_confirm) { _, _ -> viewModel.switchModel(fileName) }
-            .setNegativeButton(R.string.history_cancel, null)
+            .setNegativeButton(R.string.ai_model_settings_cancel, null)
             .showThemed()
     }
 
@@ -169,7 +169,7 @@ class OnDeviceAiSettingsActivity : BaseAircraftActivity() {
             .setTitle(R.string.ai_model_settings_delete_title)
             .setMessage(getString(R.string.ai_model_settings_delete_message, fileName))
             .setPositiveButton(R.string.ai_model_settings_delete) { _, _ -> viewModel.deleteModel(fileName) }
-            .setNegativeButton(R.string.history_cancel, null)
+            .setNegativeButton(R.string.ai_model_settings_cancel, null)
             .showThemed()
     }
 }
@@ -222,7 +222,7 @@ private fun AiSummaryCard(supported: Boolean) {
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        IconBadge(iconRes = R.drawable.ic_card_scan_ai, tint = AccentGreen, size = 44.dp)
+        IconBadge(iconRes = R.drawable.ic_ondeviceai_model, tint = AccentGreen, size = 44.dp)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 text = stringResource(R.string.ai_model_settings_summary),
@@ -243,7 +243,7 @@ private fun AiSummaryCard(supported: Boolean) {
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_card_scan_warning),
+                        painter = painterResource(R.drawable.ic_ondeviceai_warning),
                         contentDescription = null,
                         tint = WarningAmber,
                         modifier = Modifier.size(16.dp)
@@ -298,7 +298,7 @@ private fun ModelSettingsContent(
             )
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_qr_save),
+                painter = painterResource(R.drawable.ic_ondeviceai_import),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp)
             )
@@ -490,7 +490,7 @@ private fun ModelRow(
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IconBadge(
-                    iconRes = if (hasProblem) R.drawable.ic_card_scan_warning else R.drawable.ic_card_scan_ai,
+                    iconRes = if (hasProblem) R.drawable.ic_ondeviceai_warning else R.drawable.ic_ondeviceai_model,
                     tint = statusColor,
                     size = 40.dp
                 )
@@ -667,8 +667,8 @@ private fun AiSettingsHeader(onBack: () -> Unit) {
                 .padding(start = 4.dp)
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_header_back),
-                contentDescription = stringResource(R.string.history_back),
+                painter = painterResource(R.drawable.ic_ondeviceai_back),
+                contentDescription = stringResource(R.string.ai_model_settings_back),
                 tint = AccentGreen
             )
         }

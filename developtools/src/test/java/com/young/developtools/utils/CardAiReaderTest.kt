@@ -1,0 +1,90 @@
+package com.young.developtools.utils
+
+import android.graphics.Bitmap
+import com.young.developtools.data.CardType
+import com.young.ondeviceai.utils.OnDeviceAiReader
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+/**
+ * The card-specific wrapper stayed in :developtools after the engine moved to
+ * :ondeviceai; these checks pin the prompt/label mapping and delegation so a
+ * refactor cannot silently send the wrong prompt to the model.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class CardAiReaderTest {
+
+    private val bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
+    private val fake = FakeReader()
+    private val wrapper = GemmaCardReader(fake)
+
+    @Test
+    fun `bank card reads use the bank prompt and label`() = runBlocking {
+        fake.reply = "{\"card_number\": \"\"}"
+
+        assertEquals(fake.reply, wrapper.read(bitmap, CardType.BANK_CARD))
+        assertEquals(BANK_CARD_AI_PROMPT, fake.prompt)
+        assertEquals("BANK_CARD", fake.label)
+    }
+
+    @Test
+    fun `id card reads use the id prompt and label`() = runBlocking {
+        wrapper.read(bitmap, CardType.ID_CARD)
+
+        assertEquals(ID_CARD_AI_PROMPT, fake.prompt)
+        assertEquals("ID_CARD", fake.label)
+    }
+
+    @Test
+    fun `support, model discovery and close delegate to the engine`() {
+        fake.supported = true
+        fake.model = File("/models/gemma-4-E2B-it.litertlm")
+
+        assertTrue(wrapper.isSupported)
+        assertEquals(fake.model, wrapper.installedModel())
+
+        wrapper.close()
+        assertTrue(fake.closed)
+    }
+
+    @Test
+    fun `an unsupported engine stays unavailable`() {
+        fake.supported = false
+        fake.model = null
+
+        assertFalse(wrapper.isSupported)
+        assertNull(wrapper.installedModel())
+    }
+
+    private class FakeReader : OnDeviceAiReader {
+        var supported = true
+        var model: File? = null
+        var reply: String? = null
+        var prompt: String? = null
+        var label: String? = null
+        var closed = false
+
+        override val isSupported: Boolean get() = supported
+
+        override fun installedModel(): File? = model
+
+        override suspend fun read(bitmap: Bitmap, prompt: String, label: String): String? {
+            this.prompt = prompt
+            this.label = label
+            return reply
+        }
+
+        override fun close() {
+            closed = true
+        }
+    }
+}
