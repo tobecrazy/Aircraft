@@ -187,7 +187,7 @@ Its `d(tag) { … }` lambda skips message construction and interpolation while l
 
 ### Networking
 
-There is **no Retrofit usage** despite the declared dependency — network calls are direct OkHttp requests inside `BannerDetailsViewModel`, `ShowImageDetailsViewModel`, `PuzzleImageViewModel`, and `ApiDebugRepository` (`:developtools`). The Bing wallpaper (peapix) feed is parsed by **regex** in `AircraftConstants.Urls`, not a JSON parser. There is no DI framework and no service layer; follow that pattern unless asked otherwise.
+There is **no Retrofit dependency** — network calls are direct OkHttp requests inside `BannerDetailsViewModel`, `ShowImageDetailsViewModel`, `PuzzleImageViewModel`, and `ApiDebugRepository` (`:developtools`). The Bing wallpaper (peapix) feed is parsed by **regex** in `AircraftConstants.Urls`, not a JSON parser. There is no DI framework and no service layer; follow that pattern unless asked otherwise.
 
 `:developtools` keeps Room out of its own module: history persistence goes through the `ApiHistoryStore` interface (`developtools/.../repository/ApiHistoryStore.kt`) with an in-memory fallback, and `:app` supplies the Room-backed `RoomApiHistoryStore` via `DevTools.historyStoreProvider`.
 
