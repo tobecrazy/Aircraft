@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.young.ondeviceai.utils.AiPrefs
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -25,6 +26,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.security.MessageDigest
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -40,8 +42,18 @@ class OnDeviceAiModelStoreTest {
         if (noVision.any { file.name.contains(it) }) ModelProblem.NO_VISION else null
     }
 
-    private fun store(downloader: ModelDownloader = FakeDownloader()) =
-        OnDeviceAiModelStore(context, inspector, isSupported = true, downloader = downloader)
+    private lateinit var catalog: CardAiModelCatalog
+
+    private fun store(
+        downloader: ModelDownloader = FakeDownloader(),
+        catalog: CardAiModelCatalog = this.catalog,
+    ) = OnDeviceAiModelStore(
+        context,
+        inspector,
+        isSupported = true,
+        downloader = downloader,
+        catalog = catalog,
+    )
 
     private fun install(name: String, bytes: Int = 16): File =
         File(folder, name).apply { writeBytes(ByteArray(bytes) { 1 }) }
@@ -49,6 +61,8 @@ class OnDeviceAiModelStoreTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
+        // The shipped file itself: a typo in modelconfig.json fails these tests.
+        catalog = CardAiModelCatalog.parse(File("src/main/assets/modelconfig.json").readText())
         folder = requireNotNull(context.getExternalFilesDir(null))
         folder.listFiles()?.forEach(File::delete)
         AiPrefs(context).setSelectedCardAiModel(null)
@@ -71,8 +85,8 @@ class OnDeviceAiModelStoreTest {
 
         val models = store().models()
 
-        assertEquals(listOf(E4B, E2B, LFM3, QWEN), models.map { it.fileName })
-        assertEquals(listOf(false, true, false, true), models.map { it.installed })
+        assertEquals(listOf(E4B, E2B, LFM3, MINICPM_V4, QWEN), models.map { it.fileName })
+        assertEquals(listOf(false, true, false, false, true), models.map { it.installed })
     }
 
     @Test
@@ -181,7 +195,7 @@ class OnDeviceAiModelStoreTest {
         store().markUnloadable(broken)
         pick(E4B, bytes = 64, fill = 2)
 
-        val result = store().import(PickedFileProvider.uri) {}
+        val result = store(catalog = catalogOf()).import(PickedFileProvider.uri) {}
 
         assertEquals(ModelImportResult.SUCCESS, result)
         assertEquals(2.toByte(), File(folder, E4B).readBytes().first())
@@ -250,24 +264,37 @@ class OnDeviceAiModelStoreTest {
 
     @Test
     fun `load order puts the selection first, then the recommended order, then names`() {
-        assertEquals(listOf(E4B, E2B, OTHER, QWEN), orderCardAiModels(listOf(QWEN, OTHER, E2B, E4B), null))
-        assertEquals(listOf(QWEN, E4B, E2B, OTHER), orderCardAiModels(listOf(OTHER, E2B, E4B, QWEN), QWEN))
-        assertEquals(listOf(E4B, E2B), orderCardAiModels(listOf(E2B, E4B), "deleted.litertlm"))
+        assertEquals(listOf(E4B, E2B, OTHER, QWEN), orderCardAiModels(listOf(QWEN, OTHER, E2B, E4B), null, catalog))
+        assertEquals(listOf(QWEN, E4B, E2B, OTHER), orderCardAiModels(listOf(OTHER, E2B, E4B, QWEN), QWEN, catalog))
+        assertEquals(listOf(E4B, E2B), orderCardAiModels(listOf(E2B, E4B), "deleted.litertlm", catalog))
     }
 
     @Test
     fun `catalog models download from the mirror's resolve path`() {
         assertEquals(
             "https://hf-mirror.com/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm",
-            cardAiModelSource(E4B)?.downloadUrl,
+            catalog.source(E4B)?.downloadUrl,
         )
         assertEquals(
             "https://hf-mirror.com/litert-community/LFM3-VL-2B-LiteRT/resolve/main/LFM3-VL-2B_int4.litertlm",
-            cardAiModelSource(LFM3)?.downloadUrl,
+            catalog.source(LFM3)?.downloadUrl,
         )
-        assertEquals(null, cardAiModelSource("other.litertlm"))
-        assertEquals(listOf(E4B, E2B, LFM3), SUPPORTED_CARD_AI_MODELS)
-        assertTrue(SUPPORTED_CARD_AI_MODEL_SOURCES.all { it.sizeBytes > 0 })
+        assertEquals(
+            "https://hf-mirror.com/litert-community/MiniCPM-V-4/resolve/main/MiniCPM-V-4-int8.litertlm",
+            catalog.source(MINICPM_V4)?.downloadUrl,
+        )
+        assertEquals(null, catalog.source("other.litertlm"))
+        assertEquals(listOf(E4B, E2B, LFM3, MINICPM_V4), catalog.fileNames)
+        assertTrue(catalog.models.all { it.sizeBytes > 0 })
+        assertEquals(
+            listOf(
+                CardAiModelNote.E4B,
+                CardAiModelNote.E2B,
+                CardAiModelNote.LFM3,
+                CardAiModelNote.MINICPM_V4,
+            ),
+            catalog.models.map { it.note },
+        )
     }
 
     @Test
@@ -289,7 +316,7 @@ class OnDeviceAiModelStoreTest {
         }
         val progress = mutableListOf<Int>()
 
-        val result = store(downloader).download(E2B) { progress += it }
+        val result = store(downloader, catalogWithoutHashes()).download(E2B) { progress += it }
 
         assertEquals(ModelImportResult.SUCCESS, result)
         assertEquals(3.toByte(), File(folder, E2B).readBytes().first())
@@ -340,6 +367,68 @@ class OnDeviceAiModelStoreTest {
     }
 
     @Test
+    fun `verify records a match and leaves unpinned models alone`() = runBlocking {
+        val bytes = ByteArray(16) { 7 }
+        install(E2B, bytes = 16).writeBytes(bytes)
+        val pinned = catalogOf(CardAiModelSource(E2B, "org/name", 16, sha256(bytes)))
+        val store = store(catalog = pinned)
+
+        assertEquals(ModelChecksumState.UNKNOWN, store.models().single { it.fileName == E2B }.checksum)
+        assertEquals(ModelChecksumState.VERIFIED, store.verify(E2B))
+        assertEquals(ModelChecksumState.VERIFIED, store.models().single { it.fileName == E2B }.checksum)
+        // A new store reads the persisted digest instead of hashing the file again.
+        assertEquals(
+            ModelChecksumState.VERIFIED,
+            store(catalog = pinned).models().single { it.fileName == E2B }.checksum,
+        )
+        assertEquals(ModelChecksumState.NOT_APPLICABLE, store.verify(OTHER))
+    }
+
+    @Test
+    fun `verify reports an older build when the hash differs`() = runBlocking {
+        install(E2B, bytes = 16)
+        val pinned = catalogOf(CardAiModelSource(E2B, "org/name", 16, sha256(ByteArray(16) { 9 })))
+        val store = store(catalog = pinned)
+
+        assertEquals(ModelChecksumState.OUTDATED, store.verify(E2B))
+
+        val model = store.models().single { it.fileName == E2B }
+        assertEquals(ModelChecksumState.OUTDATED, model.checksum)
+        assertTrue(model.canUpdate)
+        assertFalse(model.canDownload)
+    }
+
+    @Test
+    fun `a download whose hash does not match is discarded`() = runBlocking {
+        val pinned = catalogOf(CardAiModelSource(E2B, "org/name", 16, sha256(ByteArray(16) { 9 })))
+        val downloader = FakeDownloader { file -> file.writeBytes(ByteArray(16) { 1 }) }
+
+        val result = store(downloader, pinned).download(E2B) {}
+
+        assertEquals(ModelImportResult.CHECKSUM_MISMATCH, result)
+        assertFalse(File(folder, E2B).exists())
+        assertFalse(partialFile(folder, E2B).exists())
+    }
+
+    @Test
+    fun `a matching download replaces an outdated copy and records the digest`() = runBlocking {
+        val bytes = ByteArray(16) { 3 }
+        val pinned = catalogOf(CardAiModelSource(E2B, "org/name", 16, sha256(bytes)))
+        install(E2B, bytes = 16)
+        val store = store(catalog = pinned)
+        assertEquals(ModelChecksumState.OUTDATED, store.verify(E2B))
+
+        val result = store(FakeDownloader { file -> file.writeBytes(bytes) }, pinned).download(E2B) {}
+
+        assertEquals(ModelImportResult.SUCCESS, result)
+        assertArrayEquals(bytes, File(folder, E2B).readBytes())
+        assertEquals(
+            ModelChecksumState.VERIFIED,
+            store(catalog = pinned).models().single { it.fileName == E2B }.checksum,
+        )
+    }
+
+    @Test
     fun `a model outside the catalog is never downloaded`() = runBlocking {
         val downloader = FakeDownloader()
 
@@ -367,7 +456,7 @@ class OnDeviceAiModelStoreTest {
         partialFile(folder, E2B).writeBytes(ByteArray(16) { 1 })
         val downloader = FakeDownloader { file -> file.writeBytes(ByteArray(16) { 2 }) }
 
-        val result = store(downloader).download(E2B) {}
+        val result = store(downloader, catalogWithoutHashes()).download(E2B) {}
 
         assertEquals(ModelImportResult.SUCCESS, result)
         assertEquals(16L, downloader.partialBytesOnCall)
@@ -381,7 +470,7 @@ class OnDeviceAiModelStoreTest {
         // A sparse file: the size is what matters, and the fake inspector does not read it.
         RandomAccessFile(partialFile(folder, E2B), "rw").use { it.setLength(2_588_147_712) }
 
-        val result = store(downloader).download(E2B) {}
+        val result = store(downloader, catalogWithoutHashes()).download(E2B) {}
 
         assertEquals(ModelImportResult.SUCCESS, result)
         assertEquals(0, downloader.calls)
@@ -413,6 +502,14 @@ class OnDeviceAiModelStoreTest {
         assertFalse(isPartialFileName(".gemma-4-E4B-it.litertlm"))
         assertFalse(isPartialFileName(".part"))
     }
+
+    private fun catalogOf(vararg sources: CardAiModelSource) = CardAiModelCatalog(sources.toList())
+
+    /** The shipped catalog without pinned hashes, for tests about the transfer itself. */
+    private fun catalogWithoutHashes() = CardAiModelCatalog(catalog.models.map { it.copy(sha256 = null) })
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private fun pick(name: String, bytes: Int, fill: Int = 1) {
         val file = File(context.cacheDir, "picked-$name").apply { writeBytes(ByteArray(bytes) { fill.toByte() }) }
@@ -478,23 +575,24 @@ class OnDeviceAiModelStoreTest {
         const val QWEN = "Qwen3-ASR-1.7B-15s.litertlm"
         const val OTHER = "gemma-3n-E2B-it.litertlm"
         const val LFM3 = "LFM3-VL-2B_int4.litertlm"
+        const val MINICPM_V4 = "MiniCPM-V-4-int8.litertlm"
     }
 
     @Test
     fun `installed models are listed recommended first, then any other model by name`() {
-        assertTrue(installedCardAiModels(null).isEmpty())
-        assertTrue(installedCardAiModels(folder).isEmpty())
+        assertTrue(installedCardAiModels(null, catalog).isEmpty())
+        assertTrue(installedCardAiModels(folder, catalog).isEmpty())
 
         File(folder, ".gemma-4-E4B-it.litertlm.part").writeText("x")
         File(folder, "gemma-4-E4B-it.litertlm").createNewFile()
         File(folder, "readme.txt").writeText("x")
-        assertTrue(installedCardAiModels(folder).isEmpty())
+        assertTrue(installedCardAiModels(folder, catalog).isEmpty())
 
         File(folder, "Qwen3-ASR-1.7B-15s.litertlm").writeText("x")
-        SUPPORTED_CARD_AI_MODELS.reversed().forEach { File(folder, it).writeText("x") }
+        catalog.fileNames.reversed().forEach { File(folder, it).writeText("x") }
         assertEquals(
-            SUPPORTED_CARD_AI_MODELS + "Qwen3-ASR-1.7B-15s.litertlm",
-            installedCardAiModels(folder).map { it.name },
+            catalog.fileNames + "Qwen3-ASR-1.7B-15s.litertlm",
+            installedCardAiModels(folder, catalog).map { it.name },
         )
     }
 

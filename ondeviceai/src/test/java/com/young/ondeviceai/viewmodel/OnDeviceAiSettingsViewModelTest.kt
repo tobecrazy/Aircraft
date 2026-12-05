@@ -3,6 +3,7 @@ package com.young.ondeviceai.viewmodel
 import android.net.Uri
 import com.young.ondeviceai.R
 import com.young.ondeviceai.data.AiModelStore
+import com.young.ondeviceai.data.ModelChecksumState
 import com.young.ondeviceai.data.ModelImportResult
 import com.young.ondeviceai.data.ModelProblem
 import com.young.ondeviceai.data.OnDeviceAiModel
@@ -90,6 +91,7 @@ class OnDeviceAiSettingsViewModelTest {
             ModelImportResult.UNSUPPORTED_FILE to R.string.ai_model_settings_import_unsupported,
             ModelImportResult.NO_SPACE to R.string.ai_model_settings_import_no_space,
             ModelImportResult.FAILED to R.string.ai_model_settings_import_failed,
+            ModelImportResult.CHECKSUM_MISMATCH to R.string.ai_model_settings_checksum_mismatch,
         )
         cases.forEach { (result, message) ->
             val model = viewModel(FakeStore().apply { importResult = result })
@@ -156,6 +158,7 @@ class OnDeviceAiSettingsViewModelTest {
             ModelImportResult.INVALID_MODEL to R.string.ai_model_settings_download_invalid,
             ModelImportResult.NO_SPACE to R.string.ai_model_settings_download_no_space,
             ModelImportResult.FAILED to R.string.ai_model_settings_download_failed,
+            ModelImportResult.CHECKSUM_MISMATCH to R.string.ai_model_settings_checksum_mismatch,
         )
         cases.forEach { (result, message) ->
             val model = viewModel(FakeStore().apply { downloadResult = result })
@@ -196,6 +199,49 @@ class OnDeviceAiSettingsViewModelTest {
         assertEquals(1, store.importCalls)
         assertEquals(1, store.downloadCalls)
         downloadGate.complete(Unit)
+    }
+
+    @Test
+    fun `an unverified installed model is hashed on start`() {
+        val store = FakeStore().apply {
+            install(E2B)
+            checksums[E2B] = ModelChecksumState.UNKNOWN
+        }
+        val model = viewModel(store)
+
+        assertEquals(1, store.verifyCalls)
+        assertEquals(ModelChecksumState.VERIFIED, model.uiState.value.models.first { it.fileName == E2B }.checksum)
+        assertTrue(model.uiState.value.verifying.isEmpty())
+    }
+
+    @Test
+    fun `a changed hash alerts the user and offers an update`() {
+        val store = FakeStore().apply {
+            install(E2B)
+            checksums[E2B] = ModelChecksumState.UNKNOWN
+            verifyResult = ModelChecksumState.OUTDATED
+        }
+        val model = viewModel(store)
+
+        assertEquals(
+            AiSettingsMessage(R.string.ai_model_settings_outdated_alert, "gemma-4-E2B-it"),
+            model.uiState.value.message,
+        )
+        assertTrue(model.uiState.value.models.first { it.fileName == E2B }.canUpdate)
+    }
+
+    @Test
+    fun `an update of an outdated model is allowed even though it is installed`() {
+        val store = FakeStore().apply {
+            install(E2B)
+            checksums[E2B] = ModelChecksumState.OUTDATED
+        }
+        val model = viewModel(store)
+
+        model.downloadModel(E2B)
+
+        assertEquals(1, store.downloadCalls)
+        assertEquals(E2B, store.downloaded)
     }
 
     @Test
@@ -351,6 +397,9 @@ class OnDeviceAiSettingsViewModelTest {
         var cacheBytes = 0L
         var clearCacheCalls = 0
         var clearCacheResult = true
+        val checksums = mutableMapOf<String, ModelChecksumState>()
+        var verifyCalls = 0
+        var verifyResult: ModelChecksumState? = null
         var selectCalls = 0
         var refuseSelect = false
 
@@ -373,6 +422,10 @@ class OnDeviceAiSettingsViewModelTest {
                     active = name == active,
                     selected = name == selected,
                     downloadSizeBytes = if (name in listOf(E4B, E2B)) 1L shl 30 else 0L,
+                    checksum = when {
+                        name !in installed -> ModelChecksumState.NOT_APPLICABLE
+                        else -> checksums[name] ?: ModelChecksumState.VERIFIED
+                    },
                 )
             }
         }
@@ -408,6 +461,13 @@ class OnDeviceAiSettingsViewModelTest {
             downloadError?.let { throw it }
             if (downloadResult == ModelImportResult.SUCCESS) installed += fileName
             return downloadResult
+        }
+
+        override suspend fun verify(fileName: String): ModelChecksumState {
+            verifyCalls++
+            val state = verifyResult ?: ModelChecksumState.VERIFIED
+            checksums[fileName] = state
+            return state
         }
 
         override fun downloadCacheBytes(): Long = cacheBytes

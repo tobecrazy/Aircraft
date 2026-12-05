@@ -3,6 +3,7 @@ package com.young.ondeviceai.gui
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -47,6 +48,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -139,7 +141,12 @@ class OnDeviceAiChatActivity : BaseOnDeviceAiActivity() {
     }
 
     override fun initializeUI() {
-        enableEdgeToEdge()
+        // Use SystemBarStyle.dark on both bars so the system always renders light icons,
+        // even when the device is in light mode: this screen is always dark.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         onBackPressedDispatcher.addCallback(this, backBlockCallback)
         setContent {
             AircraftTheme {
@@ -263,7 +270,7 @@ private fun ChatTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .maxContentWidth()
             .padding(start = 4.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -393,6 +400,8 @@ private fun ChatTurnList(turns: List<ChatTurn>) {
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(16.dp)
+                    // SmallFloatingActionButton is 40dp; keep the 48dp touch target.
+                    .minimumInteractiveComponentSize()
                     .testTag("btn_ai_chat_jump_latest"),
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = AccentGreen

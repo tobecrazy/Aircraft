@@ -52,6 +52,16 @@ class AiPrefs(context: Context) {
         }
     }
 
+    /** SHA-256 digests already computed for model file versions, each `"loadKey|digest"`. */
+    fun getCardAiModelDigests(): Set<String> =
+        prefs.getStringSet(KEY_CARD_AI_DIGESTS, null)?.toSet().orEmpty()
+
+    fun setCardAiModelDigests(entries: Set<String>) {
+        prefs.edit {
+            if (entries.isEmpty()) remove(KEY_CARD_AI_DIGESTS) else putStringSet(KEY_CARD_AI_DIGESTS, entries)
+        }
+    }
+
     /** JSON of the chat sampling settings, or null for the defaults. */
     fun getChatConfig(): String? = prefs.getString(KEY_CHAT_CONFIG, null)
 
@@ -85,6 +95,8 @@ class AiPrefs(context: Context) {
         const val KEY_CARD_AI_MODEL = "card_ai_selected_model"
         // Model file versions that failed to load on every backend.
         const val KEY_CARD_AI_UNLOADABLE = "card_ai_unloadable_models"
+        // SHA-256 computed for installed model file versions, keyed by loadKey.
+        const val KEY_CARD_AI_DIGESTS = "card_ai_model_digests"
         // Local chat page: sampling settings JSON and saved conversations JSON.
         const val KEY_CHAT_CONFIG = "ondeviceai_chat_config"
         const val KEY_CHAT_HISTORY = "ondeviceai_chat_history"

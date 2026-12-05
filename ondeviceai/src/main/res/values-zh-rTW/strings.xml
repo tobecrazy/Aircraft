@@ -8,6 +8,12 @@
     <string name="ai_model_settings_import_failed">無法匯入模型檔案。</string>
     <string name="ai_model_settings_download">下載</string>
     <string name="ai_model_settings_resume">繼續下載</string>
+    <string name="ai_model_settings_update">更新</string>
+    <string name="ai_model_settings_checksum_checking">正在校驗 SHA-256…</string>
+    <string name="ai_model_settings_checksum_ok">SHA-256 校驗通過</string>
+    <string name="ai_model_settings_checksum_outdated">SHA-256 與發佈版本不同，請更新</string>
+    <string name="ai_model_settings_outdated_alert">%1$s 是舊版本（SHA-256 已變更），請下載更新。</string>
+    <string name="ai_model_settings_checksum_mismatch">檔案的 SHA-256 與發佈模型不一致，請重新下載。</string>
     <string name="ai_model_settings_downloading">正在下載 AI 模型… %1$d%%</string>
     <string name="ai_model_settings_download_done">AI 模型已下載。</string>
     <string name="ai_model_settings_download_invalid">下載的檔案不支援影像輸入，已捨棄。</string>
@@ -29,6 +35,7 @@
     <string name="ai_model_settings_note_e4b">推薦：辨識細小凸印數字效果最好。</string>
     <string name="ai_model_settings_note_e2b">推薦：體積更小，載入更快。</string>
     <string name="ai_model_settings_note_lfm3">備選：LFM3-VL 視覺模型，辨識提示詞針對 Gemma 4 調校。</string>
+    <string name="ai_model_settings_note_minicpm_v4">備選：MiniCPM-V 4 視覺模型，辨識提示詞針對 Gemma 4 調校。</string>
     <string name="ai_model_settings_delete">刪除</string>
     <string name="ai_model_settings_delete_title">刪除模型？</string>
     <string name="ai_model_settings_delete_message">將從本機刪除 %1$s，之後可以重新匯入。</string>

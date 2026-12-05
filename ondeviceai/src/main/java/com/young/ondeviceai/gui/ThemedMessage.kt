@@ -10,8 +10,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import com.google.android.material.snackbar.Snackbar
-import com.young.ondeviceai.ui.theme.BackgroundDark
-import com.young.ondeviceai.ui.theme.themeAccent
+import com.young.ondeviceai.ui.theme.aircraftColorScheme
 import com.young.ondeviceai.utils.AiPrefs
 
 /** Foreground messages follow the tactical palette instead of the system Toast UI. */
@@ -38,10 +37,12 @@ class ThemedMessage private constructor(
             val snackbar = Snackbar.make(root, text, duration)
             val prefs = AiPrefs(activity)
             fun applyTheme() {
-                val accent = themeAccent(activity, prefs.getTheme()).toArgb()
-                snackbar.setBackgroundTint(BackgroundDark.toArgb())
-                    .setTextColor(accent)
-                    .setActionTextColor(accent)
+                // An inverted container separates the bar from the dark screen;
+                // the accent stays on the action so the message text stays readable.
+                val colors = aircraftColorScheme(activity, prefs.getTheme())
+                snackbar.setBackgroundTint(colors.inverseSurface.toArgb())
+                    .setTextColor(colors.inverseOnSurface.toArgb())
+                    .setActionTextColor(colors.inversePrimary.toArgb())
             }
             val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
                 if (key == null || key == AiPrefs.KEY_THEME) applyTheme()

@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.young.ondeviceai.R
 import com.young.ondeviceai.ui.theme.AircraftTheme
+import com.young.ondeviceai.data.CardAiModelNote
+import com.young.ondeviceai.data.ModelChecksumState
 import com.young.ondeviceai.data.ModelProblem
 import com.young.ondeviceai.data.OnDeviceAiModel
 import com.young.ondeviceai.viewmodel.OnDeviceAiSettingsUiState
@@ -31,8 +33,20 @@ class OnDeviceAiSettingsActivityTest {
     private fun string(res: Int) = composeRule.activity.getString(res)
 
     private val models = listOf(
-        OnDeviceAiModel(E4B, sizeBytes = 3_659_530_240, installed = true, unusable = true),
-        OnDeviceAiModel(E2B, sizeBytes = 2_588_147_712, installed = true, active = true),
+        OnDeviceAiModel(
+            E4B,
+            sizeBytes = 3_659_530_240,
+            installed = true,
+            unusable = true,
+            note = CardAiModelNote.E4B,
+        ),
+        OnDeviceAiModel(
+            E2B,
+            sizeBytes = 2_588_147_712,
+            installed = true,
+            active = true,
+            note = CardAiModelNote.E2B,
+        ),
     )
 
     private fun show(
@@ -257,6 +271,56 @@ class OnDeviceAiSettingsActivityTest {
         )
 
         composeRule.onNodeWithTag("btn_clear_download_cache").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `an outdated model warns and offers a one-tap update`() {
+        val downloads = mutableListOf<String>()
+        show(
+            OnDeviceAiSettingsUiState(
+                models = listOf(
+                    OnDeviceAiModel(
+                        E2B,
+                        sizeBytes = 100,
+                        installed = true,
+                        note = CardAiModelNote.E2B,
+                        checksum = ModelChecksumState.OUTDATED,
+                    )
+                ),
+            ),
+            onDownload = { downloads += it },
+        )
+
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_checksum_outdated)).assertIsDisplayed()
+        composeRule.onNodeWithTag("txt_ai_checksum_$E2B", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_update_$E2B").performClick()
+        assertEquals(listOf(E2B), downloads)
+    }
+
+    @Test
+    fun `a verified model says so and offers no update`() {
+        show(
+            OnDeviceAiSettingsUiState(
+                models = listOf(
+                    OnDeviceAiModel(E2B, sizeBytes = 100, installed = true, checksum = ModelChecksumState.VERIFIED)
+                ),
+            ),
+        )
+
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_checksum_ok)).assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_update_$E2B").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a model being hashed says so`() {
+        show(
+            OnDeviceAiSettingsUiState(
+                models = listOf(OnDeviceAiModel(E2B, sizeBytes = 100, installed = true)),
+                verifying = setOf(E2B),
+            ),
+        )
+
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_checksum_checking)).assertIsDisplayed()
     }
 
     @Test

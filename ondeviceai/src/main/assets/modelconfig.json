@@ -1,0 +1,32 @@
+{
+  "models": [
+    {
+      "fileName": "gemma-4-E4B-it.litertlm",
+      "repo": "litert-community/gemma-4-E4B-it-litert-lm",
+      "sizeBytes": 3659530240,
+      "sha256": "0b2a8980ce155fd97673d8e820b4d29d9c7d99b8fa6806f425d969b145bd52e0",
+      "note": "e4b"
+    },
+    {
+      "fileName": "gemma-4-E2B-it.litertlm",
+      "repo": "litert-community/gemma-4-E2B-it-litert-lm",
+      "sizeBytes": 2588147712,
+      "sha256": "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
+      "note": "e2b"
+    },
+    {
+      "fileName": "LFM3-VL-2B_int4.litertlm",
+      "repo": "litert-community/LFM3-VL-2B-LiteRT",
+      "sizeBytes": 2071658496,
+      "sha256": "94ae3287c3fd09983dc549d16e81404fc0d8d47a37f4ccc3247b0b8e0a6959d0",
+      "note": "lfm3"
+    },
+    {
+      "fileName": "MiniCPM-V-4-int8.litertlm",
+      "repo": "litert-community/MiniCPM-V-4",
+      "sizeBytes": 4214021104,
+      "sha256": "d45ef0cd8141597d731d002b72a152ab1a0f8b9cda8d9a0f5e1bc3a4689dcbd0",
+      "note": "minicpm-v4"
+    }
+  ]
+}

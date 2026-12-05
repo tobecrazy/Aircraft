@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "端侧模型下载与 SHA-256 校验流程",
+    "quality_profile": "showcase",
+    "output": "docs/model-download-verify.html",
+    "viewBox": [
+      1500,
+      840
+    ]
+  },
+  "lanes": [
+    {
+      "id": "ui",
+      "label": "设置页 UI"
+    },
+    {
+      "id": "vm",
+      "label": "ViewModel"
+    },
+    {
+      "id": "store",
+      "label": "模型 Store"
+    },
+    {
+      "id": "net",
+      "label": "hf-mirror / CDN"
+    },
+    {
+      "id": "disk",
+      "label": "磁盘与偏好"
+    },
+    {
+      "id": "exceptions",
+      "label": "异常与提示",
+      "variant": "exception"
+    }
+  ],
+  "phases": [
+    {
+      "id": "p_open",
+      "label": "打开",
+      "fromCol": 0,
+      "toCol": 0
+    },
+    {
+      "id": "p_read",
+      "label": "读取与判定",
+      "fromCol": 1,
+      "toCol": 1
+    },
+    {
+      "id": "p_decision",
+      "label": "决定下载",
+      "fromCol": 2,
+      "toCol": 2
+    },
+    {
+      "id": "p_fetch",
+      "label": "下载 / 续传",
+      "fromCol": 3,
+      "toCol": 3,
+      "variant": "emphasis"
+    },
+    {
+      "id": "p_done",
+      "label": "校验与安装",
+      "fromCol": 4,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "mainPath": [
+    "open",
+    "refresh",
+    "decide",
+    "download",
+    "transfer",
+    "install",
+    "ready"
+  ],
+  "nodes": [
+    {
+      "id": "open",
+      "lane": "ui",
+      "col": 0,
+      "type": "frontend",
+      "label": "打开模型设置页",
+      "sublabel": "Developer Settings"
+    },
+    {
+      "id": "refresh",
+      "lane": "vm",
+      "col": 0,
+      "type": "backend",
+      "label": "刷新模型列表",
+      "sublabel": "目录 + 指纹状态"
+    },
+    {
+      "id": "catalog",
+      "lane": "store",
+      "col": 0,
+      "type": "database",
+      "label": "模型目录",
+      "sublabel": "modelconfig.json"
+    },
+    {
+      "id": "decide",
+      "lane": "store",
+      "col": 1,
+      "type": "backend",
+      "label": "比对本地状态",
+      "sublabel": "已装算哈希 · 未装可下载"
+    },
+    {
+      "id": "download",
+      "lane": "ui",
+      "col": 2,
+      "type": "frontend",
+      "label": "点「下载 / 更新」",
+      "sublabel": "未安装或已过期",
+      "width": 150
+    },
+    {
+      "id": "transfer",
+      "lane": "net",
+      "col": 3,
+      "type": "cloud",
+      "label": "HttpModelDownloader",
+      "sublabel": "Range 续传 · 416 重下",
+      "width": 170
+    },
+    {
+      "id": "install",
+      "lane": "store",
+      "col": 4,
+      "type": "security",
+      "label": "校验并安装",
+      "sublabel": "记录摘要"
+    },
+    {
+      "id": "cache",
+      "lane": "disk",
+      "col": 4,
+      "type": "database",
+      "label": ".part 保留",
+      "sublabel": "待续传 / 一键清除"
+    },
+    {
+      "id": "ready",
+      "lane": "ui",
+      "col": 4,
+      "type": "frontend",
+      "label": "模型可用",
+      "sublabel": "点 Use 才切换"
+    },
+    {
+      "id": "mismatch",
+      "lane": "exceptions",
+      "col": 5,
+      "type": "security",
+      "label": "哈希不符",
+      "sublabel": "删除并提示",
+      "tag": "CHECKSUM_MISMATCH"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_open_refresh",
+      "from": "open",
+      "to": "refresh",
+      "role": "main"
+    },
+    {
+      "id": "e_catalog_refresh",
+      "from": "catalog",
+      "to": "refresh",
+      "label": "读取配置",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "e_refresh_decide",
+      "from": "refresh",
+      "to": "decide",
+      "label": "已安装",
+      "role": "main"
+    },
+    {
+      "id": "e_decide_download",
+      "from": "decide",
+      "to": "download",
+      "label": "缺失 / 过期",
+      "role": "main"
+    },
+    {
+      "id": "e_download_transfer",
+      "from": "download",
+      "to": "transfer",
+      "role": "main"
+    },
+    {
+      "id": "e_transfer_install",
+      "from": "transfer",
+      "to": "install",
+      "label": "下载完成",
+      "role": "main"
+    },
+    {
+      "id": "e_transfer_cache",
+      "from": "transfer",
+      "to": "cache",
+      "label": "中断 / 取消",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "e_install_ready",
+      "from": "install",
+      "to": "ready",
+      "role": "main"
+    },
+    {
+      "id": "e_install_mismatch",
+      "from": "install",
+      "to": "mismatch",
+      "label": "不一致",
+      "role": "error",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "校验时机",
+      "items": [
+        "只在模型设置页打开时后台校验",
+        "卡片识别过程不计算哈希",
+        "摘要按 path+size+mtime 持久化"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "失败处理",
+      "items": [
+        "传输失败保留 .part，可续传",
+        "哈希不符直接删除，不留下坏文件",
+        "已安装文件过期只提示，不阻断扫描"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "更新判定",
+      "items": [
+        "JSON 里 sha256 变化 → 已装文件 OUTDATED",
+        "更新复用同一条 Range 下载链路",
+        "下载/导入都必须匹配发布哈希"
+      ]
+    }
+  ]
+}

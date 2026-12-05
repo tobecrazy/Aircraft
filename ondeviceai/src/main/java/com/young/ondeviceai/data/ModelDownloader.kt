@@ -13,27 +13,6 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-/** Official mirror of the Hugging Face model hub, reachable from mainland networks. */
-internal const val HF_MIRROR_BASE_URL = "https://hf-mirror.com"
-
-/**
- * A `.litertlm` build published under the hub's `litert-community` org. The
- * catalog is ordered by recommendation: the two Gemma 4 vision builds the card
- * prompts were tuned for come first, then LFM3-VL as a smaller alternative.
- */
-internal data class CardAiModelSource(
-    val fileName: String,
-    val repoId: String,
-    /** Download size as published by the repo listing; 0 when unknown. */
-    val sizeBytes: Long,
-) {
-    /**
-     * The `resolve` path serves the file itself; the `blob` page linked in a
-     * browser is HTML and would only produce an unreadable model.
-     */
-    val downloadUrl: String get() = "$HF_MIRROR_BASE_URL/$repoId/resolve/main/$fileName"
-}
-
 /**
  * Copies a model file from [url] into [target], reporting bytes written and the
  * expected total (-1 when unknown). An existing [target] is resumed with a

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.Composable
@@ -18,7 +19,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.young.ondeviceai.utils.AiPrefs
 
 /**
@@ -47,6 +52,52 @@ internal fun themeAccent(context: Context, theme: String): Color = when (theme) 
     AiPrefs.THEME_RED -> Color(0xFFFF5252)
     else -> Color(0xFF00FF88)
 }
+
+/**
+ * Monospace titles and labels carry the console look; body text keeps the
+ * default family so long model replies stay comfortable to read. Material
+ * components (buttons, chips, tabs, menus) read these roles too, so they no
+ * longer fall back to the platform font while the text around them is monospace.
+ */
+private val TacticalTypography = Typography(
+    titleLarge = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Bold,
+        fontSize = 22.sp,
+        lineHeight = 28.sp
+    ),
+    titleMedium = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Bold,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+        letterSpacing = 0.25.sp
+    ),
+    titleSmall = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
+        lineHeight = 20.sp
+    ),
+    labelLarge = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
+        lineHeight = 20.sp
+    ),
+    labelMedium = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Bold,
+        fontSize = 12.sp,
+        lineHeight = 16.sp
+    ),
+    labelSmall = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Bold,
+        fontSize = 11.sp,
+        lineHeight = 15.sp
+    )
+)
 
 internal fun aircraftColorScheme(context: Context, theme: String) = themeAccent(context, theme).let { accent ->
     darkColorScheme(
@@ -80,8 +131,11 @@ internal fun aircraftColorScheme(context: Context, theme: String) = themeAccent(
         onSurface = TextBright,
         onSurfaceVariant = TextSubtle,
         outline = accent.copy(alpha = 0x44 / 255f),
+        outlineVariant = accent.copy(alpha = 0x22 / 255f),
         error = FlashCritical,
-        onError = Color.White
+        onError = Color.White,
+        errorContainer = FlashCritical.copy(alpha = 0.16f),
+        onErrorContainer = FlashCritical
     )
 }
 
@@ -100,7 +154,7 @@ fun AircraftTheme(content: @Composable () -> Unit) {
         onDispose { prefs.unregisterListener(listener) }
     }
     val colorScheme = remember(theme, context) { aircraftColorScheme(context, theme) }
-    MaterialTheme(colorScheme = colorScheme, content = content)
+    MaterialTheme(colorScheme = colorScheme, typography = TacticalTypography, content = content)
 }
 
 /** Thin accent divider under/above screen headers. */

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -79,7 +80,7 @@ internal fun ChatHistoryPanel(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(64.dp)
+                        .heightIn(min = 64.dp)
                         .padding(start = 4.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -102,23 +103,13 @@ internal fun ChatHistoryPanel(
                             .weight(1f)
                             .testTag("txt_history_title")
                     )
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.testTag("btn_history_close")
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_ai_chat_close),
-                            contentDescription = stringResource(R.string.ai_chat_history_close),
-                            tint = TextBody
-                        )
-                    }
                 }
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                     Spacer(modifier = Modifier.height(8.dp))
                     FilledTonalButton(
                         onClick = onNewChat,
                         modifier = Modifier
-                            .height(44.dp)
+                            .heightIn(min = 44.dp)
                             .testTag("btn_history_new"),
                         shape = RoundedCornerShape(22.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(

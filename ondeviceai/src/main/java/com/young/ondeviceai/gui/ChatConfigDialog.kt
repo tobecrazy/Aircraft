@@ -22,11 +22,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -79,8 +79,9 @@ internal fun ChatConfigDialog(
                 .widthIn(max = 420.dp)
                 .fillMaxWidth(0.92f)
                 .heightIn(max = 680.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shadowElevation = 6.dp
         ) {
             Column(modifier = Modifier.padding(vertical = 20.dp)) {
                 Text(
@@ -91,7 +92,7 @@ internal fun ChatConfigDialog(
                     modifier = Modifier.padding(horizontal = 22.dp)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                TabRow(
+                PrimaryTabRow(
                     selectedTabIndex = tab,
                     containerColor = Color.Transparent,
                     contentColor = AccentGreen

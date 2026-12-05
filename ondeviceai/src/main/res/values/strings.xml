@@ -8,6 +8,12 @@
     <string name="ai_model_settings_import_failed">Could not import the model file.</string>
     <string name="ai_model_settings_download">Download</string>
     <string name="ai_model_settings_resume">Resume</string>
+    <string name="ai_model_settings_update">Update</string>
+    <string name="ai_model_settings_checksum_checking">Checking SHA-256…</string>
+    <string name="ai_model_settings_checksum_ok">SHA-256 verified</string>
+    <string name="ai_model_settings_checksum_outdated">SHA-256 differs from the published model — update it</string>
+    <string name="ai_model_settings_outdated_alert">%1$s is an older build (SHA-256 changed). Download the update.</string>
+    <string name="ai_model_settings_checksum_mismatch">The file SHA-256 does not match the published model. Download it again.</string>
     <string name="ai_model_settings_downloading">Downloading AI model… %1$d%%</string>
     <string name="ai_model_settings_download_done">AI model downloaded.</string>
     <string name="ai_model_settings_download_invalid">The downloaded file cannot read images, so it was discarded.</string>
@@ -29,6 +35,7 @@
     <string name="ai_model_settings_note_e4b">Recommended: best on small embossed digits.</string>
     <string name="ai_model_settings_note_e2b">Recommended: smaller and faster to load.</string>
     <string name="ai_model_settings_note_lfm3">Alternative: LFM3-VL vision build; card prompts are tuned for Gemma 4.</string>
+    <string name="ai_model_settings_note_minicpm_v4">Alternative: MiniCPM-V 4 vision build; card prompts are tuned for Gemma 4.</string>
     <string name="ai_model_settings_delete">Delete</string>
     <string name="ai_model_settings_delete_title">Delete model?</string>
     <string name="ai_model_settings_delete_message">%1$s will be removed from this device. You can import it again later.</string>

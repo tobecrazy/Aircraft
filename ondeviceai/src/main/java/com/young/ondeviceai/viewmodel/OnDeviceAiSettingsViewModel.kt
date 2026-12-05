@@ -8,12 +8,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.young.ondeviceai.R
 import com.young.ondeviceai.data.AiModelStore
+import com.young.ondeviceai.data.ModelChecksumState
 import com.young.ondeviceai.data.ModelImportResult
 import com.young.ondeviceai.data.OnDeviceAiModel
 import com.young.ondeviceai.data.OnDeviceAiModelStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,6 +37,8 @@ data class OnDeviceAiSettingsUiState(
     val downloadProgress: Int = 0,
     /** Bytes kept from interrupted downloads, resumable or removable. */
     val cachedDownloadBytes: Long = 0,
+    /** Installed models whose SHA-256 is being computed right now. */
+    val verifying: Set<String> = emptySet(),
     /** True while a switch is being applied, so a second tap cannot race it. */
     val isSwitching: Boolean = false,
     /** For the screen to show and then [OnDeviceAiSettingsViewModel.consumeMessage]. */
@@ -58,6 +62,7 @@ class OnDeviceAiSettingsViewModel(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OnDeviceAiSettingsUiState(isSupported = store.isSupported))
+    private var verifyJob: Job? = null
     val uiState: StateFlow<OnDeviceAiSettingsUiState> = _uiState.asStateFlow()
 
     init {
@@ -67,13 +72,52 @@ class OnDeviceAiSettingsViewModel(
     /** Re-reads the folder; called on resume because adb can copy a model in meanwhile. */
     fun refresh() {
         viewModelScope.launch(ioDispatcher) { reload() }
+        // Hashing a model takes seconds, so it runs after the list is shown.
+        if (verifyJob?.isActive == true) return
+        verifyJob = viewModelScope.launch(ioDispatcher) { verifyUncheckedModels() }
+    }
+
+    /**
+     * Hashes every installed model the catalog pins a SHA-256 for and whose
+     * digest is not on record yet. An older build is reported as an alert and
+     * offers Update; a match shows as verified.
+     */
+    private suspend fun verifyUncheckedModels() {
+        val pending = _uiState.value.models.filter {
+            it.installed && it.checksum == ModelChecksumState.UNKNOWN
+        }
+        for (model in pending) {
+            _uiState.update { it.copy(verifying = it.verifying + model.fileName) }
+            val state = try {
+                store.verify(model.fileName)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                ModelChecksumState.UNKNOWN
+            }
+            val models = store.models()
+            _uiState.update {
+                it.copy(
+                    models = models,
+                    verifying = it.verifying - model.fileName,
+                    message = if (state == ModelChecksumState.OUTDATED) {
+                        AiSettingsMessage(
+                            R.string.ai_model_settings_outdated_alert,
+                            model.fileName.removeSuffix(".litertlm")
+                        )
+                    } else {
+                        it.message
+                    },
+                )
+            }
+        }
     }
 
     /** Downloads a catalog model the screen listed as [OnDeviceAiModel.canDownload]. */
     fun downloadModel(fileName: String) {
         val state = _uiState.value
         if (!store.isSupported || state.isBusy) return
-        if (state.models.none { it.fileName == fileName && it.canDownload }) return
+        if (state.models.none { it.fileName == fileName && (it.canDownload || it.canUpdate) }) return
         _uiState.update { it.copy(downloadingModel = fileName, downloadProgress = 0) }
         viewModelScope.launch(ioDispatcher) {
             val result = try {
@@ -207,6 +251,7 @@ internal fun ModelImportResult.downloadMessageRes(): Int = when (this) {
     ModelImportResult.INVALID_MODEL -> R.string.ai_model_settings_download_invalid
     ModelImportResult.NO_SPACE -> R.string.ai_model_settings_download_no_space
     ModelImportResult.FAILED -> R.string.ai_model_settings_download_failed
+    ModelImportResult.CHECKSUM_MISMATCH -> R.string.ai_model_settings_checksum_mismatch
 }
 
 internal fun ModelImportResult.messageRes(): Int = when (this) {
@@ -216,4 +261,5 @@ internal fun ModelImportResult.messageRes(): Int = when (this) {
     ModelImportResult.INVALID_MODEL -> R.string.ai_model_settings_import_invalid
     ModelImportResult.NO_SPACE -> R.string.ai_model_settings_import_no_space
     ModelImportResult.FAILED -> R.string.ai_model_settings_import_failed
+    ModelImportResult.CHECKSUM_MISMATCH -> R.string.ai_model_settings_checksum_mismatch
 }

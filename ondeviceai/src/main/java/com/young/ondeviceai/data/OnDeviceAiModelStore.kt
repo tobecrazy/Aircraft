@@ -11,42 +11,12 @@ import com.google.ai.edge.litertlm.ModelInfo
 import com.google.ai.edge.litertlm.ModelType
 import com.young.ondeviceai.utils.AiLog
 import com.young.ondeviceai.utils.AiPrefs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
-
-/**
- * Models the card prompts were written for, in preference order, each one a
- * `litert-community` build with a vision encoder: E4B reads small glyphs best,
- * E2B loads faster, LFM3-VL is a smaller alternative. They are listed even
- * when not installed, so the settings screen can offer the download; any other
- * valid model file in the folder works too.
- */
-internal val SUPPORTED_CARD_AI_MODEL_SOURCES = listOf(
-    CardAiModelSource(
-        fileName = "gemma-4-E4B-it.litertlm",
-        repoId = "litert-community/gemma-4-E4B-it-litert-lm",
-        sizeBytes = 3_659_530_240,
-    ),
-    CardAiModelSource(
-        fileName = "gemma-4-E2B-it.litertlm",
-        repoId = "litert-community/gemma-4-E2B-it-litert-lm",
-        sizeBytes = 2_588_147_712,
-    ),
-    CardAiModelSource(
-        fileName = "LFM3-VL-2B_int4.litertlm",
-        repoId = "litert-community/LFM3-VL-2B-LiteRT",
-        sizeBytes = 2_071_658_496,
-    ),
-)
-
-internal val SUPPORTED_CARD_AI_MODELS = SUPPORTED_CARD_AI_MODEL_SOURCES.map { it.fileName }
-
-/** The catalog entry for [fileName], or null when it is not a recommended model. */
-internal fun cardAiModelSource(fileName: String): CardAiModelSource? =
-    SUPPORTED_CARD_AI_MODEL_SOURCES.firstOrNull { it.fileName == fileName }
 
 private const val MODEL_EXTENSION = ".litertlm"
 private const val PART_SUFFIX = ".part"
@@ -58,21 +28,29 @@ internal fun partialFile(directory: File, fileName: String): File = File(directo
 internal fun isPartialFileName(name: String): Boolean =
     name.startsWith('.') && name.endsWith(PART_SUFFIX) && name.length > 1 + PART_SUFFIX.length
 
-/** Every non-empty `.litertlm` file in [directory], recommended models first, then by name (any case). */
-internal fun installedCardAiModels(directory: File?): List<File> {
+/**
+ * Every non-empty `.litertlm` file in [directory], models listed by [catalog]
+ * first in its order, then by name (any case).
+ */
+internal fun installedCardAiModels(directory: File?, catalog: CardAiModelCatalog): List<File> {
     if (directory == null) return emptyList()
     return directory.listFiles().orEmpty()
         .filter { it.isFile && it.length() > 0 && isModelFileName(it.name) }
-        .sortedWith(compareBy({ recommendationRank(it.name) }, { it.name.lowercase() }))
+        .sortedWith(compareBy({ catalog.rank(it.name) }, { it.name.lowercase() }))
 }
 
 /**
  * Load order for the scanner: the user's [selected] model first, then the
- * recommended order. The reader falls through the list when a model fails to
- * load, so a selection never leaves the scanner without a model.
+ * catalog order. The reader falls through the list when a model fails to load,
+ * so a selection never leaves the scanner without a model.
  */
-internal fun orderCardAiModels(names: List<String>, selected: String?): List<String> =
-    names.sortedWith(compareBy({ it != selected }, { recommendationRank(it) }, { it.lowercase() }))
+internal fun orderCardAiModels(
+    names: List<String>,
+    selected: String?,
+    catalog: CardAiModelCatalog,
+): List<String> = names.sortedWith(
+    compareBy({ it != selected }, { catalog.rank(it) }, { it.lowercase() }),
+)
 
 /** A picked or listed name the store accepts: a plain `.litertlm` file name, no path. */
 internal fun isModelFileName(name: String): Boolean =
@@ -80,9 +58,6 @@ internal fun isModelFileName(name: String): Boolean =
         name.length > MODEL_EXTENSION.length &&
         !name.startsWith('.') &&
         '/' !in name && '\\' !in name
-
-private fun recommendationRank(name: String): Int =
-    SUPPORTED_CARD_AI_MODELS.indexOf(name).takeIf { it >= 0 } ?: SUPPORTED_CARD_AI_MODELS.size
 
 enum class ModelImportResult {
     SUCCESS,
@@ -93,10 +68,27 @@ enum class ModelImportResult {
     INVALID_MODEL,
     NO_SPACE,
     FAILED,
+
+    /** The file's SHA-256 differs from the published model, so it was discarded. */
+    CHECKSUM_MISMATCH,
 }
 
 /** Why an installed model file cannot read card images. */
 enum class ModelProblem { NOT_LLM, NO_VISION, UNREADABLE }
+
+/** Whether an installed file still matches the build pinned in `modelconfig.json`. */
+enum class ModelChecksumState {
+    /** The catalog pins no SHA-256 for this model, so there is nothing to compare. */
+    NOT_APPLICABLE,
+
+    /** The catalog pins a hash but this file version has not been hashed yet. */
+    UNKNOWN,
+
+    VERIFIED,
+
+    /** The file's SHA-256 differs: an older or modified build; the row offers Update. */
+    OUTDATED,
+}
 
 /** One model file as the settings screen shows it. */
 data class OnDeviceAiModel(
@@ -116,12 +108,19 @@ data class OnDeviceAiModel(
     val downloadSizeBytes: Long = 0,
     /** Bytes of an interrupted download kept on disk, ready to resume. */
     val keptBytes: Long = 0,
+    /** Which localized note to show; [CardAiModelNote.OTHER] for models the catalog does not list. */
+    val note: CardAiModelNote = CardAiModelNote.OTHER,
+    /** How this file compares with the SHA-256 the catalog pins. */
+    val checksum: ModelChecksumState = ModelChecksumState.NOT_APPLICABLE,
 ) {
     /** Any valid, loadable model the scanner is not already using. */
     val canSwitchTo: Boolean get() = installed && problem == null && !unusable && !active
 
     /** A catalog model that is missing and can be fetched from the model hub. */
     val canDownload: Boolean get() = !installed && downloadSizeBytes > 0
+
+    /** An installed file whose SHA-256 differs from the published build. */
+    val canUpdate: Boolean get() = installed && checksum == ModelChecksumState.OUTDATED
 }
 
 /** Reads a model file's metadata (not its weights) to tell whether it can read card images. */
@@ -174,6 +173,12 @@ interface AiModelStore {
     /** Downloads a catalog model into the model folder, reporting 0–100 progress. */
     suspend fun download(fileName: String, onProgress: (Int) -> Unit): ModelImportResult
 
+    /**
+     * Hashes an installed file and caches the digest; returns its state against
+     * the pinned SHA-256. Never hashes a model the catalog does not pin.
+     */
+    suspend fun verify(fileName: String): ModelChecksumState
+
     /** Bytes kept from incomplete downloads, ready to resume. */
     fun downloadCacheBytes(): Long
 
@@ -211,6 +216,8 @@ class OnDeviceAiModelStore(
     private val inspector: ModelInspector = LiteRtModelInspector,
     override val isSupported: Boolean = "arm64-v8a" in Build.SUPPORTED_64_BIT_ABIS,
     private val downloader: ModelDownloader = HttpModelDownloader(),
+    /** The shipped `modelconfig.json`; an empty catalog leaves only installed files usable. */
+    private val catalog: CardAiModelCatalog = CardAiModelCatalog.load(context.applicationContext),
 ) : AiModelStore {
 
     private val appContext = context.applicationContext
@@ -222,20 +229,22 @@ class OnDeviceAiModelStore(
 
     override fun models(): List<OnDeviceAiModel> {
         val folder = directory()
-        val installed = installedCardAiModels(folder).associateBy { it.name }
+        val installed = installedCardAiModels(folder, catalog).associateBy { it.name }
         val selected = prefs.getSelectedCardAiModel()
         val active = usableModels().firstOrNull()?.name
-        val names = (SUPPORTED_CARD_AI_MODELS + installed.keys).distinct()
-            .sortedWith(compareBy({ recommendationRank(it) }, { it.lowercase() }))
+        val names = (catalog.fileNames + installed.keys).distinct()
+            .sortedWith(compareBy({ catalog.rank(it) }, { it.lowercase() }))
         return names.map { name ->
             val file = installed[name]
+            val source = catalog.source(name)
             if (file == null) {
                 OnDeviceAiModel(
                     fileName = name,
                     sizeBytes = 0L,
                     installed = false,
-                    downloadSizeBytes = cardAiModelSource(name)?.sizeBytes ?: 0L,
+                    downloadSizeBytes = source?.sizeBytes ?: 0L,
                     keptBytes = folder?.let { partialFile(it, name).length() } ?: 0L,
+                    note = source?.note ?: CardAiModelNote.OTHER,
                 )
             } else {
                 OnDeviceAiModel(
@@ -246,6 +255,8 @@ class OnDeviceAiModelStore(
                     unusable = isUnloadable(file),
                     active = name == active,
                     selected = name == selected,
+                    note = source?.note ?: CardAiModelNote.OTHER,
+                    checksum = checksumState(file, source?.sha256),
                 )
             }
         }
@@ -253,10 +264,10 @@ class OnDeviceAiModelStore(
 
     override fun usableModels(): List<File> {
         if (!isSupported) return emptyList()
-        val candidates = installedCardAiModels(directory())
+        val candidates = installedCardAiModels(directory(), catalog)
             .filter { problemOf(it) == null && !isUnloadable(it) }
             .associateBy { it.name }
-        return orderCardAiModels(candidates.keys.toList(), prefs.getSelectedCardAiModel())
+        return orderCardAiModels(candidates.keys.toList(), prefs.getSelectedCardAiModel(), catalog)
             .mapNotNull(candidates::get)
     }
 
@@ -295,7 +306,7 @@ class OnDeviceAiModelStore(
     }
 
     override suspend fun download(fileName: String, onProgress: (Int) -> Unit): ModelImportResult {
-        val source = cardAiModelSource(fileName) ?: return ModelImportResult.UNSUPPORTED_FILE
+        val source = catalog.source(fileName) ?: return ModelImportResult.UNSUPPORTED_FILE
         val startedAt = SystemClock.elapsedRealtime()
         var copiedBytes = -1L
         val result = try {
@@ -328,6 +339,7 @@ class OnDeviceAiModelStore(
         val deleted = file.delete()
         if (deleted) {
             updateUnloadable { it -= entry }
+            forgetDigests(file)
             problems.remove(key)
             if (prefs.getSelectedCardAiModel() == fileName) prefs.setSelectedCardAiModel(null)
         }
@@ -337,6 +349,33 @@ class OnDeviceAiModelStore(
 
     private fun problemOf(file: File): ModelProblem? =
         problems.getOrPut(file.loadKey()) { ProblemCheck(inspector.problemOf(file)) }.problem
+
+    /** Compares a file with the pinned hash using the digest already on record, never hashing here. */
+    private fun checksumState(file: File, expected: String?): ModelChecksumState {
+        if (expected == null) return ModelChecksumState.NOT_APPLICABLE
+        val actual = digestOf(file) ?: return ModelChecksumState.UNKNOWN
+        return if (actual == expected) ModelChecksumState.VERIFIED else ModelChecksumState.OUTDATED
+    }
+
+    private fun digestOf(file: File): String? =
+        prefs.getCardAiModelDigests()
+            .firstOrNull { it.startsWith("${file.loadKey()}|") }
+            ?.substringAfterLast('|')
+
+    /** Drops every recorded digest for this path, whatever file version it was. */
+    private fun forgetDigests(file: File) = synchronized(digestLock) {
+        prefs.setCardAiModelDigests(
+            prefs.getCardAiModelDigests().filterNot { it.startsWith("${file.absolutePath}:") }.toSet()
+        )
+    }
+
+    private fun rememberDigest(file: File, digest: String) = synchronized(digestLock) {
+        // One digest per path: an older version's entry can never match again.
+        val entries = prefs.getCardAiModelDigests()
+            .filterNot { it.startsWith("${file.absolutePath}:") }
+            .toMutableSet() + "${file.loadKey()}|$digest"
+        prefs.setCardAiModelDigests(entries)
+    }
 
     /**
      * Install time of this app build: a load failure is recorded against it, so an
@@ -372,8 +411,11 @@ class OnDeviceAiModelStore(
         val directory = directory() ?: return@withContext ModelImportResult.FAILED
         val target = File(directory, source.fileName)
         // The download button is hidden once installed; this keeps a repeated
-        // request from spending gigabytes again.
-        if (target.isFile && problemOf(target) == null && !isUnloadable(target)) {
+        // request from spending gigabytes again. A file known to be an older
+        // build is replaced instead.
+        if (target.isFile && problemOf(target) == null && !isUnloadable(target) &&
+            checksumState(target, source.sha256) != ModelChecksumState.OUTDATED
+        ) {
             return@withContext ModelImportResult.ALREADY_INSTALLED
         }
         // The old file is only deleted after the download finishes, so its space
@@ -406,11 +448,41 @@ class OnDeviceAiModelStore(
             partial.delete()
             return@withContext ModelImportResult.INVALID_MODEL
         }
+        // The catalog hash pins the published build: a mismatch means the file
+        // changed upstream or the transfer is damaged, never a usable model.
+        val digest = source.sha256?.let { expected ->
+            val actual = ModelChecksum.sha256(partial)
+            if (actual != expected) {
+                partial.delete()
+                return@withContext ModelImportResult.CHECKSUM_MISMATCH
+            }
+            actual
+        }
         target.delete()
         if (!partial.renameTo(target)) return@withContext ModelImportResult.FAILED
+        digest?.let { rememberDigest(target, it) }
         // A fresh copy gets a fresh chance even if the old file failed to load.
         updateUnloadable { entries -> entries.removeAll { it.startsWith("${target.absolutePath}:") } }
         ModelImportResult.SUCCESS
+    }
+
+    override suspend fun verify(fileName: String): ModelChecksumState = withContext(Dispatchers.IO) {
+        val expected = catalog.source(fileName)?.sha256
+            ?: return@withContext ModelChecksumState.NOT_APPLICABLE
+        val file = directory()?.let { File(it, fileName) }?.takeIf(File::isFile)
+            ?: return@withContext ModelChecksumState.UNKNOWN
+        val digest = try {
+            ModelChecksum.sha256(file)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            AiLog.w(TAG, "verify model=$fileName unreadable ${error.summary()}")
+            return@withContext ModelChecksumState.UNKNOWN
+        }
+        rememberDigest(file, digest)
+        val match = digest == expected
+        AiLog.i(TAG, "verify model=$fileName match=$match")
+        if (match) ModelChecksumState.VERIFIED else ModelChecksumState.OUTDATED
     }
 
     override fun downloadCacheBytes(): Long = incompleteDownloads(directory()).sumOf(File::length)
@@ -495,8 +567,15 @@ class OnDeviceAiModelStore(
             // Validated before it replaces anything: a wrong pick must not cost the
             // user the model already installed under the same name.
             if (inspector.problemOf(partial) != null) return@withContext ModelImportResult.INVALID_MODEL
+            // A picked file that reuses a catalog name must be that published build.
+            val digest = catalog.source(fileName)?.sha256?.let { expected ->
+                val actual = ModelChecksum.sha256(partial)
+                if (actual != expected) return@withContext ModelImportResult.CHECKSUM_MISMATCH
+                actual
+            }
             target.delete()
             if (!partial.renameTo(target)) return@withContext ModelImportResult.FAILED
+            digest?.let { rememberDigest(target, it) }
             // A fresh copy gets a fresh chance even if the old file failed to load.
             val entry = target.unloadableEntry()
             updateUnloadable { it -= entry }
@@ -522,6 +601,7 @@ class OnDeviceAiModelStore(
         private const val IMPORT_SPACE_MARGIN_BYTES = 256L shl 20
 
         private val unloadableLock = Any()
+        private val digestLock = Any()
 
         // Metadata checks per file version; a file is only inspected once per process.
         private val problems = ConcurrentHashMap<String, ProblemCheck>()

@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.text.format.Formatter
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -86,13 +88,13 @@ import com.young.ondeviceai.ui.theme.TextBody
 import com.young.ondeviceai.ui.theme.TextBright
 import com.young.ondeviceai.ui.theme.TextSubtle
 import com.young.ondeviceai.utils.OnDeviceAiGate
+import com.young.ondeviceai.data.CardAiModelNote
+import com.young.ondeviceai.data.ModelChecksumState
 import com.young.ondeviceai.data.ModelProblem
 import com.young.ondeviceai.data.OnDeviceAiModel
-import com.young.ondeviceai.data.SUPPORTED_CARD_AI_MODELS
 import com.young.ondeviceai.viewmodel.OnDeviceAiSettingsUiState
 import com.young.ondeviceai.viewmodel.OnDeviceAiSettingsViewModel
 
-private val SectionLabel = Color(0x88FFFFFF)
 private val WarningAmber = Color(0xFFFFC107)
 private val CardShape = RoundedCornerShape(16.dp)
 private val InnerShape = RoundedCornerShape(10.dp)
@@ -135,7 +137,12 @@ class OnDeviceAiSettingsActivity : BaseOnDeviceAiActivity() {
     }
 
     override fun initializeUI() {
-        enableEdgeToEdge()
+        // Use SystemBarStyle.dark on both bars so the system always renders light icons,
+        // even when the device is in light mode: this screen is always dark.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         setContent {
             AircraftTheme {
                 val uiState by viewModel.uiState.collectAsState()
@@ -286,7 +293,7 @@ private fun ChatEntryButton(onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .testTag("btn_open_ai_chat"),
         shape = ButtonShape,
         border = BorderStroke(1.dp, AccentGreen.copy(alpha = 0.4f)),
@@ -321,6 +328,7 @@ private fun ModelSettingsContent(
             ModelRow(
                 model = model,
                 actionsEnabled = !uiState.isBusy,
+                checking = model.fileName in uiState.verifying,
                 downloadProgress = if (uiState.downloadingModel == model.fileName) uiState.downloadProgress else null,
                 onDownload = { onDownload(model.fileName) },
                 onDelete = { onDelete(model.fileName) },
@@ -335,7 +343,7 @@ private fun ModelSettingsContent(
             enabled = !uiState.isBusy,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .heightIn(min = 52.dp)
                 .testTag("btn_import_ai_model"),
             shape = ButtonShape,
             colors = ButtonDefaults.buttonColors(
@@ -537,6 +545,8 @@ private fun ModelFolderPanel(directory: String, command: String) {
 private fun ModelRow(
     model: OnDeviceAiModel,
     actionsEnabled: Boolean,
+    /** True while this file's SHA-256 is being computed. */
+    checking: Boolean,
     /** 0–100 while this model is downloading, null otherwise. */
     downloadProgress: Int?,
     onDownload: () -> Unit,
@@ -553,11 +563,19 @@ private fun ModelRow(
         model.active -> R.string.ai_model_settings_status_active to AccentGreen
         else -> R.string.ai_model_settings_status_installed to TextBody
     }
-    val noteRes = when (model.fileName) {
-        SUPPORTED_CARD_AI_MODELS.getOrNull(0) -> R.string.ai_model_settings_note_e4b
-        SUPPORTED_CARD_AI_MODELS.getOrNull(1) -> R.string.ai_model_settings_note_e2b
-        SUPPORTED_CARD_AI_MODELS.getOrNull(2) -> R.string.ai_model_settings_note_lfm3
-        else -> R.string.ai_model_settings_note_other.takeIf { model.problem == null }
+    val checksumRes = when {
+        checking -> R.string.ai_model_settings_checksum_checking
+        model.checksum == ModelChecksumState.VERIFIED -> R.string.ai_model_settings_checksum_ok
+        model.checksum == ModelChecksumState.OUTDATED -> R.string.ai_model_settings_checksum_outdated
+        else -> null
+    }
+    val checksumColor = if (model.checksum == ModelChecksumState.OUTDATED) WarningAmber else AccentGreen
+    val noteRes = when (model.note) {
+        CardAiModelNote.E4B -> R.string.ai_model_settings_note_e4b
+        CardAiModelNote.E2B -> R.string.ai_model_settings_note_e2b
+        CardAiModelNote.LFM3 -> R.string.ai_model_settings_note_lfm3
+        CardAiModelNote.MINICPM_V4 -> R.string.ai_model_settings_note_minicpm_v4
+        CardAiModelNote.OTHER -> R.string.ai_model_settings_note_other.takeIf { model.problem == null }
     }
     val hasProblem = model.installed && (model.problem != null || model.unusable)
     val borderColor = when {
@@ -651,13 +669,44 @@ private fun ModelRow(
                     }
                 }
             }
+            checksumRes?.let {
+                Text(
+                    text = stringResource(it),
+                    color = if (checking) TextSubtle else checksumColor,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier
+                        .padding(start = 52.dp)
+                        .testTag("txt_ai_checksum_${model.fileName}"),
+                )
+            }
             if (model.installed) {
-                HorizontalDivider(color = AccentGreen.copy(alpha = 0.08f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (model.canUpdate) {
+                        Button(
+                            onClick = onDownload,
+                            enabled = actionsEnabled,
+                            modifier = Modifier.testTag("btn_update_${model.fileName}"),
+                            shape = ButtonShape,
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = WarningAmber.copy(alpha = 0.18f),
+                                contentColor = WarningAmber
+                            )
+                        ) {
+                            Text(
+                                text = stringResource(R.string.ai_model_settings_update),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                     TextButton(
                         onClick = onDelete,
                         enabled = actionsEnabled,
@@ -693,7 +742,7 @@ private fun ModelRow(
                     }
                 }
             } else if (model.canDownload) {
-                HorizontalDivider(color = AccentGreen.copy(alpha = 0.08f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 if (downloadProgress != null) {
                     ModelDownloadProgress(progress = downloadProgress)
                 } else {
@@ -820,7 +869,7 @@ private fun AiSectionLabel(titleRes: Int) {
         )
         Text(
             text = stringResource(titleRes),
-            color = SectionLabel,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
@@ -840,7 +889,7 @@ private fun AiSettingsHeader(onBack: () -> Unit) {
             .fillMaxWidth()
             .background(HeaderBackground)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .height(56.dp)
+            .heightIn(min = 56.dp)
     ) {
         IconButton(
             onClick = onBack,
