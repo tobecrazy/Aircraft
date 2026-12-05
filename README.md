@@ -4,13 +4,13 @@ Aircraft is a Kotlin Android vertical-scrolling shooter built on a custom `Surfa
 
 ## Download
 
-Latest published release APK (V1.6.2):
+Latest published release APK (V1.6.3):
 
-- [app-release.apk](https://github.com/tobecrazy/Aircraft/releases/download/V1.6.2/app-release.apk)
+- [app-release.apk](https://github.com/tobecrazy/Aircraft/releases/download/V1.6.3/app-release.apk)
 
 All releases: <https://github.com/tobecrazy/Aircraft/releases>
 
-> The app currently builds as `1.6.2` (`versionCode` 34); `V1.6.2` is the current release.
+> The app currently builds as `1.6.3` (`versionCode` 36); `V1.6.3` is the current release.
 
 ## Demo
 
@@ -140,6 +140,7 @@ Shared Compose screens, game/clear-cache dialogs, native confirmation dialogs, a
 - QR code utility with live camera scan, gallery image import, rich-text encoding input, framed preview output, and long-press save to device
 - Bank-card and ID-card scanner (`CardScanActivity`): on-device ML Kit text recognition (Latin for bank cards, bundled Chinese for ID cards), Luhn / GB 11643 validation, and three-frame confirmation. Live scanning is sequential: preview frames only detect the card outline (colour mask, OpenCV edge fallback, edge support required); a card that holds still and sharp, confirmed by its UnionPay logo or EMV chip, triggers one focused full-resolution still, the preview pauses while the in-memory crop is rectified and read, and a failed read resumes the preview. A card result also carries its expiry, printed networks and issuing bank, read from the full-card text only. Gallery images switch live scanning off and run through the same parsers with EXIF rotation and contrast enhancement; the ID mode accepts either side and detects it from the content (checksum-valid number = portrait side, printed emblem markers = national-emblem side)
 - On-device AI fallback for the scanner: a gallery or still image that OCR cannot read, or reads only by stitching fragments, is read by an on-device vision model (LiteRT-LM `.litertlm`). Its reply is parsed by `CardAiReply` and must pass the same checksum gates, and only redacted counts and timings reach the `CardScanAi` trace. Models are imported or downloaded (the models listed in `modelconfig.json`, downloaded from hf-mirror's `litert-community`; an interrupted download resumes and can be cleared in one tap; each entry pins a SHA-256 and a changed build is flagged for update), kept, switched (with confirmation) and deleted on the On-device AI model screen (`:ondeviceai`) under Developer Settings › Internal tools; a model no LiteRT backend can load on this device is remembered in `AiPrefs` until the file changes or the app updates, so it is not retried on every scan
+- Local on-device AI chat (`OnDeviceAiChatActivity`, `:ondeviceai`), opened from the model screen: streamed replies over the installed `.litertlm` model with image attachments, a stop action, adjustable sampling (max tokens, top-k, top-p, temperature, CPU/GPU accelerator) and a system prompt, saved sessions kept on this device, and a Material 3 tactical UI built on the module's own theme; nothing typed there leaves the phone
 - Flashlight utility backed by a camera-type foreground service (`FlashlightService`): Camera2 torch on/off, SOS blink mode with `PARTIAL_WAKE_LOCK` for accurate pacing when the screen is off, Android 13+ brightness levels, persistent notification with a "Turn off" action, and a one-shot battery-optimization whitelist prompt that fires after the first successful torch-on
 - Device information screen (`DeviceInfoActivity`, Jetpack Compose) with CPU, memory, disk, battery, and network telemetry; the hero card places Current Time and Uptime side by side, and the System Info card places Screen Resolution and Boot Time side by side, while a foldable's hinge reports FLAT (unfolded) — both stack otherwise, via Jetpack WindowManager posture detection
 - Runtime app-log switch: `AppLog` gates every `android.util.Log` call on a `@Volatile` flag seeded from `BuildConfig.DEBUG` and toggled from Settings → Assistant Tools; the toggle persists in DataStore Preferences, and the `checkAppLogUsage` Gradle task fails `lint*` if any production source bypasses `AppLog` for `android.util.Log`
@@ -423,7 +424,7 @@ app/
 
 ## Requirements
 
-- **Version**: `1.6.2` (`versionCode` 34)
+- **Version**: `1.6.3` (`versionCode` 36)
 - **Android Studio**: Meerkat (`2024.3.1`) or later
 - **Compile SDK**: `37`
 - **Min SDK**: `33`
