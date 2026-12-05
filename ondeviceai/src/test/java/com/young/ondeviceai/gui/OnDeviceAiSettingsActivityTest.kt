@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.young.ondeviceai.R
 import com.young.ondeviceai.ui.theme.AircraftTheme
+import com.young.ondeviceai.data.CardAiModelNote
+import com.young.ondeviceai.data.ModelChecksumState
 import com.young.ondeviceai.data.ModelProblem
 import com.young.ondeviceai.data.OnDeviceAiModel
 import com.young.ondeviceai.viewmodel.OnDeviceAiSettingsUiState
@@ -31,15 +33,30 @@ class OnDeviceAiSettingsActivityTest {
     private fun string(res: Int) = composeRule.activity.getString(res)
 
     private val models = listOf(
-        OnDeviceAiModel(E4B, sizeBytes = 3_659_530_240, installed = true, unusable = true),
-        OnDeviceAiModel(E2B, sizeBytes = 2_588_147_712, installed = true, active = true),
+        OnDeviceAiModel(
+            E4B,
+            sizeBytes = 3_659_530_240,
+            installed = true,
+            unusable = true,
+            note = CardAiModelNote.E4B,
+        ),
+        OnDeviceAiModel(
+            E2B,
+            sizeBytes = 2_588_147_712,
+            installed = true,
+            active = true,
+            note = CardAiModelNote.E2B,
+        ),
     )
 
     private fun show(
         state: OnDeviceAiSettingsUiState,
         onImport: () -> Unit = {},
+        onDownload: (String) -> Unit = {},
+        onClearCache: () -> Unit = {},
         onDelete: (String) -> Unit = {},
         onSwitch: (String) -> Unit = {},
+        onOpenChat: () -> Unit = {},
     ) {
         composeRule.activity.setContent {
             AircraftTheme {
@@ -47,8 +64,11 @@ class OnDeviceAiSettingsActivityTest {
                     uiState = state,
                     onBack = {},
                     onImport = onImport,
+                    onDownload = onDownload,
+                    onClearCache = onClearCache,
                     onDelete = onDelete,
                     onSwitch = onSwitch,
+                    onOpenChat = onOpenChat,
                 )
             }
         }
@@ -152,6 +172,171 @@ class OnDeviceAiSettingsActivityTest {
             .assertIsDisplayed()
         composeRule.onNodeWithTag("btn_import_ai_model").assertIsNotEnabled()
         composeRule.onNodeWithTag("btn_delete_$E2B").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `a missing catalog model shows its download size and can be downloaded`() {
+        val downloads = mutableListOf<String>()
+        show(
+            OnDeviceAiSettingsUiState(
+                models = listOf(OnDeviceAiModel(E4B, 0, installed = false, downloadSizeBytes = 3_659_530_240)),
+            ),
+            onDownload = { downloads += it },
+        )
+
+        composeRule.onNodeWithTag("btn_download_$E4B").assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_status_missing)).assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_delete_$E4B").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("btn_download_$E4B").performClick()
+        assertEquals(listOf(E4B), downloads)
+    }
+
+    @Test
+    fun `a download with kept bytes is offered as resume`() {
+        val downloads = mutableListOf<String>()
+        show(
+            OnDeviceAiSettingsUiState(
+                models = listOf(
+                    OnDeviceAiModel(
+                        E4B,
+                        sizeBytes = 0,
+                        installed = false,
+                        downloadSizeBytes = 3_659_530_240,
+                        keptBytes = 1_000_000_000,
+                    )
+                ),
+            ),
+            onDownload = { downloads += it },
+        )
+
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_resume)).assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_download_$E4B").performClick()
+        assertEquals(listOf(E4B), downloads)
+    }
+
+    @Test
+    fun `a model with no catalog entry gets no download button`() {
+        show(OnDeviceAiSettingsUiState(models = listOf(OnDeviceAiModel("other.litertlm", 0, installed = false))))
+
+        composeRule.onNodeWithTag("btn_download_other.litertlm").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a running download shows its percentage and locks other actions`() {
+        show(
+            OnDeviceAiSettingsUiState(
+                models = listOf(OnDeviceAiModel(E4B, 0, installed = false, downloadSizeBytes = 3_659_530_240)),
+                downloadingModel = E4B,
+                downloadProgress = 42,
+            ),
+        )
+
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.ai_model_settings_downloading, 42))
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_download_$E4B").assertDoesNotExist()
+        composeRule.onNodeWithTag("btn_import_ai_model").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `kept downloads show their size and a one-tap clear`() {
+        var cleared = 0
+        show(
+            OnDeviceAiSettingsUiState(models = models, cachedDownloadBytes = 1_500_000_000),
+            onClearCache = { cleared++ },
+        )
+
+        composeRule.onNodeWithTag("txt_ai_cache_size").assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_cache_title)).assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_clear_download_cache").performClick()
+        assertEquals(1, cleared)
+    }
+
+    @Test
+    fun `no cache panel without kept downloads`() {
+        show(OnDeviceAiSettingsUiState(models = models))
+
+        composeRule.onNodeWithTag("btn_clear_download_cache").assertDoesNotExist()
+    }
+
+    @Test
+    fun `clearing the cache is disabled while a transfer runs`() {
+        show(
+            OnDeviceAiSettingsUiState(
+                models = models,
+                cachedDownloadBytes = 1_000,
+                downloadingModel = E2B,
+                downloadProgress = 10,
+            ),
+        )
+
+        composeRule.onNodeWithTag("btn_clear_download_cache").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `an outdated model warns and offers a one-tap update`() {
+        val downloads = mutableListOf<String>()
+        show(
+            OnDeviceAiSettingsUiState(
+                models = listOf(
+                    OnDeviceAiModel(
+                        E2B,
+                        sizeBytes = 100,
+                        installed = true,
+                        note = CardAiModelNote.E2B,
+                        checksum = ModelChecksumState.OUTDATED,
+                    )
+                ),
+            ),
+            onDownload = { downloads += it },
+        )
+
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_checksum_outdated)).assertIsDisplayed()
+        composeRule.onNodeWithTag("txt_ai_checksum_$E2B", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_update_$E2B").performClick()
+        assertEquals(listOf(E2B), downloads)
+    }
+
+    @Test
+    fun `a verified model says so and offers no update`() {
+        show(
+            OnDeviceAiSettingsUiState(
+                models = listOf(
+                    OnDeviceAiModel(E2B, sizeBytes = 100, installed = true, checksum = ModelChecksumState.VERIFIED)
+                ),
+            ),
+        )
+
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_checksum_ok)).assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_update_$E2B").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a model being hashed says so`() {
+        show(
+            OnDeviceAiSettingsUiState(
+                models = listOf(OnDeviceAiModel(E2B, sizeBytes = 100, installed = true)),
+                verifying = setOf(E2B),
+            ),
+        )
+
+        composeRule.onNodeWithText(string(R.string.ai_model_settings_checksum_checking)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `an installed model offers the chat page`() {
+        var opened = 0
+        show(OnDeviceAiSettingsUiState(models = models), onOpenChat = { opened++ })
+
+        composeRule.onNodeWithTag("btn_open_ai_chat").performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `a folder without a usable model offers no chat page`() {
+        show(OnDeviceAiSettingsUiState(models = listOf(OnDeviceAiModel(E4B, 0, installed = false))))
+
+        composeRule.onNodeWithTag("btn_open_ai_chat").assertDoesNotExist()
     }
 
     @Test

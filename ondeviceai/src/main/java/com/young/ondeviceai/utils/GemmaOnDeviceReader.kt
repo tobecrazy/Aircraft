@@ -16,16 +16,22 @@ import com.google.ai.edge.litertlm.ExperimentalApi
 import com.google.ai.edge.litertlm.ExperimentalFlags
 import com.google.ai.edge.litertlm.LogSeverity
 import com.google.ai.edge.litertlm.SamplerConfig
+import com.google.ai.edge.litertlm.Message
 import com.young.ondeviceai.data.AiModelStore
+import com.young.ondeviceai.data.ChatAccelerator
+import com.young.ondeviceai.data.ChatConfig
+import com.young.ondeviceai.data.ChatMessageRecord
 import com.young.ondeviceai.data.OnDeviceAiModelStore
 import com.young.ondeviceai.data.OnDeviceAiModelStore.Companion.loadKey
 import com.young.ondeviceai.data.summary
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -61,6 +67,39 @@ interface OnDeviceAiReader {
 }
 
 /**
+ * Multi-turn text chat over the installed models, used by the local AI chat
+ * screen. One instance keeps one conversation (so follow-up questions see the
+ * earlier turns) until [resetConversation]. Replies are streamed as text
+ * deltas; prompts and replies must never be logged or persisted.
+ */
+interface OnDeviceAiChat {
+    /** False when this device cannot run the model at all (non-arm64 ABI). */
+    val isSupported: Boolean
+
+    /** File name of the model the next message loads, or null when none is usable. */
+    fun installedModelName(): String?
+
+    /**
+     * Sends [prompt] with an optional [image] in the current conversation,
+     * calling [onDelta] with each generated text chunk. [history] seeds a new
+     * conversation when [config] changed or the chat was reset, so earlier
+     * turns stay in context. Returns the full reply, or null when no model is
+     * installed. Blocks until the model finishes.
+     */
+    suspend fun chat(
+        prompt: String,
+        image: Bitmap?,
+        config: ChatConfig,
+        history: List<ChatMessageRecord>,
+        resetContext: Boolean = false,
+        onDelta: (String) -> Unit,
+    ): String?
+
+    /** Releases the engine once any in-flight chat has finished. */
+    fun close()
+}
+
+/**
  * [OnDeviceAiReader] backed by the Gemma `.litertlm` files that [store]
  * manages (imported on the on-device AI model settings screen).
  *
@@ -71,7 +110,7 @@ interface OnDeviceAiReader {
 class GemmaOnDeviceReader(
     context: Context,
     private val store: AiModelStore = OnDeviceAiModelStore(context),
-) : OnDeviceAiReader {
+) : OnDeviceAiReader, OnDeviceAiChat {
 
     private val appContext = context.applicationContext
     private val lock = Mutex()
@@ -79,9 +118,16 @@ class GemmaOnDeviceReader(
     private var engineModel: File? = null
     // Path plus size and mtime: a re-imported file at the same path gets a new engine.
     private var engineKey: String? = null
+    private var engineAccelerator: ChatAccelerator = ChatAccelerator.GPU
     private var engineBackend: String? = null
     private var benchmarkEnabled = false
     private val closed = AtomicBoolean(false)
+
+    // The chat screen's conversation, kept for follow-up turns. Native, so it is
+    // only touched under [lock] and only while its engine is the loaded one.
+    @Volatile
+    private var conversation: Conversation? = null
+    private var conversationEngineKey: String? = null
 
     override val isSupported: Boolean get() = store.isSupported
 
@@ -165,6 +211,91 @@ class GemmaOnDeviceReader(
         }
     }
 
+    override fun installedModelName(): String? = store.usableModels().firstOrNull()?.name
+
+    override suspend fun chat(
+        prompt: String,
+        image: Bitmap?,
+        config: ChatConfig,
+        history: List<ChatMessageRecord>,
+        resetContext: Boolean,
+        onDelta: (String) -> Unit,
+    ): String? {
+        if (installedModel() == null) {
+            AiLog.i(TAG, "chat skipped: no usable model " + modelInventory())
+            return null
+        }
+        // Encoded before the call suspends: the bitmap belongs to the caller.
+        val encoded = image?.let { withContext(Dispatchers.Default) { encodeForModel(it) } }
+        return withContext(Dispatchers.IO) {
+            lock.withLock {
+                if (closed.get()) {
+                    AiLog.i(TAG, "chat skipped: reader closed")
+                    return@withLock null
+                }
+                val loadStart = SystemClock.elapsedRealtime()
+                val loaded = try {
+                    loadEngine(config.accelerator)
+                } catch (error: Exception) {
+                    AiLog.w(TAG, "chat LOAD_FAILED ms=" + (SystemClock.elapsedRealtime() - loadStart) + " " + error.summary())
+                    throw error
+                } ?: return@withLock null
+                val loadMs = SystemClock.elapsedRealtime() - loadStart
+                // The screen opened another chat or cleared this one: drop the
+                // native conversation so it is rebuilt from the sent history.
+                if (resetContext) closeConversationLocked()
+                val active = openConversation(loaded, config, history)
+                val contents = if (encoded == null) {
+                    Contents.of(Content.Text(prompt))
+                } else {
+                    Contents.of(Content.ImageBytes(encoded.bytes), Content.Text(prompt))
+                }
+                val startedAt = SystemClock.elapsedRealtime()
+                val reply = StringBuilder()
+                try {
+                    active.sendMessageAsync(
+                        contents,
+                        extraContext = mapOf("enable_thinking" to false),
+                    ).collect { message ->
+                        val chunk = message.contents.contents.joinToString("") { content ->
+                            (content as? Content.Text)?.text.orEmpty()
+                        }
+                        if (chunk.isEmpty()) return@collect
+                        reply.append(chunk)
+                        onDelta(chunk)
+                    }
+                } catch (cancellation: CancellationException) {
+                    // The coroutine was stopped: end the native decode as well.
+                    runCatching { active.cancelProcess() }
+                    AiLog.i(
+                        TAG,
+                        "chat CANCELLED model=" + activeModelName() +
+                            " inferMs=" + (SystemClock.elapsedRealtime() - startedAt) +
+                            " replyChars=" + reply.length,
+                    )
+                    throw cancellation
+                } catch (error: Exception) {
+                    AiLog.w(
+                        TAG,
+                        "chat INFER_FAILED model=" + activeModelName() +
+                            " inferMs=" + (SystemClock.elapsedRealtime() - startedAt) +
+                            " replyChars=" + reply.length + " " + error.summary(),
+                    )
+                    throw error
+                }
+                // Counts and timings only: the prompt and reply hold user data.
+                AiLog.i(
+                    TAG,
+                    "chat OK model=" + activeModelName() + " loadMs=" + loadMs +
+                        " inferMs=" + (SystemClock.elapsedRealtime() - startedAt) +
+                        " promptChars=" + prompt.length + " image=" + (encoded != null) +
+                        " replyChars=" + reply.length,
+                )
+                reply.toString()
+            }
+        }
+    }
+
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         // A read holds the lock for seconds; closing from onCleared must not block
@@ -183,23 +314,24 @@ class GemmaOnDeviceReader(
      * runtime cannot prepare) is recorded in [store], so neither this nor a later
      * launch pays for it again until the file changes or the app is updated.
      */
-    private fun loadEngine(): Engine? {
+    private fun loadEngine(accelerator: ChatAccelerator = ChatAccelerator.GPU): Engine? {
         val models = store.usableModels()
         engine?.let { current ->
-            if (engineKey == models.firstOrNull()?.loadKey()) return current
+            if (engineKey == models.firstOrNull()?.loadKey() && engineAccelerator == accelerator) return current
             closeEngineLocked()
         }
-        AiLog.i(TAG, "load ${modelInventory()}")
+        AiLog.i(TAG, "load " + modelInventory() + " accelerator=" + accelerator.name)
         var lastError: Exception? = null
         for (model in models) {
             try {
-                return createEngine(model).also {
+                return createEngine(model, accelerator).also {
                     engine = it
                     engineModel = model
                     engineKey = model.loadKey()
+                    engineAccelerator = accelerator
                 }
             } catch (error: Exception) {
-                AiLog.w(TAG, "load model=${model.name} unusable on every backend; skipped")
+                AiLog.w(TAG, "load model=" + model.name + " unusable on every backend; skipped")
                 store.markUnloadable(model)
                 lastError = error
             }
@@ -214,14 +346,23 @@ class GemmaOnDeviceReader(
      * encoder runs on the GPU almost everywhere, and all-CPU always remains.
      * The combination that worked is remembered for the process.
      */
-    private fun createEngine(model: File): Engine {
-        val key = model.loadKey()
+    private fun createEngine(model: File, accelerator: ChatAccelerator): Engine {
+        // Remembering the working combination is per model and preferred accelerator.
+        val key = model.loadKey() + "#" + accelerator.name
         val remembered = workingBackends[key]
-        val order = BACKEND_COMBINATIONS.indices.sortedByDescending { it == remembered }
+        val combinations = BACKEND_COMBINATIONS.map { it() }
+        // CPU pins the all-CPU graph; GPU keeps the speed-ordered list, which
+        // still falls back to CPU when the device's OpenCL driver rejects it.
+        val order = combinations.indices
+            .filter { index ->
+                accelerator == ChatAccelerator.GPU ||
+                    (combinations[index].first.name == "CPU" && combinations[index].second.name == "CPU")
+            }
+            .sortedByDescending { it == remembered }
         var lastError: Exception? = null
         Engine.setNativeMinLogSeverity(LogSeverity.ERROR) // Hide log for TUI app
         for (index in order) {
-            val (main, vision) = BACKEND_COMBINATIONS[index]()
+            val (main, vision) = combinations[index]
             val candidate = Engine(
                 EngineConfig(
                     modelPath = model.absolutePath,
@@ -266,12 +407,62 @@ class GemmaOnDeviceReader(
         throw checkNotNull(lastError)
     }
 
+    /**
+     * The one conversation follow-up turns continue in. A model switch, a
+     * settings change or a failed load starts a fresh one; [history] is replayed
+     * into it so earlier turns stay in context.
+     */
+    private fun openConversation(
+        engine: Engine,
+        config: ChatConfig,
+        history: List<ChatMessageRecord>,
+    ): Conversation {
+        val key = (engineKey ?: "") + "|" + config.conversationKey()
+        conversation?.let { current ->
+            if (current.isAlive && conversationEngineKey == key) return current
+            closeConversationLocked()
+        }
+        val system = config.systemPrompt.takeIf { it.isNotBlank() }
+            ?.let { Contents.of(Content.Text(it)) }
+        return engine.createConversation(
+            ConversationConfig(
+                systemInstruction = system,
+                initialMessages = history.map { record ->
+                    if (record.fromUser) {
+                        Message.user(record.text)
+                    } else {
+                        Message.model(Contents.of(Content.Text(record.text)))
+                    }
+                },
+                samplerConfig = SamplerConfig(
+                    topK = config.topK,
+                    topP = config.topP.toDouble(),
+                    temperature = config.temperature.toDouble(),
+                ),
+                maxOutputToken = config.maxTokens,
+            )
+        ).also {
+            conversation = it
+            conversationEngineKey = key
+        }
+    }
+
+    private fun activeModelName(): String = engineModel?.name ?: "-"
+
+    private fun closeConversationLocked() {
+        conversation?.let { runCatching { it.close() } }
+        conversation = null
+        conversationEngineKey = null
+    }
+
     private fun closeEngineLocked() {
+        closeConversationLocked()
         engine?.let { runCatching { it.close() } }
         engine = null
         engineModel = null
         engineKey = null
         engineBackend = null
+        engineAccelerator = ChatAccelerator.GPU
         benchmarkEnabled = false
     }
 

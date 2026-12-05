@@ -1,0 +1,717 @@
+package com.young.ondeviceai.gui
+
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModelProvider
+import com.young.ondeviceai.R
+import com.young.ondeviceai.data.ChatConfig
+import com.young.ondeviceai.ui.maxContentWidth
+import com.young.ondeviceai.ui.theme.AccentGreen
+import com.young.ondeviceai.ui.theme.AircraftTheme
+import com.young.ondeviceai.ui.theme.BackgroundDark
+import com.young.ondeviceai.ui.theme.FlashCritical
+import com.young.ondeviceai.ui.theme.TextBody
+import com.young.ondeviceai.ui.theme.TextBright
+import com.young.ondeviceai.ui.theme.TextSubtle
+import com.young.ondeviceai.utils.OnDeviceAiGate
+import com.young.ondeviceai.viewmodel.ChatTurn
+import com.young.ondeviceai.viewmodel.OnDeviceAiChatUiState
+import com.young.ondeviceai.viewmodel.OnDeviceAiChatViewModel
+import kotlinx.coroutines.launch
+
+private val ComposerShape = RoundedCornerShape(26.dp)
+private val BubbleShape = RoundedCornerShape(18.dp)
+private val PreviewShape = RoundedCornerShape(12.dp)
+
+/**
+ * Local AI chat page: sends prompts (and an optional image) to the installed
+ * on-device model, streams the reply into the bubble, and keeps the
+ * conversation in memory for follow-up turns. Nothing typed here leaves the
+ * device or is written to disk.
+ */
+class OnDeviceAiChatActivity : BaseOnDeviceAiActivity() {
+
+    private lateinit var viewModel: OnDeviceAiChatViewModel
+
+    // Consumes system back (button or gesture) while a reply is streaming, so
+    // the screen can only be left once the model has finished.
+    private val backBlockCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = Unit
+    }
+
+    private val imagePicker = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) viewModel.attachImage(uri)
+    }
+
+    override fun initializeViewModel(savedInstanceState: Bundle?) {
+        if (!OnDeviceAiGate.isEnabled(this)) {
+            finish()
+            return
+        }
+        viewModel = ViewModelProvider(this, OnDeviceAiChatViewModel.Factory(this))[OnDeviceAiChatViewModel::class.java]
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // A model may have been imported or switched in the settings screen.
+        if (::viewModel.isInitialized) viewModel.refreshModel()
+    }
+
+    override fun initializeUI() {
+        // Use SystemBarStyle.dark on both bars so the system always renders light icons,
+        // even when the device is in light mode: this screen is always dark.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
+        onBackPressedDispatcher.addCallback(this, backBlockCallback)
+        setContent {
+            AircraftTheme {
+                val uiState by viewModel.uiState.collectAsState()
+                LaunchedEffect(uiState.isGenerating) {
+                    backBlockCallback.isEnabled = uiState.isGenerating
+                }
+                LaunchedEffect(uiState.message) {
+                    uiState.message?.let { message ->
+                        val text = message.arg?.let { getString(message.res, it) } ?: getString(message.res)
+                        ThemedMessage.makeText(this@OnDeviceAiChatActivity, text, ThemedMessage.LENGTH_SHORT).show()
+                        viewModel.consumeMessage()
+                    }
+                }
+                OnDeviceAiChatScreen(
+                    uiState = uiState,
+                    onBack = { if (!viewModel.uiState.value.isGenerating) finish() },
+                    onNewChat = viewModel::newChat,
+                    onDraftChange = viewModel::onDraftChange,
+                    onPickImage = { imagePicker.launch("image/*") },
+                    onRemoveImage = viewModel::removeAttachment,
+                    onSend = viewModel::send,
+                    onStop = viewModel::stop,
+                    onApplyConfig = viewModel::applyConfig,
+                    onOpenSession = viewModel::openSession,
+                    onDeleteSession = viewModel::deleteSession,
+                    onClearHistory = viewModel::clearHistory,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun OnDeviceAiChatScreen(
+    uiState: OnDeviceAiChatUiState,
+    onBack: () -> Unit,
+    onNewChat: () -> Unit,
+    onDraftChange: (String) -> Unit,
+    onPickImage: () -> Unit,
+    onRemoveImage: () -> Unit,
+    onSend: () -> Unit,
+    onStop: () -> Unit,
+    onApplyConfig: (ChatConfig) -> Unit,
+    onOpenSession: (Long) -> Unit,
+    onDeleteSession: (Long) -> Unit,
+    onClearHistory: () -> Unit,
+) {
+    var showConfig by rememberSaveable { mutableStateOf(false) }
+    var showHistory by rememberSaveable { mutableStateOf(false) }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BackgroundDark)
+            // safeDrawing includes the IME, so the composer handles the bottom
+            // (keyboard and navigation bar) itself instead of double-counting it.
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+    ) {
+        ChatTopBar(
+            uiState = uiState,
+            onBack = onBack,
+            onOpenConfig = { showConfig = true },
+            onOpenHistory = { showHistory = true },
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .maxContentWidth()
+        ) {
+            if (uiState.turns.isEmpty()) {
+                ChatEmptyState(uiState = uiState)
+            } else {
+                ChatTurnList(turns = uiState.turns)
+            }
+        }
+        ChatComposer(
+            uiState = uiState,
+            onDraftChange = onDraftChange,
+            onPickImage = onPickImage,
+            onRemoveImage = onRemoveImage,
+            onSend = onSend,
+            onStop = onStop,
+        )
+    }
+    if (showConfig) {
+        ChatConfigDialog(
+            config = uiState.config,
+            onDismiss = { showConfig = false },
+            onApply = { config ->
+                onApplyConfig(config)
+                showConfig = false
+            },
+        )
+    }
+    if (showHistory) {
+        ChatHistoryPanel(
+            sessions = uiState.sessions,
+            onDismiss = { showHistory = false },
+            onNewChat = {
+                onNewChat()
+                showHistory = false
+            },
+            onOpen = { id ->
+                onOpenSession(id)
+                showHistory = false
+            },
+            onDelete = onDeleteSession,
+            onClearAll = onClearHistory,
+        )
+    }
+}
+
+@Composable
+private fun ChatTopBar(
+    uiState: OnDeviceAiChatUiState,
+    onBack: () -> Unit,
+    onOpenConfig: () -> Unit,
+    onOpenHistory: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .maxContentWidth()
+            .padding(start = 4.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(
+            onClick = onBack,
+            // Leaving mid-reply is only possible after stopping the generation.
+            enabled = !uiState.isGenerating,
+            modifier = Modifier.testTag("btn_back")
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_ondeviceai_back),
+                contentDescription = stringResource(R.string.ai_model_settings_back),
+                tint = if (uiState.isGenerating) TextSubtle.copy(alpha = 0.4f) else AccentGreen
+            )
+        }
+        Text(
+            text = stringResource(R.string.ai_chat_title),
+            color = AccentGreen,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            letterSpacing = 0.25.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .padding(start = 4.dp)
+                .weight(1f)
+                .testTag("txt_ai_chat_title")
+        )
+        IconButton(
+            onClick = onOpenConfig,
+            modifier = Modifier.testTag("btn_ai_chat_config")
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_ai_chat_tune),
+                contentDescription = stringResource(R.string.ai_chat_config_title),
+                tint = TextBody
+            )
+        }
+        IconButton(
+            onClick = onOpenHistory,
+            modifier = Modifier
+                .testTag("btn_ai_chat_history")
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_ai_chat_history),
+                contentDescription = stringResource(R.string.ai_chat_history_title),
+                tint = TextBright
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChatEmptyState(uiState: OnDeviceAiChatUiState) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(modifier = Modifier.weight(1f))
+        Text(
+            text = stringResource(R.string.ai_chat_title),
+            color = TextBright,
+            fontSize = 38.sp,
+            lineHeight = 44.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier.semantics { heading() }
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = stringResource(R.string.ai_chat_subtitle),
+            color = TextSubtle,
+            fontSize = 15.sp,
+            lineHeight = 22.sp,
+            textAlign = TextAlign.Center
+        )
+        if (!uiState.isSupported || (uiState.modelChecked && !uiState.hasModel)) {
+            Spacer(modifier = Modifier.height(22.dp))
+            Text(
+                text = stringResource(
+                    if (uiState.isSupported) R.string.ai_chat_no_model else R.string.ai_model_settings_unsupported
+                ),
+                color = FlashCritical,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                textAlign = TextAlign.Center,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.testTag("txt_ai_chat_no_model")
+            )
+        }
+        Spacer(modifier = Modifier.weight(1.25f))
+    }
+}
+
+@Composable
+private fun ChatTurnList(turns: List<ChatTurn>) {
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    // A new turn always scrolls into view; streamed deltas only follow while the
+    // user is already at the bottom, so scrolling up to re-read is not fought.
+    LaunchedEffect(turns.size) {
+        if (turns.isNotEmpty()) listState.animateScrollToItem(turns.lastIndex)
+    }
+    LaunchedEffect(turns.lastOrNull()?.text?.length) {
+        if (turns.isNotEmpty() && !listState.canScrollForward) listState.scrollToItem(turns.lastIndex)
+    }
+    // Only offered while an earlier part of the conversation is scrolled out of view.
+    val showJumpToLatest by remember { derivedStateOf { listState.canScrollForward } }
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(turns, key = { it.id }) { turn -> ChatBubble(turn = turn) }
+        }
+        if (showJumpToLatest) {
+            SmallFloatingActionButton(
+                onClick = { scope.launch { listState.animateScrollToItem(turns.lastIndex) } },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+                    // SmallFloatingActionButton is 40dp; keep the 48dp touch target.
+                    .minimumInteractiveComponentSize()
+                    .testTag("btn_ai_chat_jump_latest"),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = AccentGreen
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_ai_chat_arrow_down),
+                    contentDescription = stringResource(R.string.ai_chat_jump_latest),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatBubble(turn: ChatTurn) {
+    val fromUser = turn.fromUser
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (fromUser) Arrangement.End else Arrangement.Start
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 340.dp)
+                .clip(BubbleShape)
+                .background(
+                    if (fromUser) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceVariant
+                )
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outline,
+                    shape = BubbleShape
+                )
+                .padding(horizontal = 14.dp, vertical = 11.dp)
+                .testTag(if (fromUser) "bubble_user" else "bubble_model"),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            turn.attachment?.let { attachment ->
+                Image(
+                    bitmap = attachment.bitmap.asImageBitmap(),
+                    contentDescription = attachment.label,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 180.dp)
+                        .clip(PreviewShape)
+                )
+            }
+            when {
+                turn.errorRes != null -> SelectionContainer {
+                    Text(
+                        text = stringResource(turn.errorRes),
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                    )
+                }
+
+                turn.text.isEmpty() && turn.isStreaming -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CircularProgressIndicator(
+                        color = AccentGreen,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.ai_chat_thinking),
+                        color = TextSubtle,
+                        fontSize = 13.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+
+                else -> SelectionContainer {
+                    Text(
+                        text = turn.text,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 14.sp,
+                        lineHeight = 21.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatComposer(
+    uiState: OnDeviceAiChatUiState,
+    onDraftChange: (String) -> Unit,
+    onPickImage: () -> Unit,
+    onRemoveImage: () -> Unit,
+    onSend: () -> Unit,
+    onStop: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .maxContentWidth()
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        Surface(
+            shape = ComposerShape,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                uiState.attachment?.let { attachment ->
+                    AttachmentPreview(
+                        label = attachment.label,
+                        bitmap = attachment.bitmap.asImageBitmap(),
+                        onRemove = onRemoveImage
+                    )
+                }
+                BasicTextField(
+                    value = uiState.draft,
+                    onValueChange = onDraftChange,
+                    enabled = uiState.hasModel && uiState.isSupported,
+                    textStyle = TextStyle(color = TextBright, fontSize = 15.sp, lineHeight = 21.sp),
+                    cursorBrush = SolidColor(AccentGreen),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { onSend() }),
+                    maxLines = 5,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 28.dp)
+                        .testTag("input_ai_chat"),
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (uiState.draft.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.ai_chat_input_hint),
+                                    color = TextSubtle,
+                                    fontSize = 15.sp
+                                )
+                            }
+                            innerTextField()
+                        }
+                    }
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircleIconButton(
+                        iconRes = R.drawable.ic_ai_chat_plus,
+                        description = stringResource(R.string.ai_chat_attach),
+                        enabled = uiState.hasModel && uiState.isSupported && !uiState.isGenerating,
+                        filled = false,
+                        tag = "btn_ai_chat_attach",
+                        onClick = onPickImage
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    if (uiState.isGenerating) {
+                        CircleIconButton(
+                            iconRes = R.drawable.ic_ai_chat_stop,
+                            description = stringResource(R.string.ai_chat_stop),
+                            enabled = true,
+                            filled = true,
+                            tag = "btn_ai_chat_stop",
+                            onClick = onStop
+                        )
+                    } else {
+                        CircleIconButton(
+                            iconRes = R.drawable.ic_ai_chat_send,
+                            description = stringResource(R.string.ai_chat_send),
+                            enabled = uiState.canSend,
+                            filled = true,
+                            tag = "btn_ai_chat_send",
+                            onClick = onSend
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AttachmentPreview(
+    label: String,
+    bitmap: ImageBitmap,
+    onRemove: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(PreviewShape)
+            .background(BackgroundDark)
+            .padding(8.dp)
+    ) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = label,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(8.dp))
+        )
+        Text(
+            text = label,
+            color = TextBody,
+            fontSize = 12.sp,
+            fontFamily = FontFamily.Monospace,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(
+            onClick = onRemove,
+            // No explicit size: the Material touch target stays at 48dp.
+            modifier = Modifier.testTag("btn_ai_chat_remove_image")
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_ai_chat_close),
+                contentDescription = stringResource(R.string.ai_chat_remove_image),
+                tint = TextSubtle,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CircleIconButton(
+    iconRes: Int,
+    description: String,
+    enabled: Boolean,
+    filled: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val accent = if (enabled) AccentGreen else TextSubtle.copy(alpha = 0.5f)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(if (filled) accent.copy(alpha = if (enabled) 0.2f else 0.08f) else Color.Transparent)
+            .border(1.dp, if (filled) Color.Transparent else accent.copy(alpha = 0.45f), CircleShape)
+            // The label is the only description; the icon itself has none.
+            .semantics { contentDescription = description }
+            .testTag(tag)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(22.dp)
+        )
+    }
+}
+
+@Preview(name = "AI chat · empty", widthDp = 411, heightDp = 891, showBackground = true, backgroundColor = 0xFF0F1118)
+@Composable
+private fun OnDeviceAiChatEmptyPreview() {
+    AircraftTheme {
+        OnDeviceAiChatScreen(
+            uiState = OnDeviceAiChatUiState(
+                hasModel = true,
+                modelChecked = true,
+            ),
+            onBack = {},
+            onNewChat = {},
+            onDraftChange = {},
+            onPickImage = {},
+            onRemoveImage = {},
+            onSend = {},
+            onStop = {},
+            onApplyConfig = {},
+            onOpenSession = {},
+            onDeleteSession = {},
+            onClearHistory = {},
+        )
+    }
+}
+
+@Preview(name = "AI chat · conversation", widthDp = 411, heightDp = 891, showBackground = true, backgroundColor = 0xFF0F1118)
+@Composable
+private fun OnDeviceAiChatConversationPreview() {
+    AircraftTheme {
+        OnDeviceAiChatScreen(
+            uiState = OnDeviceAiChatUiState(
+                hasModel = true,
+                modelChecked = true,
+                draft = "And how do I stop one?",
+                turns = listOf(
+                    ChatTurn(1, fromUser = true, text = "What does this on-device model run on?"),
+                    ChatTurn(2, fromUser = false, text = "It runs entirely on this phone through LiteRT-LM, so nothing leaves the device."),
+                ),
+            ),
+            onBack = {},
+            onNewChat = {},
+            onDraftChange = {},
+            onPickImage = {},
+            onRemoveImage = {},
+            onSend = {},
+            onStop = {},
+            onApplyConfig = {},
+            onOpenSession = {},
+            onDeleteSession = {},
+            onClearHistory = {},
+        )
+    }
+}

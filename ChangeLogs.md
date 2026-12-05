@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.6.3] - 2026-12-05
+
+### Added
+- Release APK for `V1.6.3` built (`versionCode` 36); `app-update.json` regenerated with `latest_version` `1.6.3`
+- `assets/modelconfig.json` + `data/CardAiModelCatalog.kt`: the downloadable model list moves out of code into a shipped config — Gemma 4 E4B/E2B, LFM3-VL-2B and MiniCPM-V 4, each with file name, repo, published size, an optional pinned SHA-256 and a translation note key. Parsing is fail-open: a malformed entry is skipped, an unreadable asset leaves an empty catalog, and neither stops the scanner from starting
+- `ModelChecksum` + `ModelChecksumState`: streaming SHA-256 (1 MiB buffer, cancellation-aware) with `VERIFIED` / `OUTDATED` / `UNKNOWN` / `NOT_APPLICABLE` states; a digest is cached in `AiPrefs` per file version (`path:size:modified`) so each file is hashed once
+- On-device AI model screen: a per-model checksum line (checking / verified / differs from the published build), an `Update` action for an installed file that is an older build, an alert raised after verification, and a MiniCPM-V 4 note
+- Downloads and imports check the finished file against the pinned SHA-256 and discard it with `CHECKSUM_MISMATCH` when it differs
+- Tests: `CardAiModelCatalogTest` (8 cases — shipped order, every entry pins a hash, a malformed hash drops only the check, packaged asset parity, skipped and duplicate entries, broken config, note-key mapping) plus new model-store, view-model and screen cases covering verification and update
+
+### Changed
+- Model discovery and ordering follow the catalog; the hardcoded `SUPPORTED_CARD_AI_MODELS` table in `ModelDownloader` is gone, so adding a model is a config edit
+- Verification runs in the background after the list renders, and one job guards the screen so a resume does not re-hash every file
+- New checksum strings and the MiniCPM-V 4 note ship in all four locales
+- On-device AI screens adopt the module theme properly: a typography scale so Material components stop falling back to the platform font, `inverseSurface` Snackbars, 28dp dialogs, always-dark system bars (`SystemBarStyle.dark`), `PrimaryTabRow`, a 48dp touch target on the jump-to-latest FAB, `heightIn` headers and buttons so large font scales do not clip, `outlineVariant` dividers, and a single dismiss affordance in the chat history panel
+- Version bump `1.6.2` → `1.6.3` (`versionCode` 35 → 36)
+- Docs: README version references and a local on-device AI chat feature bullet
+
 ## [1.6.0] - 2026-11-16
 
 ### Added

@@ -15,7 +15,8 @@ fun MaterialAlertDialogBuilder.showThemed(onDismiss: (() -> Unit)? = null): Aler
     val prefs = AiPrefs(context)
     val density = context.resources.displayMetrics.density
     val background = GradientDrawable().apply {
-        cornerRadius = 20 * density
+        // Material 3 dialogs use the 28dp extra-large corner radius.
+        cornerRadius = 28 * density
     }
     val dialog = setBackground(background).create()
     fun applyTheme() {

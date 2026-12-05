@@ -1,8 +1,10 @@
 package com.young.ondeviceai.gui
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.text.format.Formatter
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -41,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -84,13 +88,13 @@ import com.young.ondeviceai.ui.theme.TextBody
 import com.young.ondeviceai.ui.theme.TextBright
 import com.young.ondeviceai.ui.theme.TextSubtle
 import com.young.ondeviceai.utils.OnDeviceAiGate
+import com.young.ondeviceai.data.CardAiModelNote
+import com.young.ondeviceai.data.ModelChecksumState
 import com.young.ondeviceai.data.ModelProblem
 import com.young.ondeviceai.data.OnDeviceAiModel
-import com.young.ondeviceai.data.SUPPORTED_CARD_AI_MODELS
 import com.young.ondeviceai.viewmodel.OnDeviceAiSettingsUiState
 import com.young.ondeviceai.viewmodel.OnDeviceAiSettingsViewModel
 
-private val SectionLabel = Color(0x88FFFFFF)
 private val WarningAmber = Color(0xFFFFC107)
 private val CardShape = RoundedCornerShape(16.dp)
 private val InnerShape = RoundedCornerShape(10.dp)
@@ -133,7 +137,12 @@ class OnDeviceAiSettingsActivity : BaseOnDeviceAiActivity() {
     }
 
     override fun initializeUI() {
-        enableEdgeToEdge()
+        // Use SystemBarStyle.dark on both bars so the system always renders light icons,
+        // even when the device is in light mode: this screen is always dark.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         setContent {
             AircraftTheme {
                 val uiState by viewModel.uiState.collectAsState()
@@ -148,8 +157,11 @@ class OnDeviceAiSettingsActivity : BaseOnDeviceAiActivity() {
                     uiState = uiState,
                     onBack = { finish() },
                     onImport = { modelPickerLauncher.launch(arrayOf("*/*")) },
+                    onDownload = viewModel::downloadModel,
+                    onClearCache = viewModel::clearDownloadCache,
                     onDelete = ::confirmDelete,
                     onSwitch = ::confirmSwitch,
+                    onOpenChat = { startActivity(Intent(this@OnDeviceAiSettingsActivity, OnDeviceAiChatActivity::class.java)) },
                 )
             }
         }
@@ -179,8 +191,11 @@ internal fun OnDeviceAiSettingsScreen(
     uiState: OnDeviceAiSettingsUiState,
     onBack: () -> Unit,
     onImport: () -> Unit,
+    onDownload: (String) -> Unit,
+    onClearCache: () -> Unit,
     onDelete: (String) -> Unit,
     onSwitch: (String) -> Unit,
+    onOpenChat: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -205,7 +220,17 @@ internal fun OnDeviceAiSettingsScreen(
         ) {
             AiSummaryCard(supported = uiState.isSupported)
             if (uiState.isSupported) {
-                ModelSettingsContent(uiState = uiState, onImport = onImport, onDelete = onDelete, onSwitch = onSwitch)
+                if (uiState.models.any { it.installed && it.problem == null && !it.unusable }) {
+                    ChatEntryButton(onClick = onOpenChat)
+                }
+                ModelSettingsContent(
+                    uiState = uiState,
+                    onImport = onImport,
+                    onDownload = onDownload,
+                    onClearCache = onClearCache,
+                    onDelete = onDelete,
+                    onSwitch = onSwitch,
+                )
             }
         }
     }
@@ -263,9 +288,37 @@ private fun AiSummaryCard(supported: Boolean) {
 }
 
 @Composable
+private fun ChatEntryButton(onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .testTag("btn_open_ai_chat"),
+        shape = ButtonShape,
+        border = BorderStroke(1.dp, AccentGreen.copy(alpha = 0.4f)),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentGreen)
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_ai_chat_new),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = stringResource(R.string.ai_chat_open),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
 private fun ModelSettingsContent(
     uiState: OnDeviceAiSettingsUiState,
     onImport: () -> Unit,
+    onDownload: (String) -> Unit,
+    onClearCache: () -> Unit,
     onDelete: (String) -> Unit,
     onSwitch: (String) -> Unit,
 ) {
@@ -275,6 +328,9 @@ private fun ModelSettingsContent(
             ModelRow(
                 model = model,
                 actionsEnabled = !uiState.isBusy,
+                checking = model.fileName in uiState.verifying,
+                downloadProgress = if (uiState.downloadingModel == model.fileName) uiState.downloadProgress else null,
+                onDownload = { onDownload(model.fileName) },
                 onDelete = { onDelete(model.fileName) },
                 onSwitch = { onSwitch(model.fileName) },
             )
@@ -287,7 +343,7 @@ private fun ModelSettingsContent(
             enabled = !uiState.isBusy,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .heightIn(min = 52.dp)
                 .testTag("btn_import_ai_model"),
             shape = ButtonShape,
             colors = ButtonDefaults.buttonColors(
@@ -311,11 +367,73 @@ private fun ModelSettingsContent(
             )
         }
 
+        if (uiState.cachedDownloadBytes > 0) {
+            DownloadCachePanel(
+                bytes = uiState.cachedDownloadBytes,
+                enabled = !uiState.isBusy,
+                onClear = onClearCache,
+            )
+        }
+
         uiState.directoryPath?.let { directory ->
             AiSectionLabel(R.string.ai_model_settings_section_folder)
             ModelFolderPanel(
                 directory = directory,
                 command = "adb shell cp /sdcard/Download/${uiState.models.firstOrNull()?.fileName.orEmpty()} $directory/"
+            )
+        }
+    }
+}
+
+@Composable
+private fun DownloadCachePanel(bytes: Long, enabled: Boolean, onClear: () -> Unit) {
+    val context = LocalContext.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(FlashSurface)
+            .border(1.dp, AccentGreen.copy(alpha = 0.14f), CardShape)
+            .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = stringResource(R.string.ai_model_settings_cache_title),
+                color = TextBright,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+            )
+            Text(
+                text = stringResource(
+                    R.string.ai_model_settings_cache_body,
+                    Formatter.formatShortFileSize(context, bytes)
+                ),
+                color = TextSubtle,
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.testTag("txt_ai_cache_size"),
+            )
+        }
+        TextButton(
+            onClick = onClear,
+            enabled = enabled,
+            modifier = Modifier.testTag("btn_clear_download_cache"),
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_ai_model_delete),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.ai_model_settings_cache_clear),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
             )
         }
     }
@@ -427,6 +545,11 @@ private fun ModelFolderPanel(directory: String, command: String) {
 private fun ModelRow(
     model: OnDeviceAiModel,
     actionsEnabled: Boolean,
+    /** True while this file's SHA-256 is being computed. */
+    checking: Boolean,
+    /** 0–100 while this model is downloading, null otherwise. */
+    downloadProgress: Int?,
+    onDownload: () -> Unit,
     onDelete: () -> Unit,
     onSwitch: () -> Unit,
 ) {
@@ -440,10 +563,19 @@ private fun ModelRow(
         model.active -> R.string.ai_model_settings_status_active to AccentGreen
         else -> R.string.ai_model_settings_status_installed to TextBody
     }
-    val noteRes = when (model.fileName) {
-        SUPPORTED_CARD_AI_MODELS[0] -> R.string.ai_model_settings_note_e4b
-        SUPPORTED_CARD_AI_MODELS[1] -> R.string.ai_model_settings_note_e2b
-        else -> R.string.ai_model_settings_note_other.takeIf { model.problem == null }
+    val checksumRes = when {
+        checking -> R.string.ai_model_settings_checksum_checking
+        model.checksum == ModelChecksumState.VERIFIED -> R.string.ai_model_settings_checksum_ok
+        model.checksum == ModelChecksumState.OUTDATED -> R.string.ai_model_settings_checksum_outdated
+        else -> null
+    }
+    val checksumColor = if (model.checksum == ModelChecksumState.OUTDATED) WarningAmber else AccentGreen
+    val noteRes = when (model.note) {
+        CardAiModelNote.E4B -> R.string.ai_model_settings_note_e4b
+        CardAiModelNote.E2B -> R.string.ai_model_settings_note_e2b
+        CardAiModelNote.LFM3 -> R.string.ai_model_settings_note_lfm3
+        CardAiModelNote.MINICPM_V4 -> R.string.ai_model_settings_note_minicpm_v4
+        CardAiModelNote.OTHER -> R.string.ai_model_settings_note_other.takeIf { model.problem == null }
     }
     val hasProblem = model.installed && (model.problem != null || model.unusable)
     val borderColor = when {
@@ -452,6 +584,9 @@ private fun ModelRow(
         else -> AccentGreen.copy(alpha = 0.14f)
     }
     val useLabel = stringResource(R.string.ai_model_settings_use)
+    val downloadLabel = stringResource(
+        if (model.keptBytes > 0) R.string.ai_model_settings_resume else R.string.ai_model_settings_download
+    )
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -522,9 +657,10 @@ private fun ModelRow(
                             textTag = "txt_ai_model_status_${model.fileName}",
                             modifier = Modifier.weight(1f, fill = false)
                         )
-                        if (model.installed) {
+                        val shownBytes = if (model.installed) model.sizeBytes else model.downloadSizeBytes
+                        if (shownBytes > 0) {
                             Text(
-                                text = Formatter.formatShortFileSize(context, model.sizeBytes),
+                                text = Formatter.formatShortFileSize(context, shownBytes),
                                 color = TextSubtle,
                                 fontSize = 11.sp,
                                 fontFamily = FontFamily.Monospace,
@@ -533,13 +669,44 @@ private fun ModelRow(
                     }
                 }
             }
+            checksumRes?.let {
+                Text(
+                    text = stringResource(it),
+                    color = if (checking) TextSubtle else checksumColor,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier
+                        .padding(start = 52.dp)
+                        .testTag("txt_ai_checksum_${model.fileName}"),
+                )
+            }
             if (model.installed) {
-                HorizontalDivider(color = AccentGreen.copy(alpha = 0.08f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (model.canUpdate) {
+                        Button(
+                            onClick = onDownload,
+                            enabled = actionsEnabled,
+                            modifier = Modifier.testTag("btn_update_${model.fileName}"),
+                            shape = ButtonShape,
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = WarningAmber.copy(alpha = 0.18f),
+                                contentColor = WarningAmber
+                            )
+                        ) {
+                            Text(
+                                text = stringResource(R.string.ai_model_settings_update),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                     TextButton(
                         onClick = onDelete,
                         enabled = actionsEnabled,
@@ -574,8 +741,73 @@ private fun ModelRow(
                         }
                     }
                 }
+            } else if (model.canDownload) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                if (downloadProgress != null) {
+                    ModelDownloadProgress(progress = downloadProgress)
+                } else {
+                    Button(
+                        onClick = onDownload,
+                        enabled = actionsEnabled,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("btn_download_${model.fileName}"),
+                        shape = ButtonShape,
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AccentGreen.copy(alpha = 0.16f),
+                            contentColor = AccentGreen
+                        )
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_ondeviceai_import),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = downloadLabel,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun ModelDownloadProgress(progress: Int) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress / 100f,
+        label = "downloadProgress"
+    )
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.ai_model_settings_downloading, progress),
+            color = AccentGreen,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier
+                .testTag("txt_ai_download_progress")
+                .semantics { liveRegion = LiveRegionMode.Polite }
+        )
+        LinearProgressIndicator(
+            progress = { animatedProgress },
+            color = AccentGreen,
+            trackColor = AccentGreen.copy(alpha = 0.18f),
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp),
+        )
     }
 }
 
@@ -637,7 +869,7 @@ private fun AiSectionLabel(titleRes: Int) {
         )
         Text(
             text = stringResource(titleRes),
-            color = SectionLabel,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
@@ -657,7 +889,7 @@ private fun AiSettingsHeader(onBack: () -> Unit) {
             .fillMaxWidth()
             .background(HeaderBackground)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .height(56.dp)
+            .heightIn(min = 56.dp)
     ) {
         IconButton(
             onClick = onBack,
