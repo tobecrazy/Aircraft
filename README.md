@@ -28,6 +28,18 @@ The demo above walks through the end-to-end player experience on a real device:
 - **Puzzle mode** — Compose-based drag-and-drop picture puzzle with pinch zoom, auto-snapping, hints, and undo, opened separately from Settings (3×3 / 4×4 / 5×5 by difficulty).
 - **Utility screens** — QR code scan/generate, flashlight with SOS and brightness control, device info telemetry, and the localized About / History screens.
 
+## On-device AI Demo
+
+<p align="center">
+  <img src="demo1.gif" alt="On-device AI Demo" />
+</p>
+
+The demo above walks through the on-device AI feature, with no request leaving the phone:
+
+- **Model management** — the On-device AI model screen (`:ondeviceai`, under Developer Settings › Internal tools): import or download a `.litertlm` model from the `modelconfig.json` catalog, resume an interrupted download, switch models with confirmation, and delete one in a tap.
+- **Local chat** — streamed replies from the installed model, image attachments, a stop action, and adjustable sampling (max tokens, top-k, top-p, temperature, CPU/GPU accelerator) plus a system prompt, with saved sessions kept on the device.
+- **Scanner fallback** — a bank-card or ID-card still that OCR cannot read is handed to the on-device vision model, whose reply must still pass the same checksum gates before any card result is merged.
+
 ## Project Architecture
 
 ![Project Architecture](project_diagram.svg)

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="5850" viewBox="0 0 1800 5850" font-family="'Segoe UI', Arial, sans-serif" font-size="11">
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="6580" viewBox="0 0 1800 6580" font-family="'Segoe UI', Arial, sans-serif" font-size="11">
   <defs>
     <marker id="arrow-inherit" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
       <path d="M0,0 L12,4 L0,8 Z" fill="none" stroke="#555" stroke-width="1.2"/>
@@ -55,7 +55,7 @@
 
   <!-- Title -->
   <text x="900" y="30" text-anchor="middle" font-size="22" font-weight="bold" fill="#333">Aircraft — Class Diagram</text>
-  <text x="900" y="46" text-anchor="middle" font-size="10" fill="#666">Modules: :app + :developtools + :richtexteditor AAR + :supperbanner AAR + build-logic (convention plugins) · Gradle Kotlin DSL + version catalog · FileProvider paths = Pictures/, Download/, cache</text>
+  <text x="900" y="46" text-anchor="middle" font-size="10" fill="#666">Modules: :app + :developtools + :ondeviceai + :richtexteditor AAR + :supperbanner AAR + build-logic (convention plugins) · Gradle Kotlin DSL + version catalog · FileProvider paths = Pictures/, Download/, cache</text>
 
   <!-- Legend -->
   <g transform="translate(1380, 45)">
@@ -1977,7 +1977,7 @@
     <text x="160" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">«module» :developtools</text>
     <text x="10" y="38" font-size="10" fill="#555">com.young.developtools — never depends on :app</text>
     <line x1="5" y1="44" x2="315" y2="44" stroke="#ccc" stroke-width="0.5"/>
-    <text x="10" y="57" font-size="10" fill="#333">gui/ — 16 Activities (2 hubs + 14 tools)</text>
+    <text x="10" y="57" font-size="10" fill="#333">gui/ — 15 Activities (2 hubs + 13 tools)</text>
     <text x="10" y="70" font-size="10" fill="#333">viewmodel/ — 15 VMs + 2 UiState + 2 helpers</text>
     <text x="10" y="83" font-size="10" fill="#333">data/ — BankCard, BankCardDetails, CardScan,</text>
     <text x="10" y="96" font-size="10" fill="#333">  CardAiReply, SlotDecoder, BannerDetails,</text>
@@ -2587,13 +2587,13 @@
     <rect width="280" height="22" rx="6" fill="#689f38"/>
     <rect y="16" width="280" height="6" fill="#689f38"/>
     <text x="140" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">GemmaCardReader</text>
-    <text x="10" y="38" font-size="10" fill="#555">utils/CardAiReader.kt — LiteRT-LM</text>
+    <text x="10" y="38" font-size="10" fill="#555">utils/CardAiReader.kt — wraps :ondeviceai</text>
     <line x1="5" y1="44" x2="275" y2="44" stroke="#ccc" stroke-width="0.5"/>
-    <text x="10" y="57" font-size="10" fill="#333">- engine / conversation (lazy load)</text>
-    <text x="10" y="70" font-size="10" fill="#333">- Mutex around every native call</text>
-    <text x="10" y="88" font-size="9" fill="#888">Blocks for seconds; close() waits</text>
-    <text x="10" y="100" font-size="9" fill="#888">Bank and ID prompts are separate</text>
-    <text x="10" y="112" font-size="9" fill="#888">arm64 only — isSupported gates it</text>
+    <text x="10" y="57" font-size="10" fill="#333">- reader: OnDeviceAiReader</text>
+    <text x="10" y="70" font-size="10" fill="#333">+ read(bitmap, cardType): String?</text>
+    <text x="10" y="88" font-size="9" fill="#888">Bank and ID prompts stay in this module</text>
+    <text x="10" y="100" font-size="9" fill="#888">Engine + Mutex + arm64 gate are :ondeviceai</text>
+    <text x="10" y="112" font-size="9" fill="#888">Replies pass data/CardAiReply gates</text>
   </g>
 
   <g transform="translate(630, 5600)" filter="url(#shadow)">
@@ -2601,14 +2601,14 @@
     <rect width="300" height="22" rx="6" fill="#689f38"/>
     <rect y="16" width="300" height="6" fill="#689f38"/>
     <text x="150" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">OnDeviceAiModelStore</text>
-    <text x="10" y="38" font-size="10" fill="#555">utils/OnDeviceAiModelStore.kt</text>
+    <text x="10" y="38" font-size="10" fill="#555">ondeviceai/data/OnDeviceAiModelStore.kt</text>
     <line x1="5" y1="44" x2="295" y2="44" stroke="#ccc" stroke-width="0.5"/>
-    <text x="10" y="57" font-size="10" fill="#333">+ models() / usableModels()</text>
-    <text x="10" y="70" font-size="10" fill="#333">+ switchTo(file) / delete(file)</text>
+    <text x="10" y="57" font-size="10" fill="#333">+ models() / usableModels() / select()</text>
+    <text x="10" y="70" font-size="10" fill="#333">+ import(uri) / download() / verify()</text>
     <line x1="5" y1="76" x2="295" y2="76" stroke="#ccc" stroke-width="0.5"/>
-    <text x="10" y="89" font-size="9" fill="#888">Import via SAF into getExternalFilesDir</text>
-    <text x="10" y="101" font-size="9" fill="#888">A model no backend loads is remembered</text>
-    <text x="10" y="113" font-size="9" fill="#888">in DevPrefs until the file or app changes</text>
+    <text x="10" y="89" font-size="9" fill="#888">SAF import / hf-mirror download into app files</text>
+    <text x="10" y="101" font-size="9" fill="#888">Catalog SHA-256 check; .part files resume</text>
+    <text x="10" y="113" font-size="9" fill="#888">Unloadable versions recorded in AiPrefs</text>
     <text x="10" y="125" font-size="9" fill="#888">Switching needs a confirmation</text>
   </g>
 
@@ -2617,15 +2617,15 @@
     <rect width="300" height="22" rx="6" fill="#9c27b0"/>
     <rect y="16" width="300" height="6" fill="#9c27b0"/>
     <text x="150" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">OnDeviceAiSettingsActivity</text>
-    <text x="10" y="38" font-size="10" fill="#555">gui/ — ComponentActivity (Compose)</text>
+    <text x="10" y="38" font-size="10" fill="#555">ondeviceai/gui/ — BaseOnDeviceAiActivity (Compose)</text>
     <line x1="5" y1="44" x2="295" y2="44" stroke="#ccc" stroke-width="0.5"/>
     <text x="10" y="57" font-size="10" fill="#333">- viewModel: OnDeviceAiSettingsViewModel</text>
     <line x1="5" y1="63" x2="295" y2="63" stroke="#ccc" stroke-width="0.5"/>
-    <text x="10" y="76" font-size="9" fill="#888">Import · keep · switch (confirm) · delete</text>
+    <text x="10" y="76" font-size="9" fill="#888">Import · download · verify · switch · delete</text>
     <text x="10" y="88" font-size="9" fill="#888">Rows show size, active and problem state</text>
     <text x="10" y="100" font-size="9" fill="#888">Reached from Developer Settings ›</text>
     <text x="10" y="112" font-size="9" fill="#888">Internal tools — debug builds only</text>
-    <text x="10" y="124" font-size="9" fill="#888">Uses OnDeviceAiModelStore + DevPrefs</text>
+    <text x="10" y="124" font-size="9" fill="#888">Uses OnDeviceAiModelStore + AiPrefs</text>
   </g>
 
   <!-- Activity drives the view model; the reader reads through the store -->
@@ -2640,8 +2640,273 @@
        CaptureReadiness + CardMarks confirmation, StillCaptureGate, ImagePreprocessor.rectifyStillCard);
        BankCardDetails/BankCardSlotDecoder add expiry, networks and issuer; an unreadable still or
        gallery image falls back to CardAiReader/GemmaCardReader (LiteRT-LM) under the CardAiReply
-       checksum gates. OnDeviceAiSettingsActivity + OnDeviceAiModelStore own model import/switch/delete,
-       and a model no backend can load is remembered in DevPrefs. :developtools is now 16 tool
-       Activities and 15 tool ViewModels plus 2 UiState files and both capture helpers. -->
+       checksum gates. CardAiReader/GemmaCardReader now wrap :ondeviceai's GemmaOnDeviceReader, and
+       OnDeviceAiSettingsActivity + OnDeviceAiModelStore moved to :ondeviceai (model import/download/
+       verify/switch/delete). :developtools is now 15 tool Activities and 15 tool ViewModels plus
+       2 UiState files and both capture helpers. -->
+
+  <!-- ==================== 2026-12-05 SYNC BAND ==================== -->
+  <!-- :ondeviceai extracted as its own library module; it gains a local AI chat page, a
+       catalog-driven model downloader with SHA-256 pinning and ranged resume, and moves
+       model settings/store/engine out of :developtools. -->
+  <rect x="20" y="5850" width="1760" height="670" rx="10" fill="none" stroke="#00838f" stroke-width="1" stroke-dasharray="8,4" opacity="0.5"/>
+  <text x="35" y="5872" font-size="11" font-weight="bold" fill="#00838f" opacity="0.8">:ondeviceai module — model engine, model manager, local AI chat (2026-12-05 sync)</text>
+
+  <g transform="translate(30, 5885)" filter="url(#shadow)">
+    <rect width="330" height="215" rx="6" fill="#e0f2f1" stroke="#00897b" stroke-width="1.5"/>
+    <rect width="330" height="22" rx="6" fill="#00897b"/>
+    <rect y="16" width="330" height="6" fill="#00897b"/>
+    <text x="165" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">«module» :ondeviceai</text>
+    <text x="10" y="38" font-size="10" fill="#555">com.young.ondeviceai — no :app / :developtools dependency</text>
+    <line x1="5" y1="44" x2="325" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">data/ — OnDeviceAiModelStore, ModelDownloader,</text>
+    <text x="10" y="70" font-size="10" fill="#333">  CardAiModelCatalog, ChatStore</text>
+    <text x="10" y="83" font-size="10" fill="#333">gui/ — OnDeviceAiSettings/Chat, ChatConfigDialog,</text>
+    <text x="10" y="96" font-size="10" fill="#333">  ChatHistoryPanel, BaseOnDeviceAiActivity</text>
+    <text x="10" y="109" font-size="10" fill="#333">viewmodel/ — 2 VMs + 2 UiState</text>
+    <text x="10" y="122" font-size="10" fill="#333">utils/ — GemmaOnDeviceReader, AiPrefs, AiLog,</text>
+    <text x="10" y="135" font-size="10" fill="#333">  OnDeviceAiGate</text>
+    <text x="10" y="148" font-size="10" fill="#333">ui/ — self-contained theme / WideScreen / dialogs</text>
+    <text x="10" y="164" font-size="9" fill="#888">assets/modelconfig.json ships the model catalog;</text>
+    <text x="10" y="176" font-size="9" fill="#888">no maven-publish; consumed by :developtools</text>
+    <text x="10" y="188" font-size="9" fill="#888">(CardAiReader) — no Room, no game classes.</text>
+    <text x="10" y="200" font-size="9" fill="#888">checkAiLogUsage enforces AiLog-only logging.</text>
+  </g>
+
+  <g transform="translate(380, 5885)" filter="url(#shadow)">
+    <rect width="330" height="215" rx="6" fill="url(#grad-gui)" stroke="#9c27b0" stroke-width="1.2"/>
+    <rect width="330" height="22" rx="6" fill="#9c27b0"/>
+    <rect y="16" width="330" height="6" fill="#9c27b0"/>
+    <text x="165" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">OnDeviceAiChatActivity</text>
+    <text x="10" y="38" font-size="10" fill="#555">ondeviceai/gui/ — BaseOnDeviceAiActivity (Compose)</text>
+    <line x1="5" y1="44" x2="325" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">- viewModel: OnDeviceAiChatViewModel</text>
+    <text x="10" y="70" font-size="10" fill="#333">- imagePicker: ActivityResultContracts.GetContent</text>
+    <text x="10" y="83" font-size="10" fill="#333">- backBlockCallback: OnBackPressedCallback</text>
+    <line x1="5" y1="89" x2="325" y2="89" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="102" font-size="10" fill="#333">+ OnDeviceAiChatScreen(uiState, callbacks)</text>
+    <text x="10" y="118" font-size="9" fill="#888">ChatTopBar · ChatEmptyState · ChatComposer</text>
+    <text x="10" y="130" font-size="9" fill="#888">ChatBubble · AttachmentPreview · tuning panel</text>
+    <text x="10" y="142" font-size="9" fill="#888">Back is consumed while a reply is streaming</text>
+    <text x="10" y="154" font-size="9" fill="#888">Gate: OnDeviceAiGate (debug or unlock flag)</text>
+    <text x="10" y="166" font-size="9" fill="#888">Always-dark UI; system bars forced dark style</text>
+    <text x="10" y="178" font-size="9" fill="#888">Image attach decodes to 1024 px, never persisted</text>
+    <text x="10" y="190" font-size="9" fill="#888">Chat entry lives on the model settings screen</text>
+  </g>
+
+  <g transform="translate(730, 5885)" filter="url(#shadow)">
+    <rect width="320" height="215" rx="6" fill="url(#grad-gui)" stroke="#9c27b0" stroke-width="1.2"/>
+    <rect width="320" height="22" rx="6" fill="#9c27b0"/>
+    <rect y="16" width="320" height="6" fill="#9c27b0"/>
+    <text x="160" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">OnDeviceAiSettingsActivity</text>
+    <text x="10" y="38" font-size="10" fill="#555">ondeviceai/gui/ — BaseOnDeviceAiActivity (Compose)</text>
+    <line x1="5" y1="44" x2="315" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">- viewModel: OnDeviceAiSettingsViewModel</text>
+    <line x1="5" y1="63" x2="315" y2="63" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="76" font-size="9" fill="#888">AiSummaryCard · ChatEntryButton · ModelRow</text>
+    <text x="10" y="88" font-size="9" fill="#888">DownloadCachePanel · ImportProgressPanel</text>
+    <text x="10" y="100" font-size="9" fill="#888">ModelFolderPanel · ModelDownloadProgress</text>
+    <text x="10" y="112" font-size="9" fill="#888">StatusPill · IconBadge · AiSectionLabel</text>
+    <text x="10" y="128" font-size="9" fill="#888">Catalog download · SAF import · SHA-256 verify</text>
+    <text x="10" y="140" font-size="9" fill="#888">Switch needs confirmation; delete keeps cache</text>
+    <text x="10" y="152" font-size="9" fill="#888">ChatEntryButton opens OnDeviceAiChatActivity</text>
+    <text x="10" y="164" font-size="9" fill="#888">Reached from DevelopSettings › on-device AI</text>
+    <text x="10" y="176" font-size="9" fill="#888">Unsupported ABI shows the summary as disabled</text>
+  </g>
+
+  <g transform="translate(1070, 5885)" filter="url(#shadow)">
+    <rect width="300" height="130" rx="6" fill="url(#grad-abstract)" stroke="#7986cb" stroke-width="1.2"/>
+    <rect width="300" height="22" rx="6" fill="#7986cb"/>
+    <rect y="16" width="300" height="6" fill="#7986cb"/>
+    <text x="150" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">Base + Gate</text>
+    <text x="10" y="38" font-size="9" fill="#555">gui/BaseOnDeviceAiActivity.kt · utils/OnDeviceAiGate.kt</text>
+    <line x1="5" y1="44" x2="295" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">«abstract» BaseOnDeviceAiActivity</text>
+    <text x="10" y="70" font-size="10" fill="#333">  final onCreate → initializeViewModel() then</text>
+    <text x="10" y="83" font-size="10" fill="#333">  initializeUI() only if (!isFinishing)</text>
+    <text x="10" y="99" font-size="9" fill="#888">«object» OnDeviceAiGate — BuildConfig.DEBUG ||</text>
+    <text x="10" y="111" font-size="9" fill="#888">AiPrefs.isDeveloperOptionsUnlocked()</text>
+    <text x="10" y="123" font-size="9" fill="#888">Same 8-tap About-badge unlock as the host.</text>
+  </g>
+
+  <g transform="translate(1390, 5885)" filter="url(#shadow)">
+    <rect width="370" height="215" rx="6" fill="url(#grad-util)" stroke="#689f38" stroke-width="1.2"/>
+    <rect width="370" height="22" rx="6" fill="#689f38"/>
+    <rect y="16" width="370" height="6" fill="#689f38"/>
+    <text x="185" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">GemmaOnDeviceReader</text>
+    <text x="10" y="38" font-size="10" fill="#555">utils/GemmaOnDeviceReader.kt — LiteRT-LM</text>
+    <line x1="5" y1="44" x2="365" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">implements OnDeviceAiReader + OnDeviceAiChat</text>
+    <text x="10" y="70" font-size="10" fill="#333">- engine: Engine? / conversation (lazy, seconds)</text>
+    <text x="10" y="83" font-size="10" fill="#333">- Mutex lock · closed: AtomicBoolean</text>
+    <text x="10" y="96" font-size="10" fill="#333">- engineKey = path + size + mtime (+ accelerator)</text>
+    <line x1="5" y1="102" x2="365" y2="102" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="115" font-size="10" fill="#333">+ read(bitmap, prompt, label): String?</text>
+    <text x="10" y="128" font-size="10" fill="#333">+ chat(prompt, image, config, history,</text>
+    <text x="10" y="141" font-size="10" fill="#333">       resetContext, onDelta): String?</text>
+    <text x="10" y="154" font-size="10" fill="#333">+ installedModel() / installedModelName() / close()</text>
+    <text x="10" y="170" font-size="9" fill="#888">One conversation per chat screen; config change</text>
+    <text x="10" y="182" font-size="9" fill="#888">rebuilds it and replays text history to seed context.</text>
+    <text x="10" y="194" font-size="9" fill="#888">GPU prefers OpenCL, silently falls back to CPU;</text>
+    <text x="10" y="206" font-size="9" fill="#888">arm64 only — isSupported gates every entry point.</text>
+  </g>
+
+  <g transform="translate(30, 6145)" filter="url(#shadow)">
+    <rect width="330" height="180" rx="6" fill="url(#grad-provider)" stroke="#00897b" stroke-width="1.2"/>
+    <rect width="330" height="22" rx="6" fill="#00897b"/>
+    <rect y="16" width="330" height="6" fill="#00897b"/>
+    <text x="165" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">ChatStore + chat records</text>
+    <text x="10" y="38" font-size="10" fill="#555">data/ChatStore.kt</text>
+    <line x1="5" y1="44" x2="325" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">«interface» ChatStore — config + sessions</text>
+    <text x="10" y="70" font-size="10" fill="#333">PrefsChatStore over aircraft_prefs (JSON)</text>
+    <line x1="5" y1="76" x2="325" y2="76" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="89" font-size="9" fill="#888">ChatConfig: maxTokens · topK · topP ·</text>
+    <text x="10" y="101" font-size="9" fill="#888">temperature · accelerator(CPU/GPU) · systemPrompt</text>
+    <text x="10" y="113" font-size="9" fill="#888">ChatMessageRecord(fromUser, text)</text>
+    <text x="10" y="125" font-size="9" fill="#888">ChatSession(id, title, messages, updatedAt)</text>
+    <text x="10" y="137" font-size="9" fill="#888">config saved on apply; sessions newest first,</text>
+    <text x="10" y="149" font-size="9" fill="#888">MAX_SESSIONS cap; images are never persisted.</text>
+    <text x="10" y="161" font-size="9" fill="#888">Config sanitized on read; conversationKey()</text>
+    <text x="10" y="173" font-size="9" fill="#888">identifies settings that need a fresh engine.</text>
+  </g>
+
+  <g transform="translate(380, 6145)" filter="url(#shadow)">
+    <rect width="330" height="180" rx="6" fill="url(#grad-provider)" stroke="#00897b" stroke-width="1.2"/>
+    <rect width="330" height="22" rx="6" fill="#00897b"/>
+    <rect y="16" width="330" height="6" fill="#00897b"/>
+    <text x="165" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">OnDeviceAiChatViewModel</text>
+    <text x="10" y="38" font-size="10" fill="#555">viewmodel/ — Streaming + history</text>
+    <line x1="5" y1="44" x2="325" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">- uiState: OnDeviceAiChatUiState (StateFlow)</text>
+    <text x="10" y="70" font-size="10" fill="#333">- replyJob · sessionId · pendingContextReset</text>
+    <line x1="5" y1="76" x2="325" y2="76" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="89" font-size="10" fill="#333">+ send() / stop() / newChat() / applyConfig()</text>
+    <text x="10" y="102" font-size="10" fill="#333">+ attachImage() / removeAttachment()</text>
+    <text x="10" y="115" font-size="10" fill="#333">+ openSession() / deleteSession() / clearHistory()</text>
+    <text x="10" y="128" font-size="10" fill="#333">+ refreshModel() / consumeMessage()</text>
+    <text x="10" y="144" font-size="9" fill="#888">ChatTurn(id, fromUser, text, attachment,</text>
+    <text x="10" y="156" font-size="9" fill="#888">isStreaming, errorRes) — deltas append in place</text>
+    <text x="10" y="168" font-size="9" fill="#888">AndroidChatImageLoader via ContentResolver</text>
+  </g>
+
+  <g transform="translate(730, 6145)" filter="url(#shadow)">
+    <rect width="320" height="180" rx="6" fill="url(#grad-provider)" stroke="#00897b" stroke-width="1.2"/>
+    <rect width="320" height="22" rx="6" fill="#00897b"/>
+    <rect y="16" width="320" height="6" fill="#00897b"/>
+    <text x="160" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">OnDeviceAiSettingsViewModel</text>
+    <text x="10" y="38" font-size="10" fill="#555">viewmodel/ — Model lifecycle</text>
+    <line x1="5" y1="44" x2="315" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">- uiState: OnDeviceAiSettingsUiState</text>
+    <text x="10" y="70" font-size="10" fill="#333">- importProgress / downloadingModel</text>
+    <text x="10" y="83" font-size="10" fill="#333">- cachedDownloadBytes / verifying / isSwitching</text>
+    <line x1="5" y1="89" x2="315" y2="89" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="102" font-size="10" fill="#333">+ importModel() / downloadModel() / select()</text>
+    <text x="10" y="115" font-size="10" fill="#333">+ deleteModel() / refresh() / clearDownloadCache()</text>
+    <text x="10" y="131" font-size="9" fill="#888">isBusy = import || download || switch — the</text>
+    <text x="10" y="143" font-size="9" fill="#888">three are mutually exclusive to avoid races.</text>
+    <text x="10" y="155" font-size="9" fill="#888">Verification runs after the list renders;</text>
+    <text x="10" y="167" font-size="9" fill="#888">OUTDATED raises an Update message.</text>
+  </g>
+
+  <g transform="translate(1070, 6145)" filter="url(#shadow)">
+    <rect width="300" height="180" rx="6" fill="url(#grad-data)" stroke="#ff9800" stroke-width="1.2"/>
+    <rect width="300" height="22" rx="6" fill="#ff9800"/>
+    <rect y="16" width="300" height="6" fill="#ff9800"/>
+    <text x="150" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">CardAiModelCatalog</text>
+    <text x="10" y="38" font-size="10" fill="#555">data/CardAiModelCatalog.kt</text>
+    <line x1="5" y1="44" x2="295" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">«data» CardAiModelSource(fileName, repoId,</text>
+    <text x="10" y="70" font-size="10" fill="#333">  sizeBytes, sha256?, note)</text>
+    <text x="10" y="83" font-size="10" fill="#333">«enum» CardAiModelNote — E4B, E2B, LFM3,</text>
+    <text x="10" y="96" font-size="10" fill="#333">  MINICPM_V4, OTHER</text>
+    <line x1="5" y1="102" x2="295" y2="102" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="115" font-size="9" fill="#888">Reads assets/modelconfig.json; malformed entries</text>
+    <text x="10" y="127" font-size="9" fill="#888">are skipped (fail-open, never blocks scanning).</text>
+    <text x="10" y="139" font-size="9" fill="#888">downloadUrl = hf-mirror.com/&lt;repo&gt;/resolve/main/…</text>
+    <text x="10" y="151" font-size="9" fill="#888">ModelChecksum streams SHA-256 (1 MiB buffer).</text>
+    <text x="10" y="163" font-size="9" fill="#888">rank() orders the list; unknown files rank last.</text>
+  </g>
+
+  <g transform="translate(1390, 6145)" filter="url(#shadow)">
+    <rect width="370" height="180" rx="6" fill="url(#grad-data)" stroke="#ff9800" stroke-width="1.2"/>
+    <rect width="370" height="22" rx="6" fill="#ff9800"/>
+    <rect y="16" width="370" height="6" fill="#ff9800"/>
+    <text x="185" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">ModelDownloader / HttpModelDownloader</text>
+    <text x="10" y="38" font-size="10" fill="#555">data/ModelDownloader.kt</text>
+    <line x1="5" y1="44" x2="365" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="10" fill="#333">«fun interface» download(url, target, onProgress)</text>
+    <text x="10" y="70" font-size="10" fill="#333">- OkHttp SHARED_CLIENT · callback API</text>
+    <line x1="5" y1="76" x2="365" y2="76" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="89" font-size="9" fill="#888">Existing target resumed with Range; 200 restarts,</text>
+    <text x="10" y="101" font-size="9" fill="#888">416 (file changed upstream) retries from zero.</text>
+    <text x="10" y="113" font-size="9" fill="#888">Content-Length enforced — a dropped connection</text>
+    <text x="10" y="125" font-size="9" fill="#888">fails the call instead of leaving a short model.</text>
+    <text x="10" y="137" font-size="9" fill="#888">Coroutine cancellation cancels the OkHttp call;</text>
+    <text x="10" y="149" font-size="9" fill="#888">kept bytes live in a dot-prefixed .part file.</text>
+    <text x="10" y="161" font-size="9" fill="#888">Only clearDownloadCache() drops .part files.</text>
+  </g>
+
+  <g transform="translate(30, 6365)" filter="url(#shadow)">
+    <rect width="450" height="150" rx="6" fill="url(#grad-util)" stroke="#689f38" stroke-width="1.2"/>
+    <rect width="450" height="22" rx="6" fill="#689f38"/>
+    <rect y="16" width="450" height="6" fill="#689f38"/>
+    <text x="225" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">AiPrefs / AiLog</text>
+    <text x="10" y="38" font-size="10" fill="#555">utils/AiPrefs.kt · utils/AiLog.kt</text>
+    <line x1="5" y1="44" x2="445" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#888">AiPrefs reads/writes the same aircraft_prefs file and key</text>
+    <text x="10" y="69" font-size="9" fill="#888">names as the host, so selections, failure records and the</text>
+    <text x="10" y="81" font-size="9" fill="#888">unlock flag survive extraction with no migration.</text>
+    <text x="10" y="93" font-size="9" fill="#888">Keys: theme, developer unlock, selected model, unloadable</text>
+    <text x="10" y="105" font-size="9" fill="#888">versions, SHA-256 digests, chat config, chat history.</text>
+    <text x="10" y="121" font-size="9" fill="#888">AiLog is the only legal android.util.Log in the module</text>
+    <text x="10" y="133" font-size="9" fill="#888">(registerLogCheck fails the build otherwise).</text>
+  </g>
+
+  <g transform="translate(500, 6365)" filter="url(#shadow)">
+    <rect width="520" height="150" rx="6" fill="url(#grad-gui)" stroke="#9c27b0" stroke-width="1.2"/>
+    <rect width="520" height="22" rx="6" fill="#9c27b0"/>
+    <rect y="16" width="520" height="6" fill="#9c27b0"/>
+    <text x="260" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">:app deltas — 1.6.3</text>
+    <text x="10" y="38" font-size="10" fill="#555">:app only</text>
+    <line x1="5" y1="44" x2="515" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#888">«object» CrashReporter — fail-safe Crashlytics facade</text>
+    <text x="10" y="69" font-size="9" fill="#888">(breadcrumbs + non-fatal records; no-ops when Firebase is absent)</text>
+    <text x="10" y="81" font-size="9" fill="#888">HistoryUiState — records, bestScore, topPilot</text>
+    <text x="10" y="93" font-size="9" fill="#888">SettingsUiState — theme, difficulty, sound toggles, develop gate</text>
+    <text x="10" y="105" font-size="9" fill="#888">gui/dialogs/ThemedAlertDialog.showThemed() — themed M3 dialog</text>
+    <text x="10" y="121" font-size="9" fill="#888">SettingsRepository still holds 12 preference keys;</text>
+    <text x="10" y="133" font-size="9" fill="#888">AppDatabase stays v2033 with six explicit migrations.</text>
+  </g>
+
+  <g transform="translate(1040, 6365)" filter="url(#shadow)">
+    <rect width="720" height="150" rx="6" fill="url(#grad-gui)" stroke="#9c27b0" stroke-width="1.2"/>
+    <rect width="720" height="22" rx="6" fill="#9c27b0"/>
+    <rect y="16" width="720" height="6" fill="#9c27b0"/>
+    <text x="360" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">:developtools deltas — 15 tool Activities</text>
+    <text x="10" y="38" font-size="10" fill="#555">:developtools only — no Room, no :app classes; the on-device AI screens now live in :ondeviceai</text>
+    <line x1="5" y1="44" x2="715" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#888">gui/dialogs: DevDialogPalette, InfoDialogContent (assistant hub), ThemedAlertDialog</text>
+    <text x="10" y="69" font-size="9" fill="#888">gui/AppListDialog.kt: AppListBody / InstalledApp / readInstalledApps / filterApps (app browser)</text>
+    <text x="10" y="81" font-size="9" fill="#888">ui/: module-local AircraftTheme, WideScreen.maxContentWidth, FormFactorPreviews annotation</text>
+    <text x="10" y="93" font-size="9" fill="#888">CardAiReader / GemmaCardReader stay here (prompts + card-type mapping) and delegate</text>
+    <text x="10" y="105" font-size="9" fill="#888">to :ondeviceai's GemmaOnDeviceReader; BankCardScanViewModel remains as legacy/test-only.</text>
+    <text x="10" y="117" font-size="9" fill="#888">:developtools depends on :ondeviceai; :app → :developtools → :ondeviceai.</text>
+  </g>
+
+  <line x1="545" y1="6100" x2="545" y2="6145" stroke="#555" stroke-width="1.2" marker-end="url(#arrow-assoc)"/>
+  <text x="550" y="6128" font-size="9" fill="#888">drives</text>
+  <line x1="890" y1="6100" x2="890" y2="6145" stroke="#555" stroke-width="1.2" marker-end="url(#arrow-assoc)"/>
+  <text x="895" y="6128" font-size="9" fill="#888">drives</text>
+  <line x1="195" y1="6100" x2="195" y2="6145" stroke="#555" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#arrow-assoc)"/>
+  <text x="200" y="6128" font-size="9" fill="#888">provides</text>
+  <line x1="378" y1="6235" x2="362" y2="6235" stroke="#555" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#arrow-assoc)"/>
+
+  <!-- 2026-12-05 update: :ondeviceai is now a standalone library module (settings, engine, model store,
+       prefs, theme copies) and gained a local AI chat page (OnDeviceAiChatActivity +
+       OnDeviceAiChatViewModel + ChatStore) plus catalog-driven downloads (CardAiModelCatalog from
+       assets/modelconfig.json, HttpModelDownloader with ranged resume and SHA-256 verification).
+       GemmaOnDeviceReader implements both OnDeviceAiReader and OnDeviceAiChat under one Mutex.
+       :developtools keeps only the card prompts/reply gates and now depends on :ondeviceai. -->
 
 </svg>
