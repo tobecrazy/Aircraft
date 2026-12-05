@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1630" viewBox="0 0 1400 1630" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1960" viewBox="0 0 1400 1960" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" style="stop-color:#f8f9fc"/>
@@ -60,12 +60,12 @@
   <rect x="20" y="12" width="1360" height="46" rx="8" fill="url(#g-title)" filter="url(#shadow)"/>
   <text x="700" y="42" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700" letter-spacing="1">AIRCRAFT — Project Architecture</text>
   <text x="1360" y="42" text-anchor="end" fill="#94a3b8" font-size="11">Android 2D Vertical Shooter · Kotlin · SurfaceView Engine</text>
-  <text x="700" y="60" text-anchor="middle" fill="#64748b" font-size="10">Modules: :app + :developtools + :richtexteditor AAR + :supperbanner AAR (com.young:supperbanner) + build-logic (convention plugins) · FileProvider paths include Pictures/, Download/, and cache</text>
+  <text x="700" y="60" text-anchor="middle" fill="#64748b" font-size="10">Modules: :app + :developtools + :ondeviceai + :richtexteditor AAR + :supperbanner AAR (com.young:supperbanner) + build-logic (convention plugins) · FileProvider paths include Pictures/, Download/, and cache</text>
 
   <!-- ==================== PRESENTATION LAYER ==================== -->
   <rect x="20" y="72" width="1360" height="260" rx="10" fill="url(#g-pres)" stroke="#c084fc" stroke-width="1" filter="url(#shadow)" opacity="0.95"/>
   <text x="36" y="92" fill="#7c3aed" font-size="13" font-weight="700">PRESENTATION LAYER</text>
-  <text x="220" y="92" fill="#a78bfa" font-size="10">gui/ (:app) + developtools/gui/</text>
+  <text x="220" y="92" fill="#a78bfa" font-size="10">gui/ (:app + :developtools + :ondeviceai)</text>
 
   <!-- ── First-Launch Gate Chain ── -->
   <text x="40" y="112" fill="#6b21a8" font-size="9" font-weight="600">FIRST-LAUNCH GATE CHAIN</text>
@@ -196,7 +196,7 @@
   <!-- ==================== VIEWMODEL LAYER ==================== -->
   <rect x="20" y="346" width="1360" height="104" rx="10" fill="url(#g-vm)" stroke="#00897b" stroke-width="1" filter="url(#shadow)" opacity="0.95"/>
   <text x="36" y="366" fill="#00695c" font-size="13" font-weight="700">VIEWMODEL LAYER</text>
-  <text x="220" y="366" fill="#4db6ac" font-size="10">viewmodel/ — MVVM mediation (View → ViewModel → Repository) · :app 9 + :developtools 15</text>
+  <text x="220" y="366" fill="#4db6ac" font-size="10">viewmodel/ — MVVM mediation (View → ViewModel → Repository) · :app 9 + :developtools 15 + :ondeviceai 2</text>
 
   <rect x="40" y="376" width="130" height="56" rx="7" fill="#ffffff" stroke="#00897b" stroke-width="1.2" filter="url(#shadow-sm)"/>
   <rect x="40" y="376" width="130" height="19" rx="7" fill="#00897b"/>
@@ -250,11 +250,11 @@
   <rect x="1135" y="376" width="225" height="72" rx="7" fill="#ffffff" stroke="#00897b" stroke-width="1.2" filter="url(#shadow-sm)"/>
   <rect x="1135" y="376" width="225" height="19" rx="7" fill="#00897b"/>
   <rect x="1135" y="388" width="225" height="7" fill="#00897b"/>
-  <text x="1247" y="390" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="600">+17 more VMs (24 total)</text>
-  <text x="1247" y="408" text-anchor="middle" fill="#00695c" font-size="7.4">:app 9 · :developtools 15 · 5 UiState files</text>
-  <text x="1247" y="421" text-anchor="middle" fill="#00695c" font-size="7.2">AboutAircraft, AboutMe, PuzzleImage, RichTextEditor,</text>
-  <text x="1247" y="433" text-anchor="middle" fill="#00695c" font-size="7.2">ShowImageDetails, BannerDetails, ApiDebugTool, CameraScan,</text>
-  <text x="1247" y="445" text-anchor="middle" fill="#00695c" font-size="7.2">Contacts, DeviceInfo, Flashlight, LogSettings, Pdf, QRCode</text>
+  <text x="1247" y="390" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="600">+19 more VMs (26 total)</text>
+  <text x="1247" y="408" text-anchor="middle" fill="#00695c" font-size="7.2">:app 9 · :developtools 15 · :ondeviceai 2</text>
+  <text x="1247" y="421" text-anchor="middle" fill="#00695c" font-size="7.2">5 UiState files · 2 capture helpers · 5 accents</text>
+  <text x="1247" y="433" text-anchor="middle" fill="#00695c" font-size="7.2">:devtools ApiDebug, CardScan, CameraScan, Contacts,</text>
+  <text x="1247" y="445" text-anchor="middle" fill="#00695c" font-size="7.2">DeviceInfo, Flashlight, Log, Pdf, QR, ShowImage</text>
 
   <!-- ==================== GAME ENGINE LAYER ==================== -->
   <rect x="20" y="460" width="1360" height="430" rx="10" fill="url(#g-engine)" stroke="#38bdf8" stroke-width="1" filter="url(#shadow)" opacity="0.95"/>
@@ -558,19 +558,22 @@
   <rect x="1140" y="852" width="220" height="170" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1" filter="url(#shadow)" opacity="0.95"/>
   <rect x="1140" y="852" width="220" height="22" rx="10" fill="#475569"/>
   <rect x="1140" y="866" width="220" height="8" fill="#475569"/>
-  <text x="1250" y="868" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="600">AAR LIBRARY MODULES</text>
+  <text x="1250" y="868" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="600">LIBRARY MODULES</text>
 
-  <rect x="1152" y="882" width="196" height="60" rx="6" fill="#ffffff" stroke="#00897b" stroke-width="1.2"/>
-  <text x="1250" y="897" text-anchor="middle" fill="#0f766e" font-size="9.5" font-weight="700">:richtexteditor</text>
-  <text x="1250" y="910" text-anchor="middle" fill="#0f766e" font-size="7.8">RichTextEditorView</text>
-  <text x="1250" y="922" text-anchor="middle" fill="#64748b" font-size="7.2">Editor view · HTML/Markdown helpers</text>
-  <text x="1250" y="934" text-anchor="middle" fill="#64748b" font-size="7.2">No game dependency · onMessage callback</text>
+  <rect x="1152" y="880" width="196" height="42" rx="6" fill="#ffffff" stroke="#00897b" stroke-width="1.2"/>
+  <text x="1250" y="893" text-anchor="middle" fill="#0f766e" font-size="9" font-weight="700">:richtexteditor</text>
+  <text x="1250" y="905" text-anchor="middle" fill="#0f766e" font-size="7.4">RichTextEditorView · onMessage</text>
+  <text x="1250" y="916" text-anchor="middle" fill="#64748b" font-size="7">No game dependency · HTML/Markdown</text>
 
-  <rect x="1152" y="950" width="196" height="60" rx="6" fill="#ffffff" stroke="#00897b" stroke-width="1.2"/>
-  <text x="1250" y="965" text-anchor="middle" fill="#0f766e" font-size="9.5" font-weight="700">:supperbanner</text>
-  <text x="1250" y="978" text-anchor="middle" fill="#0f766e" font-size="7.8">SupperBannerView + Item / Config</text>
-  <text x="1250" y="990" text-anchor="middle" fill="#64748b" font-size="7.2">Colors / Transition / Transformers</text>
-  <text x="1250" y="1002" text-anchor="middle" fill="#64748b" font-size="7.2">No strings · publishes com.young:supperbanner</text>
+  <rect x="1152" y="926" width="196" height="42" rx="6" fill="#ffffff" stroke="#00897b" stroke-width="1.2"/>
+  <text x="1250" y="939" text-anchor="middle" fill="#0f766e" font-size="9" font-weight="700">:supperbanner</text>
+  <text x="1250" y="951" text-anchor="middle" fill="#0f766e" font-size="7.4">SupperBannerView + Item / Config</text>
+  <text x="1250" y="962" text-anchor="middle" fill="#64748b" font-size="7">11 effects · publishes com.young:supperbanner</text>
+
+  <rect x="1152" y="972" width="196" height="42" rx="6" fill="#ffffff" stroke="#0ea5e9" stroke-width="1.2"/>
+  <text x="1250" y="985" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="700">:ondeviceai</text>
+  <text x="1250" y="997" text-anchor="middle" fill="#0369a1" font-size="7.4">GemmaOnDeviceReader · model store</text>
+  <text x="1250" y="1008" text-anchor="middle" fill="#64748b" font-size="7">LiteRT-LM · local chat · no :app dependency</text>
 
   <!-- ==================== THREADING DIAGRAM ==================== -->
   <rect x="20" y="1038" width="1360" height="88" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1" filter="url(#shadow)" opacity="0.95"/>
@@ -707,17 +710,17 @@
   <rect x="20" y="1296" width="1360" height="24" rx="10" fill="#334155"/>
   <rect x="20" y="1310" width="1360" height="10" fill="#334155"/>
   <text x="36" y="1313" fill="#ffffff" font-size="12" font-weight="700">:developtools MODULE</text>
-  <text x="1364" y="1313" text-anchor="end" fill="#cbd5e1" font-size="9">com.young.developtools · never depends on :app · every screen is debug-gated</text>
+  <text x="1364" y="1313" text-anchor="end" fill="#cbd5e1" font-size="9">com.young.developtools · never depends on :app · depends on :ondeviceai · debug-gated</text>
 
   <!-- gui/ -->
   <rect x="36" y="1330" width="250" height="66" rx="6" fill="#ffffff" stroke="#a78bfa" stroke-width="1.2"/>
   <rect x="36" y="1330" width="250" height="15" rx="6" fill="#8b5cf6"/>
   <rect x="36" y="1338" width="250" height="7" fill="#8b5cf6"/>
-  <text x="161" y="1341" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="600">gui/ — 16 Activities</text>
+  <text x="161" y="1341" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="600">gui/ — 15 Activities</text>
   <text x="48" y="1357" fill="#6b21a8" font-size="7.2">2 hubs: DevelopSettings · AssistantTools</text>
   <text x="48" y="1368" fill="#7c3aed" font-size="7.2">QR · Flashlight · DeviceInfo · Pdf · Contacts ·</text>
-  <text x="48" y="1379" fill="#7c3aed" font-size="7.2">AppList · ApiDebug · CameraScan · RichText ·</text>
-  <text x="48" y="1390" fill="#7c3aed" font-size="7.2">ShowImageDetails · History · CardScan · OnDeviceAi</text>
+  <text x="48" y="1379" fill="#7c3aed" font-size="7.2">AppList · ApiDebug · ApiRequestHistory ·</text>
+  <text x="48" y="1390" fill="#7c3aed" font-size="7.2">CameraScan · CardScan · RichText · ShowImage</text>
 
   <!-- viewmodel/ -->
   <rect x="300" y="1330" width="250" height="66" rx="6" fill="#ffffff" stroke="#00897b" stroke-width="1.2"/>
@@ -727,7 +730,7 @@
   <text x="312" y="1357" fill="#00695c" font-size="7.2">DevelopSettings · DeviceInfo · Flashlight ·</text>
   <text x="312" y="1368" fill="#0f766e" font-size="7.2">QrCode · Pdf · Contacts · LogSettings ·</text>
   <text x="312" y="1379" fill="#0f766e" font-size="7.2">ApiDebugTool · CameraScan · RichTextEditor ·</text>
-  <text x="312" y="1390" fill="#0f766e" font-size="7.2">BannerDetails · ShowImageDetails · CardScan · OnDeviceAi</text>
+  <text x="312" y="1390" fill="#0f766e" font-size="7.2">BannerDetails · ShowImageDetails · CardScan · BankCardScan*</text>
 
   <!-- data/ -->
   <rect x="564" y="1330" width="250" height="66" rx="6" fill="#ffffff" stroke="#fb923c" stroke-width="1.2"/>
@@ -756,7 +759,7 @@
   <text x="1214" y="1341" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="600">utils/ · service/ · DevTools bridge</text>
   <text x="1104" y="1357" fill="#166534" font-size="7.2">DeveloperMode · DebugTools · DevLog · DevPrefs</text>
   <text x="1104" y="1368" fill="#16a34a" font-size="7.2">CardAiReader · GemmaCardReader · CardMarks ·</text>
-  <text x="1104" y="1379" fill="#16a34a" font-size="7.2">OnDeviceAiModelStore · ImagePreprocessor · ImageQuality</text>
+  <text x="1104" y="1379" fill="#16a34a" font-size="7.2">GemmaCardReader → :ondeviceai · ImagePreprocessor · Quality</text>
   <text x="1104" y="1390" fill="#16a34a" font-size="7.2">«object» DevTools — 4 hooks · FlashlightService</text>
 
   <!-- debug gate note -->
@@ -816,5 +819,97 @@
        still or gallery image falls back to the on-device Gemma model behind CardAiReply gates.
        OnDeviceAiSettingsActivity/OnDeviceAiModelStore manage models; :developtools is now
        16 tool Activities and 15 tool ViewModels (+2 UiState, 2 capture helpers, 11 data files). -->
+
+  <!-- ==================== 2026-12-05 :ondeviceai MODULE ==================== -->
+  <rect x="20" y="1620" width="1360" height="320" rx="10" fill="#f0f9ff" stroke="#0ea5e9" stroke-width="1" filter="url(#shadow)" opacity="0.95"/>
+  <text x="36" y="1644" fill="#0369a1" font-size="13" font-weight="700">ON-DEVICE AI MODULE (:ondeviceai)</text>
+  <text x="290" y="1644" fill="#7dd3fc" font-size="9">com.young.ondeviceai · no :app / :developtools dependency · consumed by :developtools (CardAiReader)</text>
+
+  <!-- model pipeline -->
+  <rect x="40" y="1658" width="200" height="58" rx="6" fill="#ffffff" stroke="#38bdf8" stroke-width="1"/>
+  <text x="140" y="1676" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">模型清单</text>
+  <text x="140" y="1690" text-anchor="middle" fill="#0ea5e9" font-size="7.4">assets/modelconfig.json</text>
+  <text x="140" y="1703" text-anchor="middle" fill="#64748b" font-size="7">卡组织标签 · SHA-256 固定</text>
+
+  <rect x="260" y="1658" width="200" height="58" rx="6" fill="#ffffff" stroke="#38bdf8" stroke-width="1"/>
+  <text x="360" y="1676" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">下载 / 导入</text>
+  <text x="360" y="1690" text-anchor="middle" fill="#0ea5e9" font-size="7.4">hf-mirror · SAF picker</text>
+  <text x="360" y="1703" text-anchor="middle" fill="#64748b" font-size="7">Range 断点续传 · .part 保留</text>
+
+  <rect x="480" y="1658" width="200" height="58" rx="6" fill="#ffffff" stroke="#38bdf8" stroke-width="1"/>
+  <text x="580" y="1676" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">模型目录</text>
+  <text x="580" y="1690" text-anchor="middle" fill="#0ea5e9" font-size="7.4">getExternalFilesDir()</text>
+  <text x="580" y="1703" text-anchor="middle" fill="#64748b" font-size="7">.litertlm · 无需存储权限</text>
+
+  <rect x="700" y="1658" width="200" height="58" rx="6" fill="#ffffff" stroke="#38bdf8" stroke-width="1"/>
+  <text x="800" y="1676" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">校验</text>
+  <text x="800" y="1690" text-anchor="middle" fill="#0ea5e9" font-size="7.4">verify() 流式 SHA-256</text>
+  <text x="800" y="1703" text-anchor="middle" fill="#64748b" font-size="7">UNKNOWN / VERIFIED / OUTDATED</text>
+
+  <rect x="920" y="1658" width="200" height="58" rx="6" fill="#ffffff" stroke="#38bdf8" stroke-width="1"/>
+  <text x="1020" y="1676" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">选择</text>
+  <text x="1020" y="1690" text-anchor="middle" fill="#0ea5e9" font-size="7.4">select() → AiPrefs</text>
+  <text x="1020" y="1703" text-anchor="middle" fill="#64748b" font-size="7">首选模型 · 失败自动下一款</text>
+
+  <rect x="1140" y="1658" width="220" height="58" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="1"/>
+  <text x="1250" y="1676" text-anchor="middle" fill="#92400e" font-size="9" font-weight="600">LiteRT-LM 引擎</text>
+  <text x="1250" y="1690" text-anchor="middle" fill="#b45309" font-size="7.4">GemmaOnDeviceReader</text>
+  <text x="1250" y="1703" text-anchor="middle" fill="#64748b" font-size="7">GPU(OpenCL) → CPU · arm64 only</text>
+
+  <line x1="240" y1="1687" x2="258" y2="1687" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="460" y1="1687" x2="478" y2="1687" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="680" y1="1687" x2="698" y2="1687" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="900" y1="1687" x2="918" y2="1687" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="1120" y1="1687" x2="1138" y2="1687" stroke="#d97706" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#arr)"/>
+
+  <!-- module components -->
+  <rect x="40" y="1736" width="320" height="88" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="1.2"/>
+  <rect x="40" y="1736" width="320" height="17" rx="6" fill="#f59e0b"/>
+  <rect x="40" y="1746" width="320" height="7" fill="#f59e0b"/>
+  <text x="200" y="1749" text-anchor="middle" fill="#ffffff" font-size="8.6" font-weight="600">GemmaOnDeviceReader</text>
+  <text x="52" y="1768" fill="#92400e" font-size="7.3">implements OnDeviceAiReader + OnDeviceAiChat</text>
+  <text x="52" y="1780" fill="#b45309" font-size="7.3">lazy engine · one Mutex · loadKey = path+size+mtime</text>
+  <text x="52" y="1792" fill="#b45309" font-size="7.3">chat() streams deltas; config change rebuilds conversation</text>
+  <text x="52" y="1804" fill="#64748b" font-size="7.1">re-imported file gets a new engine; close() waits for decode</text>
+
+  <rect x="380" y="1736" width="320" height="88" rx="6" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.2"/>
+  <rect x="380" y="1736" width="320" height="17" rx="6" fill="#8b5cf6"/>
+  <rect x="380" y="1746" width="320" height="7" fill="#8b5cf6"/>
+  <text x="540" y="1749" text-anchor="middle" fill="#ffffff" font-size="8.6" font-weight="600">OnDeviceAiChatActivity + ChatViewModel</text>
+  <text x="392" y="1768" fill="#6b21a8" font-size="7.3">streaming bubbles · image attach (≤1024 px) · stop</text>
+  <text x="392" y="1780" fill="#7c3aed" font-size="7.3">ChatStore: ChatConfig + text-only sessions in prefs</text>
+  <text x="392" y="1792" fill="#7c3aed" font-size="7.3">ChatConfigDialog · ChatHistoryPanel · back blocked</text>
+  <text x="392" y="1804" fill="#64748b" font-size="7.1">debug or 8-tap unlock gate; nothing leaves the device</text>
+
+  <rect x="720" y="1736" width="320" height="88" rx="6" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.2"/>
+  <rect x="720" y="1736" width="320" height="17" rx="6" fill="#8b5cf6"/>
+  <rect x="720" y="1746" width="320" height="7" fill="#8b5cf6"/>
+  <text x="880" y="1749" text-anchor="middle" fill="#ffffff" font-size="8.6" font-weight="600">OnDeviceAiSettingsActivity + SettingsViewModel</text>
+  <text x="732" y="1768" fill="#6b21a8" font-size="7.3">import · download · verify · switch (confirm) · delete</text>
+  <text x="732" y="1780" fill="#7c3aed" font-size="7.3">import/download/switch mutually exclusive (isBusy)</text>
+  <text x="732" y="1792" fill="#7c3aed" font-size="7.3">download cache bytes + progressive verify set</text>
+  <text x="732" y="1804" fill="#64748b" font-size="7.1">model rows show size, active, note and problem state</text>
+
+  <rect x="1060" y="1736" width="300" height="88" rx="6" fill="#ffffff" stroke="#22c55e" stroke-width="1.2"/>
+  <rect x="1060" y="1736" width="300" height="17" rx="6" fill="#16a34a"/>
+  <rect x="1060" y="1746" width="300" height="7" fill="#16a34a"/>
+  <text x="1210" y="1749" text-anchor="middle" fill="#ffffff" font-size="8.6" font-weight="600">Gate · Prefs · Log</text>
+  <text x="1072" y="1768" fill="#166534" font-size="7.3">OnDeviceAiGate: BuildConfig.DEBUG || unlock flag</text>
+  <text x="1072" y="1780" fill="#15803d" font-size="7.3">AiPrefs: same aircraft_prefs keys, no migration</text>
+  <text x="1072" y="1792" fill="#15803d" font-size="7.3">selected model · unloadable set · digests · chat</text>
+  <text x="1072" y="1804" fill="#64748b" font-size="7.1">AiLog: the only legal android.util.Log in the module</text>
+
+  <text x="40" y="1842" fill="#0369a1" font-size="8">卡片兜底：:developtools 的 CardAiReader/GemmaCardReader 只保留卡种提示词与 CardAiReply 校验，引擎和模型管理都在 :ondeviceai；回复不上屏、不落盘、不写日志。</text>
+  <text x="40" y="1858" fill="#0369a1" font-size="8">聊天页：采样参数（maxTokens / topK / topP / temperature）、加速器（CPU/GPU）与系统提示词存 AiPrefs，改动在下一条消息重建会话时生效。</text>
+  <text x="40" y="1874" fill="#0369a1" font-size="8">模型下载：目录清单来自 assets/modelconfig.json，下载地址走 hf-mirror 的 resolve 路径；失败的下载保留 .part，下次续传，只有清缓存才会删除。</text>
+  <text x="40" y="1890" fill="#0369a1" font-size="8">安全：模型元数据必须是接受图像的语言模型；本机加载失败的文件按版本记入 AiPrefs，后续启动不再重试；非 arm64 设备整体降级为不可用。</text>
+  <text x="40" y="1908" fill="#64748b" font-size="7.6">依赖：:app → :developtools → :ondeviceai；:ondeviceai 与 :richtexteditor / :supperbanner 一样是自包含库模块（无 maven-publish）。</text>
+
+  <!-- 2026-12-05 update: :ondeviceai extracted into a standalone library module (settings, store,
+       engine, prefs, theme copies) and gained the local AI chat page (OnDeviceAiChatActivity +
+       OnDeviceAiChatViewModel + ChatStore), a catalog-driven downloader (CardAiModelCatalog +
+       HttpModelDownloader, ranged resume + SHA-256 verification) and OnDeviceAiGate. GemmaOnDeviceReader
+       implements OnDeviceAiReader + OnDeviceAiChat under one Mutex. :developtools drops to 15 tool
+       Activities (on-device screens moved out) and depends on :ondeviceai; total VMs 9 + 15 + 2 = 26. -->
 
 </svg>
