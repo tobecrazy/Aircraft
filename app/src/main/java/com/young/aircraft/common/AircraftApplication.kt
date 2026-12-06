@@ -16,7 +16,9 @@ import com.young.aircraft.data.RoomApiHistoryStore
 import com.young.developtools.data.LogSettings
 import com.young.aircraft.gui.HistoryActivity
 import com.young.developtools.DevTools
+import com.young.developtools.gui.ShowImageDetailsActivity
 import com.young.developtools.utils.DevLog
+import com.young.ondeviceai.utils.OnDeviceAiHost
 import com.young.aircraft.data.GameState
 import com.young.aircraft.gui.MainActivity
 import com.young.aircraft.gui.MandatoryUpdateActivity
@@ -60,6 +62,7 @@ class AircraftApplication : Application() {
         AppLog.enabled = BuildConfig.DEBUG
         DevLog.enabled = BuildConfig.DEBUG
         wireDevTools()
+        wireOnDeviceAi()
         AircraftRemoteConfig.onConfigActivated = {
             mainHandler.post {
                 LauncherIconManager.apply(this, RepoUpdateConfigStore.getAppIconVariant())
@@ -197,6 +200,23 @@ class AircraftApplication : Application() {
         } catch (error: IllegalArgumentException) {
             AppLog.w("AircraftApplication", "Host theme cannot show welcome message; skipping")
             CrashReporter.record(error, "dialog" to "welcome_message")
+        }
+    }
+
+    /**
+     * The chat lives in `:ondeviceai`, which cannot reference `:developtools`;
+     * this hook is how its generated images reach the shared details screen.
+     */
+    private fun wireOnDeviceAi() {
+        OnDeviceAiHost.openGeneratedImage = { context, image ->
+            context.startActivity(
+                ShowImageDetailsActivity.createIntent(
+                    context,
+                    name = image.name,
+                    description = image.description,
+                    dataUri = image.dataUri,
+                )
+            )
         }
     }
 

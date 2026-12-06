@@ -171,6 +171,28 @@ class ShowImageDetailsActivity : BaseAircraftActivity() {
                     }
                 }
             }
+
+        /**
+         * Opens details for an image the app rendered itself (e.g. a QR code),
+         * carried inline as a base64 `data:` URI. [name] doubles as the download
+         * file name, so keep its extension.
+         */
+        fun createIntent(context: Context, name: String, description: String, dataUri: String): Intent =
+            Intent(context, ShowImageDetailsActivity::class.java).apply {
+                putExtra(ImageDetailsIntentContract.EXTRA_NAME, name)
+                putExtra(
+                    ImageDetailsIntentContract.EXTRA_DESCRIPTION,
+                    ImageDetailsIntentContract.toIntentExtra(description)
+                )
+                putExtra(
+                    ImageDetailsIntentContract.EXTRA_SOURCE_TYPE,
+                    ImageDetailsIntentContract.SOURCE_GENERATED
+                )
+                putExtra(
+                    ImageDetailsIntentContract.EXTRA_URL,
+                    ImageDetailsIntentContract.toIntentExtra(dataUri)
+                )
+            }
     }
 }
 
@@ -477,6 +499,7 @@ private fun MetadataRow(uiState: ShowImageDetailsUiState) {
                 when (uiState.details.source) {
                     is ImageDetailsSource.Local -> R.string.banner_details_source_local
                     is ImageDetailsSource.Network -> R.string.banner_details_source_network
+                    is ImageDetailsSource.Generated -> R.string.banner_details_source_generated
                 }
             )
         )

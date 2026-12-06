@@ -308,6 +308,7 @@ UA：%5$s
     <string name="banner_details_source_label">來源</string>
     <string name="banner_details_source_local">本地資源</string>
     <string name="banner_details_source_network">網絡圖片</string>
+    <string name="banner_details_source_generated">本地生成圖片</string>
     <string name="banner_details_filename_label">文件名</string>
     <string name="banner_details_save_success">圖片已保存</string>
     <string name="banner_details_save_failed">無法保存圖片</string>

@@ -6,6 +6,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.young.developtools.R
 import com.young.developtools.data.ImageDetailsIntentContract
+import com.young.developtools.data.ImageDetailsSource
 import com.young.supperbanner.SupperBannerImage
 import com.young.supperbanner.SupperBannerItem
 import org.junit.Assert.*
@@ -100,6 +101,22 @@ class ShowImageDetailsActivityTest {
         assertEquals("Network image", intent.getStringExtra(ImageDetailsIntentContract.EXTRA_DESCRIPTION))
         assertEquals(ImageDetailsIntentContract.SOURCE_NETWORK, intent.getStringExtra(ImageDetailsIntentContract.EXTRA_SOURCE_TYPE))
         assertEquals(url, intent.getStringExtra(ImageDetailsIntentContract.EXTRA_URL))
+    }
+
+    @Test
+    fun `createIntent carries a generated image as a data uri`() {
+        val dataUri = "data:image/png;base64,AAAA"
+
+        val intent = ShowImageDetailsActivity.createIntent(context, "qrcode.png", "Encoded text", dataUri)
+
+        assertEquals(ShowImageDetailsActivity::class.java.name, intent.component?.className)
+        val details = ImageDetailsIntentContract.fromIntent(intent)
+        assertNotNull(details)
+        assertEquals("qrcode.png", details?.name)
+        assertEquals("Encoded text", details?.description)
+        val generated = details?.source as? ImageDetailsSource.Generated
+        assertNotNull(generated)
+        assertEquals(dataUri, generated?.dataUri)
     }
 
     @Test

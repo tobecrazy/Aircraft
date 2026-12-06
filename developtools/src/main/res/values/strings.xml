@@ -308,6 +308,7 @@ Installed browsers:
     <string name="banner_details_source_label">Source</string>
     <string name="banner_details_source_local">Local resource</string>
     <string name="banner_details_source_network">Network image</string>
+    <string name="banner_details_source_generated">Generated image</string>
     <string name="banner_details_filename_label">File name</string>
     <string name="banner_details_save_success">Image saved</string>
     <string name="banner_details_save_failed">Unable to save image</string>

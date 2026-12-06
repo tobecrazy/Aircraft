@@ -45,6 +45,7 @@ class OnDeviceAiChatActivityTest {
         onDraftChange: (String) -> Unit = {},
         onPickImage: () -> Unit = {},
         onRemoveImage: () -> Unit = {},
+        onOpenQrDetails: (String) -> Unit = {},
         onSend: () -> Unit = {},
         onStop: () -> Unit = {},
         onApplyConfig: (ChatConfig) -> Unit = {},
@@ -63,6 +64,7 @@ class OnDeviceAiChatActivityTest {
                     onDraftChange = onDraftChange,
                     onPickImage = onPickImage,
                     onRemoveImage = onRemoveImage,
+                    onOpenQrDetails = onOpenQrDetails,
                     onSend = onSend,
                     onStop = onStop,
                     onApplyConfig = onApplyConfig,
@@ -123,6 +125,25 @@ class OnDeviceAiChatActivityTest {
         )
 
         composeRule.onNodeWithTag("img_chat_qr").assertIsDisplayed()
+    }
+
+    @Test
+    fun tappingAQrCodeAsksForItsDetails() {
+        var opened: String? = null
+        show(
+            OnDeviceAiChatUiState(
+                hasModel = true,
+                modelChecked = true,
+                turns = listOf(
+                    ChatTurn(1, fromUser = false, text = "Done.", qrContent = "https://example.com"),
+                ),
+            ),
+            onOpenQrDetails = { opened = it },
+        )
+
+        composeRule.onNodeWithTag("img_chat_qr").performClick()
+
+        assertEquals("https://example.com", opened)
     }
 
     @Test

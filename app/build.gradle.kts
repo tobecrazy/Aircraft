@@ -150,6 +150,7 @@ dependencies {
     implementation(project(":richtexteditor"))
     implementation(project(":supperbanner"))
     implementation(project(":developtools"))
+    implementation(project(":ondeviceai"))
 
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)

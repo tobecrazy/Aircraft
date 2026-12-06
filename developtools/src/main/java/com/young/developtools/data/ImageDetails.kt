@@ -15,12 +15,19 @@ data class ImageDetails(
         when (source) {
             is ImageDetailsSource.Local -> "android.resource://${context.packageName}/${source.resId}"
             is ImageDetailsSource.Network -> source.url
+            is ImageDetailsSource.Generated -> source.dataUri
         }
 }
 
 sealed class ImageDetailsSource {
     data class Local(val resId: Int) : ImageDetailsSource()
     data class Network(val url: String) : ImageDetailsSource()
+
+    /**
+     * An image the app rendered itself (e.g. a QR code), carried inline as a
+     * base64 `data:` URI so showing it never needs a file on disk.
+     */
+    data class Generated(val dataUri: String) : ImageDetailsSource()
 }
 
 object ImageDetailsIntentContract {
@@ -31,6 +38,7 @@ object ImageDetailsIntentContract {
     const val EXTRA_URL = "extra_image_url"
     const val SOURCE_LOCAL = "local"
     const val SOURCE_NETWORK = "network"
+    const val SOURCE_GENERATED = "generated"
 
     // Strings longer than this are handed off via an in-memory store instead of the Intent
     // Binder transaction, to avoid TransactionTooLargeException (e.g. large base64 data URIs).
@@ -74,6 +82,10 @@ object ImageDetailsIntentContract {
             SOURCE_NETWORK -> {
                 val url = fromIntentExtra(intent.getStringExtra(EXTRA_URL)) ?: return null
                 ImageDetailsSource.Network(url)
+            }
+            SOURCE_GENERATED -> {
+                val dataUri = fromIntentExtra(intent.getStringExtra(EXTRA_URL)) ?: return null
+                ImageDetailsSource.Generated(dataUri)
             }
             else -> return null
         }

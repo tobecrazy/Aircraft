@@ -2,10 +2,13 @@ package com.young.ondeviceai.skill.qrcode
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.util.Base64
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import androidx.core.graphics.createBitmap
+import java.io.ByteArrayOutputStream
 
 /**
  * Renders a QR code for arbitrary text. Pure and deterministic: the same string
@@ -18,6 +21,18 @@ interface QrCodeGenerator {
 
     /** Null when [content] is empty, too long, or ZXing cannot encode it. */
     fun encode(content: String): Bitmap?
+}
+
+/**
+ * Base64 PNG `data:` URI for [content], so a generated code can cross an Intent
+ * into another screen without a file. Null when the content cannot be encoded.
+ */
+fun QrCodeGenerator.pngDataUri(content: String): String? {
+    val bitmap = encode(content) ?: return null
+    val png = ByteArrayOutputStream().use { out ->
+        if (bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) out.toByteArray() else null
+    } ?: return null
+    return "data:image/png;base64," + Base64.encodeToString(png, Base64.NO_WRAP)
 }
 
 /** ZXing with medium error correction; 512 px scans reliably from a phone screen. */
@@ -42,7 +57,7 @@ class ZxingQrCodeGenerator(private val sizePx: Int = DEFAULT_SIZE_PX) : QrCodeGe
                     pixels[row + x] = if (matrix[x, y]) Color.BLACK else Color.WHITE
                 }
             }
-            Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).apply {
+            createBitmap(sizePx, sizePx).apply {
                 setPixels(pixels, 0, sizePx, 0, 0, sizePx, sizePx)
             }
         }.getOrNull()
