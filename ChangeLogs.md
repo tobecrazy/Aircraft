@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.7.0] - 2026-12-06
+
+### Added
+- Release APK for `V1.7.0` built (`versionCode` 37); `app-update.json` regenerated with `latest_version` `1.7.0`
+- Chat skills with real tool calling (`ondeviceai/src/main/java/com/young/ondeviceai/skill/`): a `ChatSkill` pairs an `assets/*SKILL.md` (frontmatter parsed by `SkillMarkdown`, body injected after the user's system prompt) with a LiteRT-LM `ToolSet`; `SkillRegistry` lists the built-ins and the chat screen renders one chip per skill. `QrCodeSkill` ships `generateQrCode(content)` (ZXing, ECC-M, 512 px, 900 UTF-8 bytes) that returns `success` / `error: …` and hands the exact payload to `SkillEventSink`, so the bubble renders the code from text instead of holding a Bitmap
+- Chat model selection independent of the scanner: `AiPrefs.KEY_CHAT_AI_MODEL`, `AiModelStore.chatModels()` / `setChatModel()` / `chatModelName()`, and a dropdown in the chat screen (shown once two chat-capable files exist), so a text-only tool model and a vision model can coexist
+- `ChatToolset` plus `ConversationConfig(tools = …, automaticToolCalling = …)` in the LiteRT-LM engine, with redacted per-message tracing (role, part types, text length, tool names only)
+- Bank-card bench harness: `ScanMetrics` (Wilson interval, character error rate, pass/latency summary), `BenchStore` (no-backup folder, `truth.tsv`, seven-day purge, report without card numbers) and the device-run `BankCardBenchTest`
+- Tests: `SkillMarkdownTest`, `QrCodeGeneratorTest`, `QrCodeToolSetTest` (androidTest), chat ViewModel cases for enabling skills, fallback matching, QR persistence, model switching, and a jump-to-latest scroll regression
+
+### Changed
+- The card-AI prompt is now compiled from the project's card-OCR skill into one short contract (transcribe only, never infer or repair, one JSON object); a reply that marks digits `unreadable` is never verified and becomes a review partial instead
+- Model metadata is no longer a gate for skills: Gemma 4 E2B reports `supportsFunctionCalling() == false` and still calls the QR tool on device, so `ChatSkill.isSupported` defaults to true and the explicit-request fallback covers a model that answers in prose
+- Chat scrolling: the jump-to-latest button, new turns and streamed deltas now scroll to the **end** of the last bubble instead of its top, following stops only when the user drags up, and the list reserves bottom room so the button never covers text
+- `ChatMessageRecord` keeps a QR payload (`qr` key, optional; older sessions read back null) so history rebuilds the code
+- `AiModelStore` separates chat-usable models (text-only allowed) from the scanner's vision-only list
+- `:ondeviceai/consumer-rules.pro` keeps every `ToolSet` implementation with its annotations and Kotlin metadata: R8 was renaming `QrCodeToolSet.generateQrCode`, which would have changed or erased the tool schema the model is asked to fill in release builds
+- Version bump `1.6.3` → `1.7.0` (`versionCode` 36 → 37)
+- Docs: README feature bullets and module map; new design notes `docs/bank-card-recognition-improvement-plan.md` and `docs/ondevice-ai-skill-toolcall-design.md`
+
 ## [1.6.3] - 2026-12-05
 
 ### Added

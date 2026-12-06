@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,6 +66,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -504,31 +506,54 @@ private fun ChatEmptyState(uiState: OnDeviceAiChatUiState) {
 private fun ChatTurnList(turns: List<ChatTurn>) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    // A new turn always scrolls into view; streamed deltas only follow while the
-    // user is already at the bottom, so scrolling up to re-read is not fought.
+    // A drag is the user reading back, so following the stream stops. Scrolling
+    // back to the bottom resumes it.
+    val dragging by listState.interactionSource.collectIsDraggedAsState()
+    var userScrolledUp by remember { mutableStateOf(false) }
+    LaunchedEffect(dragging) { if (dragging) userScrolledUp = true }
+    LaunchedEffect(listState) {
+        snapshotFlow { !listState.canScrollForward }.collect { atBottom ->
+            if (atBottom) userScrolledUp = false
+        }
+    }
+    // A new turn scrolls into view; streamed deltas follow only while the user has
+    // not scrolled away. Both jump to the END of the last bubble: scrolling to its
+    // start leaves a tall reply still scrolled out of view, which is why the jump
+    // button used to stay on screen after being tapped.
     LaunchedEffect(turns.size) {
-        if (turns.isNotEmpty()) listState.animateScrollToItem(turns.lastIndex)
+        if (turns.isNotEmpty()) {
+            userScrolledUp = false
+            listState.animateScrollToItem(turns.lastIndex, SCROLL_TO_END)
+        }
     }
     LaunchedEffect(turns.lastOrNull()?.text?.length) {
-        if (turns.isNotEmpty() && !listState.canScrollForward) listState.scrollToItem(turns.lastIndex)
+        if (turns.isNotEmpty() && !userScrolledUp) listState.scrollToItem(turns.lastIndex, SCROLL_TO_END)
     }
     // Only offered while an earlier part of the conversation is scrolled out of view.
     val showJumpToLatest by remember { derivedStateOf { listState.canScrollForward } }
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("lst_turns"),
+            // Bottom room for the jump button, so it never sits on the last line.
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 76.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(turns, key = { it.id }) { turn -> ChatBubble(turn = turn) }
         }
         if (showJumpToLatest) {
             SmallFloatingActionButton(
-                onClick = { scope.launch { listState.animateScrollToItem(turns.lastIndex) } },
+                onClick = {
+                    scope.launch {
+                        userScrolledUp = false
+                        listState.animateScrollToItem(turns.lastIndex, SCROLL_TO_END)
+                    }
+                },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(16.dp)
+                    .padding(end = 16.dp, bottom = 10.dp)
                     // SmallFloatingActionButton is 40dp; keep the 48dp touch target.
                     .minimumInteractiveComponentSize()
                     .testTag("btn_ai_chat_jump_latest"),
@@ -583,6 +608,9 @@ private val qrRenderer = ZxingQrCodeGenerator()
 
 /** File names read better without the format suffix in the model menu. */
 private const val MODEL_SUFFIX = ".litertlm"
+
+/** Far past any list height: `scrollToItem` clamps it to the end. */
+private const val SCROLL_TO_END = 100_000
 
 @Composable
 private fun ChatBubble(turn: ChatTurn) {

@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import com.young.ondeviceai.R
 import com.young.ondeviceai.data.ChatConfig
 import com.young.ondeviceai.data.ChatMessageRecord
@@ -121,6 +123,28 @@ class OnDeviceAiChatActivityTest {
         )
 
         composeRule.onNodeWithTag("img_chat_qr").assertIsDisplayed()
+    }
+
+    @Test
+    fun theJumpButtonReturnsToTheEndAndThenDisappears() {
+        val long = "Line of a long reply. ".repeat(40)
+        val turns = (1..12).map { index ->
+            ChatTurn(index.toLong(), fromUser = index % 2 == 1, text = "Turn " + index + " " + long)
+        }
+        show(OnDeviceAiChatUiState(hasModel = true, modelChecked = true, turns = turns))
+
+        // Opening a conversation lands at the end, so there is nothing to jump to.
+        composeRule.onNodeWithTag("btn_ai_chat_jump_latest").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("lst_turns").performTouchInput { swipeDown() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("btn_ai_chat_jump_latest").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("btn_ai_chat_jump_latest").performClick()
+        composeRule.waitForIdle()
+        // A jump that only aligns the last bubble's TOP leaves a tall reply below the
+        // fold, so the button would stay forever. It must land on the end.
+        composeRule.onNodeWithTag("btn_ai_chat_jump_latest").assertDoesNotExist()
     }
 
     @Test

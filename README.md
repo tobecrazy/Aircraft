@@ -4,13 +4,13 @@ Aircraft is a Kotlin Android vertical-scrolling shooter built on a custom `Surfa
 
 ## Download
 
-Latest published release APK (V1.6.3):
+Latest published release APK (V1.7.0):
 
-- [app-release.apk](https://github.com/tobecrazy/Aircraft/releases/download/V1.6.3/app-release.apk)
+- [app-release.apk](https://github.com/tobecrazy/Aircraft/releases/download/V1.7.0/app-release.apk)
 
 All releases: <https://github.com/tobecrazy/Aircraft/releases>
 
-> The app currently builds as `1.6.3` (`versionCode` 36); `V1.6.3` is the current release.
+> The app currently builds as `1.7.0` (`versionCode` 37); `V1.7.0` is the current release.
 
 ## Demo
 
@@ -64,7 +64,7 @@ The demo above walks through the on-device AI feature, with no request leaving t
 | `service/` | Pink | `MusicService`, `MusicBinder` | BGM/SFX bound service (`FlashlightService` lives in `:developtools`) |
 | `providers/` | Gray | `DatabaseProvider` | Singleton DB provider |
 | `developtools/` | Slate-blue | `gui/` (15 tool Activities, incl. `CardScanActivity` and `CameraScanActivity`), `viewmodel/` (15 tool ViewModels + 2 UiState files, plus the `CaptureReadiness` / `StillCaptureGate` still-capture rules), `data/` (`ImageDetails`, `BannerDetails`, `BankCard`, `BankCardDetails`, `BankCardSlotDecoder`, `CardScan`, `CardAiReply`, `ContactsRepository`, `ChinaPhoneNumber`, `EmailAddress`, `LogSettings`), `repository/` (`ApiDebugRepository`, `ApiHistoryStore`, `InMemoryApiHistoryStore`), `service/` (`FlashlightService`), `utils/` (`DeveloperMode`, `DebugTools` per-variant, `DevLog`, `DevPrefs`, `DataUriUtils`, `FilePickerHelper`, `CardAiReader`/`GemmaCardReader` wrapper, `CardMarks`, `ImagePreprocessor`, `ImageQuality`) | All developer/utility screens + gate, logging, history contract, and the bank/ID-card scan pipeline (prompts + reply gates); on-device model engine/settings come from `:ondeviceai`; host wiring via `DevTools` |
-| `ondeviceai/` | Violet | `data/OnDeviceAiModelStore.kt` + `data/ModelDownloader.kt` + `data/CardAiModelCatalog.kt` (model catalog from `assets/modelconfig.json`, discovery, import/download/delete/switch, prefs), `utils/GemmaOnDeviceReader.kt` (LiteRT-LM engine), `gui/OnDeviceAiSettingsActivity` + `gui/OnDeviceAiChatActivity` + their ViewModels, `data/ChatStore.kt` (sampling config + text-only history in prefs), `ui/theme`/`gui/dialogs` self-contained copies, `utils/AiPrefs` + `AiLog` | Reusable on-device vision-model engine, side-loaded/downloaded `.litertlm` model management, and a local AI chat page with sampling/system-prompt settings and on-device chat history, self-contained like `:supperbanner`; currently consumed as a project dependency by `:developtools` (no maven-publish). Never depends on `:app`/`:developtools` |
+| `ondeviceai/` | Violet | `data/OnDeviceAiModelStore.kt` + `data/ModelDownloader.kt` + `data/CardAiModelCatalog.kt` (model catalog from `assets/modelconfig.json`, discovery, import/download/delete/switch, prefs), `utils/GemmaOnDeviceReader.kt` (LiteRT-LM engine), `gui/OnDeviceAiSettingsActivity` + `gui/OnDeviceAiChatActivity` + their ViewModels, `data/ChatStore.kt` (sampling config + text-only history in prefs), `ui/theme`/`gui/dialogs` self-contained copies, `skill/` (`ChatSkill`, `SkillMarkdown`, `SkillRegistry`, `skill/qrcode/`: `QrCodeSkill`, annotated `QrCodeToolSet`, `ZxingQrCodeGenerator`), `utils/AiPrefs` + `AiLog`, `data/ModelCapabilities` | Reusable on-device vision-model engine, side-loaded/downloaded `.litertlm` model management, a local AI chat page with sampling/system-prompt settings, on-device chat history and `SKILL.md`-driven tool calling (QR code), self-contained like `:supperbanner`; currently consumed as a project dependency by `:developtools` (no maven-publish). Never depends on `:app`/`:developtools` |
 | `utils/` | Light green | `ScreenUtils`, `BitmapUtils`, `HallOfHeroesNameUtils`, `AppLog`, `CrashReporter`, `GameInterruptionShield` | Screen metrics, bitmap utilities, name formatting, runtime log kill-switch, fail-safe Crashlytics facade (breadcrumbs + non-fatal records, no-ops when Firebase is absent), combat DND shield (tool helpers live in `:developtools`) |
 
 ### Key Relationships
@@ -153,6 +153,7 @@ Shared Compose screens, game/clear-cache dialogs, native confirmation dialogs, a
 - Bank-card and ID-card scanner (`CardScanActivity`): on-device ML Kit text recognition (Latin for bank cards, bundled Chinese for ID cards), Luhn / GB 11643 validation, and three-frame confirmation. Live scanning is sequential: preview frames only detect the card outline (colour mask, OpenCV edge fallback, edge support required); a card that holds still and sharp, confirmed by its UnionPay logo or EMV chip, triggers one focused full-resolution still, the preview pauses while the in-memory crop is rectified and read, and a failed read resumes the preview. A card result also carries its expiry, printed networks and issuing bank, read from the full-card text only. Gallery images switch live scanning off and run through the same parsers with EXIF rotation and contrast enhancement; the ID mode accepts either side and detects it from the content (checksum-valid number = portrait side, printed emblem markers = national-emblem side)
 - On-device AI fallback for the scanner: a gallery or still image that OCR cannot read, or reads only by stitching fragments, is read by an on-device vision model (LiteRT-LM `.litertlm`). Its reply is parsed by `CardAiReply` and must pass the same checksum gates, and only redacted counts and timings reach the `CardScanAi` trace. Models are imported or downloaded (the models listed in `modelconfig.json`, downloaded from hf-mirror's `litert-community`; an interrupted download resumes and can be cleared in one tap; each entry pins a SHA-256 and a changed build is flagged for update), kept, switched (with confirmation) and deleted on the On-device AI model screen (`:ondeviceai`) under Developer Settings › Internal tools; a model no LiteRT backend can load on this device is remembered in `AiPrefs` until the file changes or the app updates, so it is not retried on every scan
 - Local on-device AI chat (`OnDeviceAiChatActivity`, `:ondeviceai`), opened from the model screen: streamed replies over the installed `.litertlm` model with image attachments, a stop action, adjustable sampling (max tokens, top-k, top-p, temperature, CPU/GPU accelerator) and a system prompt, saved sessions kept on this device, and a Material 3 tactical UI built on the module's own theme; nothing typed there leaves the phone
+- Chat skills with tool calling: each `assets/*SKILL.md` becomes a chip that injects its instruction into the system prompt and hands the model a LiteRT-LM `ToolSet`. The shipped QR skill encodes whatever the user wrote into a 512 px QR code (ZXing, 900 UTF-8 bytes max) and the bubble rebuilds it from the payload, so the code survives history reloads; a model that answers in prose instead is covered by an explicit "QR code: <content>" fallback. The chat screen also picks its own model (`AiPrefs` chat key) independently of the scanner, so a text-only tool model and a vision model can coexist; metadata is not a gate, because Gemma 4 E2B reports no function calling and still calls the tool
 - Flashlight utility backed by a camera-type foreground service (`FlashlightService`): Camera2 torch on/off, SOS blink mode with `PARTIAL_WAKE_LOCK` for accurate pacing when the screen is off, Android 13+ brightness levels, persistent notification with a "Turn off" action, and a one-shot battery-optimization whitelist prompt that fires after the first successful torch-on
 - Device information screen (`DeviceInfoActivity`, Jetpack Compose) with CPU, memory, disk, battery, and network telemetry; the hero card places Current Time and Uptime side by side, and the System Info card places Screen Resolution and Boot Time side by side, while a foldable's hinge reports FLAT (unfolded) — both stack otherwise, via Jetpack WindowManager posture detection
 - Runtime app-log switch: `AppLog` gates every `android.util.Log` call on a `@Volatile` flag seeded from `BuildConfig.DEBUG` and toggled from Settings → Assistant Tools; the toggle persists in DataStore Preferences, and the `checkAppLogUsage` Gradle task fails `lint*` if any production source bypasses `AppLog` for `android.util.Log`
@@ -436,7 +437,7 @@ app/
 
 ## Requirements
 
-- **Version**: `1.6.3` (`versionCode` 36)
+- **Version**: `1.7.0` (`versionCode` 37)
 - **Android Studio**: Meerkat (`2024.3.1`) or later
 - **Compile SDK**: `37`
 - **Min SDK**: `33`
