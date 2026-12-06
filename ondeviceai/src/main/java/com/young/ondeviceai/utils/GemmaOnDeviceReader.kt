@@ -422,7 +422,7 @@ class GemmaOnDeviceReader(
         var lastError: Exception? = null
         Engine.setNativeMinLogSeverity(LogSeverity.ERROR) // Hide log for TUI app
         for (index in order) {
-            val (main, vision) = combinations[index]
+            val [main, vision] = combinations[index]
             val candidate = Engine(
                 EngineConfig(
                     modelPath = model.absolutePath,

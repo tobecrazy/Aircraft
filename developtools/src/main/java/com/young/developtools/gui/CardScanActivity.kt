@@ -206,6 +206,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
+import kotlin.time.Duration.Companion.milliseconds
 import android.util.Size as CameraSize
 
 /** Keep most of the preview in either dimension so the card number stays inside the OCR crop. */
@@ -395,7 +396,7 @@ class CardScanActivity : BaseAircraftActivity() {
         )
         clearClipboardJob?.cancel()
         clearClipboardJob = lifecycleScope.launch {
-            delay(60_000)
+            delay(60_000.milliseconds)
             clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
         }
         ThemedMessage.makeText(this, R.string.qr_code_tool_copied, ThemedMessage.LENGTH_SHORT).show()
