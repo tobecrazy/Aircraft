@@ -30,8 +30,8 @@ android {
 
     defaultConfig {
         applicationId = "com.young.aircraft"
-        versionCode = 36
-        versionName = "1.6.3"
+        versionCode = 37
+        versionName = "1.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         signingConfig = signingConfigs.getByName("release")
     }
@@ -211,4 +211,7 @@ dependencies {
 
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.runner)
+    // Tool-call acceptance runs in the app process, where the installed models live.
+    androidTestImplementation(project(":ondeviceai"))
+    androidTestImplementation(libs.litertlm.android)
 }

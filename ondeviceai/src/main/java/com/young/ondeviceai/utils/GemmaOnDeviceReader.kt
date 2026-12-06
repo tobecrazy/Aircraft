@@ -17,10 +17,12 @@ import com.google.ai.edge.litertlm.ExperimentalFlags
 import com.google.ai.edge.litertlm.LogSeverity
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.ToolProvider
 import com.young.ondeviceai.data.AiModelStore
 import com.young.ondeviceai.data.ChatAccelerator
 import com.young.ondeviceai.data.ChatConfig
 import com.young.ondeviceai.data.ChatMessageRecord
+import com.young.ondeviceai.data.ModelCapabilities
 import com.young.ondeviceai.data.OnDeviceAiModelStore
 import com.young.ondeviceai.data.OnDeviceAiModelStore.Companion.loadKey
 import com.young.ondeviceai.data.summary
@@ -67,6 +69,17 @@ interface OnDeviceAiReader {
 }
 
 /**
+ * Tools one chat turn may call, plus the key that identifies them: a different
+ * key rebuilds the native conversation, because tools are fixed at creation.
+ */
+data class ChatToolset(val key: String, val providers: List<ToolProvider>) {
+    companion object {
+        /** Plain chat: no tool calling, and the model's own tool syntax stays off. */
+        val NONE = ChatToolset("", emptyList())
+    }
+}
+
+/**
  * Multi-turn text chat over the installed models, used by the local AI chat
  * screen. One instance keeps one conversation (so follow-up questions see the
  * earlier turns) until [resetConversation]. Replies are streamed as text
@@ -78,6 +91,19 @@ interface OnDeviceAiChat {
 
     /** File name of the model the next message loads, or null when none is usable. */
     fun installedModelName(): String?
+
+    /** Chat-usable model file names, the one that loads first at the head. */
+    fun chatModelNames(): List<String> = emptyList()
+
+    /** Switches the chat model; false when that file cannot chat. */
+    fun selectChatModel(name: String): Boolean = false
+
+    /**
+     * What the chat model can do. A text-only model can chat; one without tool
+     * calling can never trigger a skill, so the screen disables the chip instead
+     * of promising a feature that will not fire.
+     */
+    fun installedModelCapabilities(): ModelCapabilities = ModelCapabilities(vision = true, tools = false)
 
     /**
      * Sends [prompt] with an optional [image] in the current conversation,
@@ -92,6 +118,7 @@ interface OnDeviceAiChat {
         config: ChatConfig,
         history: List<ChatMessageRecord>,
         resetContext: Boolean = false,
+        tools: ChatToolset = ChatToolset.NONE,
         onDelta: (String) -> Unit,
     ): String?
 
@@ -211,7 +238,16 @@ class GemmaOnDeviceReader(
         }
     }
 
-    override fun installedModelName(): String? = store.usableModels().firstOrNull()?.name
+    override fun installedModelName(): String? = store.chatModelName()
+
+    override fun chatModelNames(): List<String> = store.chatModels().map { it.name }
+
+    // The engine key compares the model file, so the next chat reloads it; no
+    // native conversation is closed while a decode may be running.
+    override fun selectChatModel(name: String): Boolean = store.setChatModel(name)
+
+    override fun installedModelCapabilities(): ModelCapabilities =
+        store.chatModels().firstOrNull()?.let(store::capabilitiesOf) ?: ModelCapabilities.TEXT_ONLY
 
     override suspend fun chat(
         prompt: String,
@@ -219,10 +255,13 @@ class GemmaOnDeviceReader(
         config: ChatConfig,
         history: List<ChatMessageRecord>,
         resetContext: Boolean,
+        tools: ChatToolset,
         onDelta: (String) -> Unit,
     ): String? {
-        if (installedModel() == null) {
-            AiLog.i(TAG, "chat skipped: no usable model " + modelInventory())
+        // Chat accepts text-only models; the scanner's own list still requires vision.
+        val chatModels = store.chatModels()
+        if (chatModels.isEmpty()) {
+            AiLog.i(TAG, "chat skipped: no chat model " + modelInventory())
             return null
         }
         // Encoded before the call suspends: the bitmap belongs to the caller.
@@ -235,7 +274,7 @@ class GemmaOnDeviceReader(
                 }
                 val loadStart = SystemClock.elapsedRealtime()
                 val loaded = try {
-                    loadEngine(config.accelerator)
+                    loadEngine(config.accelerator, chatModels)
                 } catch (error: Exception) {
                     AiLog.w(TAG, "chat LOAD_FAILED ms=" + (SystemClock.elapsedRealtime() - loadStart) + " " + error.summary())
                     throw error
@@ -244,7 +283,7 @@ class GemmaOnDeviceReader(
                 // The screen opened another chat or cleared this one: drop the
                 // native conversation so it is rebuilt from the sent history.
                 if (resetContext) closeConversationLocked()
-                val active = openConversation(loaded, config, history)
+                val active = openConversation(loaded, config, history, tools)
                 val contents = if (encoded == null) {
                     Contents.of(Content.Text(prompt))
                 } else {
@@ -252,6 +291,8 @@ class GemmaOnDeviceReader(
                 }
                 val startedAt = SystemClock.elapsedRealtime()
                 val reply = StringBuilder()
+                var toolCallCount = 0
+                val toolCallNames = mutableSetOf<String>()
                 try {
                     active.sendMessageAsync(
                         contents,
@@ -259,6 +300,20 @@ class GemmaOnDeviceReader(
                     ).collect { message ->
                         val chunk = message.contents.contents.joinToString("") { content ->
                             (content as? Content.Text)?.text.orEmpty()
+                        }
+                        // Redacted shape of every streamed message: roles, part types,
+                        // lengths and tool NAMES. Arguments and text never reach a log.
+                        val names = message.toolCalls.map { it.name }
+                        if (names.isNotEmpty()) {
+                            toolCallCount += names.size
+                            toolCallNames += names
+                        }
+                        AiLog.d(TAG) {
+                            "chat msg role=" + message.role.name +
+                                " parts=" + message.contents.contents.joinToString(",") { it.javaClass.simpleName } +
+                                " textChars=" + chunk.length +
+                                " toolCalls=" + names.size +
+                                if (names.isEmpty()) "" else " names=" + names.joinToString(",")
                         }
                         if (chunk.isEmpty()) return@collect
                         reply.append(chunk)
@@ -289,7 +344,10 @@ class GemmaOnDeviceReader(
                     "chat OK model=" + activeModelName() + " loadMs=" + loadMs +
                         " inferMs=" + (SystemClock.elapsedRealtime() - startedAt) +
                         " promptChars=" + prompt.length + " image=" + (encoded != null) +
-                        " replyChars=" + reply.length,
+                        " replyChars=" + reply.length +
+                        " autoTools=" + AUTOMATIC_TOOL_CALLING +
+                        " toolCalls=" + toolCallCount +
+                        if (toolCallNames.isEmpty()) "" else " toolNames=" + toolCallNames.joinToString(","),
                 )
                 reply.toString()
             }
@@ -314,8 +372,10 @@ class GemmaOnDeviceReader(
      * runtime cannot prepare) is recorded in [store], so neither this nor a later
      * launch pays for it again until the file changes or the app is updated.
      */
-    private fun loadEngine(accelerator: ChatAccelerator = ChatAccelerator.GPU): Engine? {
-        val models = store.usableModels()
+    private fun loadEngine(
+        accelerator: ChatAccelerator = ChatAccelerator.GPU,
+        models: List<File> = store.usableModels(),
+    ): Engine? {
         engine?.let { current ->
             if (engineKey == models.firstOrNull()?.loadKey() && engineAccelerator == accelerator) return current
             closeEngineLocked()
@@ -416,8 +476,10 @@ class GemmaOnDeviceReader(
         engine: Engine,
         config: ChatConfig,
         history: List<ChatMessageRecord>,
+        tools: ChatToolset,
     ): Conversation {
-        val key = (engineKey ?: "") + "|" + config.conversationKey()
+        // Tools are fixed at creation, so the key has to cover them too.
+        val key = (engineKey ?: "") + "|" + config.conversationKey() + "|tools=" + tools.key
         conversation?.let { current ->
             if (current.isAlive && conversationEngineKey == key) return current
             closeConversationLocked()
@@ -440,6 +502,12 @@ class GemmaOnDeviceReader(
                     temperature = config.temperature.toDouble(),
                 ),
                 maxOutputToken = config.maxTokens,
+                tools = tools.providers,
+                // The library runs the tool and feeds its result back on the same
+                // turn. [AUTOMATIC_TOOL_CALLING] stays true in production; false is a
+                // diagnostic that declares the tools without executing them, so a read
+                // can show whether a model emits tool calls at all.
+                automaticToolCalling = AUTOMATIC_TOOL_CALLING && tools.providers.isNotEmpty(),
             )
         ).also {
             conversation = it
@@ -557,6 +625,12 @@ class GemmaOnDeviceReader(
         // Matches the Gallery app's Gemma 4 setting; an image costs ~280 tokens.
         const val MAX_NUM_TOKENS = 4000
         const val MAX_OUTPUT_TOKENS = 256
+        /**
+         * True: the library executes the tool and feeds the result back. False is a
+         * diagnostic that keeps the tools declared but only reports the model's tool
+         * calls in the trace, which is how `ToolCallDiagnosticTest` inspects a model.
+         */
+        const val AUTOMATIC_TOOL_CALLING = true
         // The engine resizes to its own ~1008 px patch grid; larger input only costs encoding time.
         const val MAX_IMAGE_LONG_SIDE = 1024
 

@@ -33,6 +33,9 @@ internal fun parseAiBankReply(reply: String, ocrPartial: PartialCardNumber?): Ai
     val json = replyJson(reply) ?: return null
     val digits = normalizeOcrDigits(json.text("card_number")).filter(Char::isDigit)
     if (digits.length !in MIN_CARD_DIGITS..MAX_CARD_DIGITS) return null
+    // Positions the model says it could not see. They can be voting evidence but
+    // never corroboration: a number it admits to guessing is not a verified card.
+    val unreadable = json.unreadablePositions(digits.length)
     val comparable = ocrPartial?.takeIf { it.digits.size == digits.length }
     val card = parseBankCards(digits).firstOrNull { it.number == digits }
     val ocrConfident = comparable?.let { partial ->
@@ -43,7 +46,9 @@ internal fun parseAiBankReply(reply: String, ocrPartial: PartialCardNumber?): Ai
     val agreesWithOcr = comparable != null &&
         ocrConfident.size * 2 >= digits.length &&
         ocrConfident.all { comparable.digits[it] == digits[it] }
-    if (card != null && (if (comparable == null) card.scheme != BankCardScheme.UNKNOWN else agreesWithOcr)) {
+    if (card != null && unreadable.isEmpty() &&
+        (if (comparable == null) card.scheme != BankCardScheme.UNKNOWN else agreesWithOcr)
+    ) {
         return AiBankReading.Verified(card)
     }
     val uncertain = if (comparable == null) {
@@ -53,7 +58,7 @@ internal fun parseAiBankReply(reply: String, ocrPartial: PartialCardNumber?): Ai
             val ocrDigit = comparable.digits[index]
             ocrDigit == null || index in comparable.uncertain || ocrDigit != digits[index]
         }.toSet()
-    }
+    } + unreadable
     return AiBankReading.NeedsReview(PartialCardNumber(digits.toList(), uncertain))
 }
 
@@ -164,6 +169,21 @@ private fun disputedCombinations(
     return numbers.map(::String)
 }
 
+/**
+ * 1-based positions the model flagged in "unreadable", mapped to indices inside
+ * [length]. Out-of-range values are dropped: a model that miscounts must not
+ * shift the whole flag set onto other digits.
+ */
+private fun JsonObject.unreadablePositions(length: Int): Set<Int> {
+    val element = get("unreadable") ?: return emptySet()
+    if (!element.isJsonArray) return emptySet()
+    return element.asJsonArray.mapNotNull { item ->
+        if (!item.isJsonPrimitive) return@mapNotNull null
+        val value = runCatching { item.asInt }.getOrNull() ?: return@mapNotNull null
+        (value - 1).takeIf { it in 0 until length }
+    }.toSet()
+}
+
 /** Card-number digits of a reply, or null when it carries no 12–19 digit number. */
 private fun replyCardDigits(reply: String): String? {
     val json = replyJson(reply) ?: return null
@@ -203,6 +223,7 @@ internal fun aiBankReplyTrace(reply: String, ocrPartial: PartialCardNumber?): St
     return buildString {
         append("bank ").append(replyShape(reply, json))
         append(" fieldChars=").append(field.length)
+        append(" unreadable=").append(json?.unreadablePositions(digits.length)?.size ?: 0)
         append(" nonDigits=").append(field.count { !it.isDigit() && !it.isWhitespace() && it != '-' })
         append(" digits=").append(digits.length)
         if (digits.isNotEmpty()) {

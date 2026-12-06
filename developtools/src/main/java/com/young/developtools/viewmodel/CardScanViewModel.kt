@@ -53,6 +53,7 @@ import com.young.developtools.data.parseIdCardPortrait
 import com.young.developtools.data.voteBankCardReadings
 import com.young.developtools.utils.CardAiReader
 import com.young.developtools.utils.CardMarkDetector
+import com.young.developtools.utils.CardReadPrompt
 import com.young.developtools.utils.CardMarks
 import com.young.developtools.utils.DevLog
 import com.young.developtools.utils.ImagePreprocessor
@@ -1310,7 +1311,9 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         trace: MutableList<BankCardScanTraceEntry>,
         lineGuided: Boolean = false,
     ): BankPassOutcome {
+        val passStartedAt = SystemClock.elapsedRealtime()
         val text = recognizer.process(InputImage.fromBitmap(bitmap, 0)).await()
+        val passElapsedMs = SystemClock.elapsedRealtime() - passStartedAt
         // Compact redacted diagnostics: only the card-number line (most digits).
         // Never records OCR text itself.
 
@@ -1347,6 +1350,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             acceptedCount = accepted.size,
             fragmentLengths = fragments,
             candidates = parsed.map(confirmer::candidateTrace),
+            elapsedMs = passElapsedMs,
         )
         // A card-length run that still failed validation means the recognizer
         // found the number line but dropped or misread part of it. Re-read that
@@ -1470,7 +1474,9 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         var combined: AiBankReading? = null
         for ((name, view) in views) {
             val reply = readWithAi(view, CardType.BANK_CARD, "$trigger view=$name") ?: break
-            DevLog.d(AI_TAG) { "view=$name ${aiBankReplyTrace(reply, ocrPartial)}" }
+            DevLog.d(AI_TAG) {
+                "view=$name skill=${CardReadPrompt.VERSION} ${aiBankReplyTrace(reply, ocrPartial)}"
+            }
             replies += reply
             combined = checkAgainstUnionPayMark(combineAiBankReadings(replies, ocrPartial), unionPayCard)
             if (combined is AiBankReading.Verified) break
@@ -1855,7 +1861,9 @@ private fun logOcrTrace(
     }.orEmpty()
     DevLog.i(
         TRACE_TAG,
-        "rectified=$rectified passes=${trace.size} " +
+        "rectified=$rectified detect=${ImagePreprocessor.lastDetectionStage.name.lowercase()} " +
+            "passes=${trace.size} " +
+            "ocrMs=${trace.sumOf { it.elapsedMs }} " +
             "text=${trace.count { it.blockCount > 0 }} " +
             "runs=${trace.count { it.digitRunLengths.isNotEmpty() }} " +
             "maxDigits=${trace.maxOfOrNull { it.longestDigitRun } ?: 0} " +
@@ -1868,6 +1876,7 @@ private fun logOcrTrace(
             buildString {
                 append(entry.pass.name)
                 append(" rot=").append(entry.rotation.toInt())
+                append(" ms=").append(entry.elapsedMs)
                 append(" max=").append(entry.longestDigitRun)
                 if (entry.digitRunLengths.isNotEmpty()) append(" runs=").append(entry.digitRunLengths)
                 append(" cand=").append(entry.candidateCount)
@@ -1912,6 +1921,8 @@ internal data class BankCardScanTraceEntry(
     /** Lengths of every consecutive-digit fragment (no minimum), sorted descending. */
     val fragmentLengths: List<Int> = emptyList(),
     val candidates: List<BankCardCandidateTrace> = emptyList(),
+    /** Wall time of this pass, for the per-stage latency budget. */
+    val elapsedMs: Long = 0,
 )
 
 internal data class BankCardOcrCandidate(

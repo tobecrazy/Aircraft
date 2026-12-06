@@ -32,21 +32,66 @@ interface CardAiReader {
     fun close()
 }
 
-internal val BANK_CARD_AI_PROMPT = """
-    The image shows a bank card. Read the card number printed or embossed on it.
-    Reply with only this JSON object and nothing else: {"card_number": "<digits only>"}
-    If no complete card number is readable, reply {"card_number": ""}. Never guess a digit.
-""".trimIndent()
+/**
+ * Prompts for the on-device reader, built from the project's card-OCR skill
+ * (`Aircraft/SKILL.md`).
+ *
+ * The skill is a document for an agent: a few thousand words, with pipeline and
+ * evaluation guidance. A 2–4 B vision model on a phone cannot take that as a
+ * system prompt — prefill would dominate the read and the rules that matter
+ * would be lost in the ones that do not. What is carried over is the part the
+ * model can act on, as one short contract:
+ *
+ * - transcribe evidence, never infer or repair (the skill's principle 1);
+ * - say which positions it could not see (principle 4, fail closed), so a
+ *   self-declared blur can never be accepted as a verified number;
+ * - one JSON object, no prose (constrained output, principle 8).
+ *
+ * Everything else in the skill — checksums, voting, recapture thresholds — is
+ * enforced in Kotlin, where it is testable, not asked of the model.
+ *
+ * [VERSION] is stamped into the redacted AI trace so a device read can be told
+ * apart when the wording changes.
+ */
+internal object CardReadPrompt {
 
-internal val ID_CARD_AI_PROMPT = """
-    The image shows one side of a People's Republic of China resident identity card (居民身份证).
-    Copy the printed text exactly; do not translate it. Reply with only one JSON object and nothing else.
-    Portrait side (photo and 公民身份号码):
-    {"side": "portrait", "name": "", "gender": "", "ethnicity": "", "address": "", "id_number": ""}
-    National emblem side (签发机关 and 有效期限):
-    {"side": "emblem", "issuer": "", "valid_from": "YYYY.MM.DD", "valid_to": "YYYY.MM.DD or 长期"}
-    If neither side is readable, reply {"side": "none"}.
-""".trimIndent()
+    const val VERSION = 2
+
+    /** Shared contract, identical for every card type. */
+    private val SKILL = """
+        You transcribe a document from the photo. You are not a validator and you never invent content.
+        Rules:
+        - Write only glyphs you can see clearly at full resolution.
+        - If a digit is blurred, cropped, glared or covered, still write the digit it most looks like, and list its 1-based position in "unreadable".
+        - Never infer a missing digit, never complete a number from its prefix, never apply a checksum, never repair another tool's answer.
+        - A letter becomes a digit only when the glyph itself is that digit.
+        - Reply with one JSON object and nothing else: no prose, no markdown.
+    """.trimIndent()
+
+    val BANK: String = """
+        $SKILL
+
+        The image shows a bank card. Read the printed or embossed card number, left to right.
+        {"card_number": "<digits only, no spaces>", "unreadable": [<1-based positions>]}
+        Reply {"card_number": "", "unreadable": []} when no number is visible.
+    """.trimIndent()
+
+    val ID: String = """
+        $SKILL
+
+        The image shows one side of a People's Republic of China resident identity card (居民身份证).
+        Copy the printed text exactly; do not translate it.
+        Portrait side (photo and 公民身份号码):
+        {"side": "portrait", "name": "", "gender": "", "ethnicity": "", "address": "", "id_number": ""}
+        National emblem side (签发机关 and 有效期限):
+        {"side": "emblem", "issuer": "", "valid_from": "YYYY.MM.DD", "valid_to": "YYYY.MM.DD or 长期"}
+        If neither side is readable, reply {"side": "none"}.
+    """.trimIndent()
+}
+
+internal val BANK_CARD_AI_PROMPT = CardReadPrompt.BANK
+
+internal val ID_CARD_AI_PROMPT = CardReadPrompt.ID
 
 /**
  * [CardAiReader] backed by the `:ondeviceai` Gemma reader and its default

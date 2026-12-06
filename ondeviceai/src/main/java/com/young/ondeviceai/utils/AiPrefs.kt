@@ -42,6 +42,17 @@ class AiPrefs(context: Context) {
         prefs.edit { if (fileName == null) remove(KEY_CARD_AI_MODEL) else putString(KEY_CARD_AI_MODEL, fileName) }
     }
 
+    /**
+     * The model the chat page loads. Kept apart from the scanner's choice: a
+     * text-only model can chat and call tools but cannot read a card, so the two
+     * screens must be able to pick different files.
+     */
+    fun getSelectedChatAiModel(): String? = prefs.getString(KEY_CHAT_AI_MODEL, null)
+
+    fun setSelectedChatAiModel(fileName: String?) {
+        prefs.edit { if (fileName == null) remove(KEY_CHAT_AI_MODEL) else putString(KEY_CHAT_AI_MODEL, fileName) }
+    }
+
     /** Model file versions no backend could load, as written by [setUnloadableCardAiModels]. */
     fun getUnloadableCardAiModels(): Set<String> =
         prefs.getStringSet(KEY_CARD_AI_UNLOADABLE, null)?.toSet().orEmpty()
@@ -93,6 +104,8 @@ class AiPrefs(context: Context) {
 
         // Host-compatible keys: the model the scanner chose.
         const val KEY_CARD_AI_MODEL = "card_ai_selected_model"
+        // Local chat page's own model choice; see getSelectedChatAiModel.
+        const val KEY_CHAT_AI_MODEL = "ondeviceai_chat_model"
         // Model file versions that failed to load on every backend.
         const val KEY_CARD_AI_UNLOADABLE = "card_ai_unloadable_models"
         // SHA-256 computed for installed model file versions, keyed by loadKey.

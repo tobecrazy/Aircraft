@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.young.ondeviceai.utils.AiPrefs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -77,6 +78,34 @@ class ChatStoreTest {
         val sessions = store.sessions()
         assertEquals(PrefsChatStore.MAX_SESSIONS, sessions.size)
         assertEquals((PrefsChatStore.MAX_SESSIONS + 4).toLong(), sessions.first().id)
+    }
+
+    @Test
+    fun aQrPayloadRoundTripsAndOlderHistoryStaysReadable() {
+        store.saveSession(
+            ChatSession(
+                id = 3L,
+                title = "QR",
+                updatedAt = 3L,
+                messages = listOf(
+                    ChatMessageRecord(true, "生成二维码 https://example.com"),
+                    ChatMessageRecord(false, "Done.", qrContent = "https://example.com"),
+                ),
+            )
+        )
+
+        val restored = store.sessions().single()
+        assertEquals("https://example.com", restored.messages.last().qrContent)
+        assertNull(restored.messages.first().qrContent)
+
+        // A session written before the field existed has no "qr" key at all.
+        prefs.setChatHistory(
+            """[{"id":9,"title":"old","updatedAt":1,"messages":[""" +
+                """{"fromUser":true,"text":"hi"},{"fromUser":false,"text":"hello"}]}]"""
+        )
+        val legacy = store.sessions().single()
+        assertEquals("hello", legacy.messages.last().text)
+        assertNull(legacy.messages.last().qrContent)
     }
 
     @Test

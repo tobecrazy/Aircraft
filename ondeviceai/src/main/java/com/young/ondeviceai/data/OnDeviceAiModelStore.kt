@@ -76,6 +76,40 @@ enum class ModelImportResult {
 /** Why an installed model file cannot read card images. */
 enum class ModelProblem { NOT_LLM, NO_VISION, UNREADABLE }
 
+/**
+ * What an installed model can do. Separate from [ModelProblem]: a text-only
+ * model cannot read a card, but it can still hold a chat and call tools, so the
+ * chat screen must be able to see it.
+ */
+data class ModelCapabilities(val vision: Boolean, val tools: Boolean) {
+    companion object {
+        /** Nothing known, and nothing that can break: the safe default for an unread file. */
+        val TEXT_ONLY = ModelCapabilities(vision = false, tools = false)
+    }
+}
+
+/** Reads a model's [ModelCapabilities]; separate from [ModelInspector] so fakes stay one-liners. */
+fun interface ModelCapabilityReader {
+    fun capabilitiesOf(model: File): ModelCapabilities
+}
+
+/** [ModelCapabilityReader] over LiteRT-LM's `ModelInfo`; ~0.3 s per file, no weights loaded. */
+internal object LiteRtModelCapabilities : ModelCapabilityReader {
+    override fun capabilitiesOf(model: File): ModelCapabilities = try {
+        ModelInfo.from(model.absolutePath).use { info ->
+            ModelCapabilities(
+                vision = info.inputModalities().vision,
+                // Tool calling is a property of the model graph, not a whitelist we keep.
+                tools = (info as? ModelInfo.Llm)?.supportsFunctionCalling() == true,
+            )
+        }
+    } catch (_: Exception) {
+        ModelCapabilities.TEXT_ONLY
+    } catch (_: LinkageError) {
+        ModelCapabilities.TEXT_ONLY
+    }
+}
+
 /** Whether an installed file still matches the build pinned in `modelconfig.json`. */
 enum class ModelChecksumState {
     /** The catalog pins no SHA-256 for this model, so there is nothing to compare. */
@@ -161,6 +195,22 @@ interface AiModelStore {
     /** Valid installed models the scanner may load, the one to load first at the head. */
     fun usableModels(): List<File>
 
+    /**
+     * Models the chat screen may load: readable language models, image input
+     * optional. A text-only model still chats and calls tools, so it belongs
+     * here even when [usableModels] rejects it.
+     */
+    fun chatModels(): List<File> = usableModels()
+
+    /** What [model] can do; the chat screen shows it and skills may consult it. */
+    fun capabilitiesOf(model: File): ModelCapabilities = ModelCapabilities(vision = true, tools = false)
+
+    /** The model the chat page loads right now, or null when none is installed. */
+    fun chatModelName(): String? = chatModels().firstOrNull()?.name
+
+    /** Makes [fileName] the chat page's model; false when it cannot chat. */
+    fun setChatModel(fileName: String): Boolean = false
+
     /** Makes [fileName] the scanner's model; false when it is not a valid, loadable model. */
     suspend fun select(fileName: String): Boolean
 
@@ -214,6 +264,7 @@ interface AiModelStore {
 class OnDeviceAiModelStore(
     context: Context,
     private val inspector: ModelInspector = LiteRtModelInspector,
+    private val capabilityReader: ModelCapabilityReader = LiteRtModelCapabilities,
     override val isSupported: Boolean = "arm64-v8a" in Build.SUPPORTED_64_BIT_ABIS,
     private val downloader: ModelDownloader = HttpModelDownloader(),
     /** The shipped `modelconfig.json`; an empty catalog leaves only installed files usable. */
@@ -270,6 +321,47 @@ class OnDeviceAiModelStore(
         return orderCardAiModels(candidates.keys.toList(), prefs.getSelectedCardAiModel(), catalog)
             .mapNotNull(candidates::get)
     }
+
+    /**
+     * Same list plus text-only models: the chat screen does not need image input,
+     * and the tool-calling models that work well there are often text-only. The
+     * scanner keeps [usableModels], so a text-only model never reaches a card read.
+     */
+    override fun chatModels(): List<File> {
+        if (!isSupported) return emptyList()
+        val candidates = installedCardAiModels(directory(), catalog)
+            .filter { file ->
+                val problem = problemOf(file)
+                (problem == null || problem == ModelProblem.NO_VISION) && !isUnloadable(file)
+            }
+            .associateBy { it.name }
+        val chatSelected = prefs.getSelectedChatAiModel()
+        val scannerSelected = prefs.getSelectedCardAiModel()
+        // The chat page's own choice wins; the scanner's choice is a sensible
+        // fallback before the user ever picks one for chat.
+        return candidates.keys
+            .sortedWith(
+                compareBy(
+                    { it != chatSelected },
+                    { it != scannerSelected },
+                    { catalog.rank(it) },
+                    { it.lowercase() },
+                )
+            )
+            .mapNotNull(candidates::get)
+    }
+
+    override fun chatModelName(): String? = chatModels().firstOrNull()?.name
+
+    override fun setChatModel(fileName: String): Boolean {
+        val accepted = chatModels().any { it.name == fileName }
+        if (accepted) prefs.setSelectedChatAiModel(fileName)
+        AiLog.i(TAG, "chat model=$fileName accepted=$accepted")
+        return accepted
+    }
+
+    override fun capabilitiesOf(model: File): ModelCapabilities =
+        capabilities.getOrPut(model.loadKey()) { capabilityReader.capabilitiesOf(model) }
 
     override suspend fun select(fileName: String): Boolean = withContext(Dispatchers.IO) {
         val model = models().firstOrNull { it.fileName == fileName }
@@ -341,7 +433,9 @@ class OnDeviceAiModelStore(
             updateUnloadable { it -= entry }
             forgetDigests(file)
             problems.remove(key)
+            capabilities.remove(key)
             if (prefs.getSelectedCardAiModel() == fileName) prefs.setSelectedCardAiModel(null)
+            if (prefs.getSelectedChatAiModel() == fileName) prefs.setSelectedChatAiModel(null)
         }
         AiLog.i(TAG, "delete model=$fileName deleted=$deleted")
         deleted
@@ -605,6 +699,8 @@ class OnDeviceAiModelStore(
 
         // Metadata checks per file version; a file is only inspected once per process.
         private val problems = ConcurrentHashMap<String, ProblemCheck>()
+        // Capability reads cost a metadata parse too; keyed like [problems].
+        private val capabilities = ConcurrentHashMap<String, ModelCapabilities>()
 
         @VisibleForTesting
         fun clearProcessState() {

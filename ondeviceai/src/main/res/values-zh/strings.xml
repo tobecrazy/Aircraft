@@ -63,6 +63,9 @@
     <string name="ai_chat_send">发送</string>
     <string name="ai_chat_stop">停止</string>
     <string name="ai_chat_attach">添加图片</string>
+    <string name="ai_chat_model_label">模型</string>
+    <string name="ai_chat_qr_code">二维码</string>
+    <string name="ai_chat_skill_no_vision">当前模型只处理文本，无法附加图片。</string>
     <string name="ai_chat_remove_image">移除图片</string>
     <string name="ai_chat_new_chat">新对话</string>
     <string name="ai_chat_thinking">思考中…</string>
