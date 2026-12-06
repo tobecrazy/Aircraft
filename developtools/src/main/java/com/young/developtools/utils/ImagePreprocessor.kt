@@ -310,7 +310,14 @@ internal object ImagePreprocessor {
     @Volatile
     internal var lastDetectionTrace: String = ""
 
+    /** Which detector produced the last quad, for the redacted scan trace. */
+    internal enum class DetectionStage { MASK, EDGE, NONE }
+
+    @Volatile
+    internal var lastDetectionStage: DetectionStage = DetectionStage.NONE
+
     internal fun detectCardQuad(source: Bitmap): CardQuad? {
+        lastDetectionStage = DetectionStage.NONE
         if (source.width < 32 || source.height < 32) return null
         val analysis = enforceMaxLongSide(source, CARD_ANALYSIS_LONG_SIDE)
         try {
@@ -361,7 +368,13 @@ internal object ImagePreprocessor {
                 null
             }
             if (maskQuad == null && !OpenCvSupport.isAvailable()) trace.append(" edge=noOpenCv")
-            lastDetectionTrace = trace.append(if (maskQuad != null) " -> mask" else if (edgeQuad != null) " -> edge" else " -> none").toString()
+            val stage = when {
+                maskQuad != null -> DetectionStage.MASK
+                edgeQuad != null -> DetectionStage.EDGE
+                else -> DetectionStage.NONE
+            }
+            lastDetectionStage = stage
+            lastDetectionTrace = trace.append(" -> ").append(stage.name.lowercase()).toString()
             val quad = maskQuad ?: edgeQuad ?: return null
             return quad.scaled(
                 source.width.toFloat() / width,

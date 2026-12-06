@@ -211,4 +211,7 @@ dependencies {
 
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.runner)
+    // Tool-call acceptance runs in the app process, where the installed models live.
+    androidTestImplementation(project(":ondeviceai"))
+    androidTestImplementation(libs.litertlm.android)
 }

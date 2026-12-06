@@ -70,8 +70,16 @@ data class ChatConfig(
     }
 }
 
-/** One stored message; images are not persisted, only text. */
-data class ChatMessageRecord(val fromUser: Boolean, val text: String)
+/**
+ * One stored message. Images the user attached are not persisted; a skill's QR
+ * code is, as the text it encodes, so the bubble can rebuild the bitmap.
+ */
+data class ChatMessageRecord(
+    val fromUser: Boolean,
+    val text: String,
+    /** Payload of a QR code a skill tool produced for this turn; null for plain text. */
+    val qrContent: String? = null,
+)
 
 /** A saved conversation as the history panel lists it. */
 data class ChatSession(
@@ -151,6 +159,9 @@ class PrefsChatStore(context: Context) : ChatStore {
             JSONObject().apply {
                 put("fromUser", message.fromUser)
                 put("text", message.text.take(MAX_MESSAGE_CHARS))
+                // Absent for older sessions and plain turns, which reads back as null.
+                message.qrContent?.takeIf { it.isNotBlank() }
+                    ?.let { put("qr", it.take(MAX_QR_CHARS)) }
             }
         }))
     }
@@ -164,6 +175,7 @@ class PrefsChatStore(context: Context) : ChatStore {
                     ChatMessageRecord(
                         fromUser = item.optBoolean("fromUser", false),
                         text = item.optString("text", ""),
+                        qrContent = item.optString("qr", "").takeIf { it.isNotEmpty() },
                     )
                 )
             }
@@ -180,5 +192,7 @@ class PrefsChatStore(context: Context) : ChatStore {
         // Enough to keep a useful trail without letting the prefs file grow.
         const val MAX_SESSIONS = 20
         const val MAX_MESSAGE_CHARS = 4000
+        /** Matches the generator's byte ceiling; a longer value is a hand-edited file. */
+        const val MAX_QR_CHARS = 900
     }
 }

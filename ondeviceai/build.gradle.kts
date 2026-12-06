@@ -32,6 +32,8 @@ registerStringUsageCheck("checkAiStringUsage")
 
 dependencies {
     implementation(libs.litertlm.android)
+    // QR encoding for the chat's QR skill; small, no native code.
+    implementation(libs.zxing)
     // Model downloads from the hub mirror (HttpModelDownloader).
     implementation(libs.okhttp)
 
@@ -51,4 +53,7 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.runner)
 }

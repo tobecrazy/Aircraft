@@ -3,6 +3,7 @@ package com.young.ondeviceai.gui
 import android.graphics.Bitmap
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -48,6 +49,8 @@ class OnDeviceAiChatActivityTest {
         onOpenSession: (Long) -> Unit = {},
         onDeleteSession: (Long) -> Unit = {},
         onClearHistory: () -> Unit = {},
+        onToggleSkill: (String) -> Unit = {},
+        onSelectChatModel: (String) -> Unit = {},
     ) {
         composeRule.activity.setContent {
             AircraftTheme {
@@ -64,6 +67,8 @@ class OnDeviceAiChatActivityTest {
                     onOpenSession = onOpenSession,
                     onDeleteSession = onDeleteSession,
                     onClearHistory = onClearHistory,
+                    onToggleSkill = onToggleSkill,
+                    onSelectChatModel = onSelectChatModel,
                 )
             }
         }
@@ -100,6 +105,66 @@ class OnDeviceAiChatActivityTest {
         composeRule.onNodeWithTag("txt_ai_chat_no_model").assertIsDisplayed()
         composeRule.onNodeWithTag("btn_ai_chat_send").assertIsNotEnabled()
         composeRule.onNodeWithTag("btn_ai_chat_attach").assertIsNotEnabled()
+    }
+
+    @Test
+    fun aQrCodeTurnRendersTheImageInsteadOfPlainText() {
+        show(
+            OnDeviceAiChatUiState(
+                hasModel = true,
+                modelChecked = true,
+                turns = listOf(
+                    ChatTurn(1, fromUser = true, text = "生成二维码 https://example.com"),
+                    ChatTurn(2, fromUser = false, text = "Done.", qrContent = "https://example.com"),
+                ),
+            )
+        )
+
+        composeRule.onNodeWithTag("img_chat_qr").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSingleModelHidesTheSelectorAndTwoShowIt() {
+        show(OnDeviceAiChatUiState(hasModel = true, modelChecked = true, chatModels = listOf("only.litertlm")))
+        composeRule.onNodeWithTag("btn_chat_model").assertDoesNotExist()
+
+        var selected: String? = null
+        show(
+            OnDeviceAiChatUiState(
+                hasModel = true,
+                modelChecked = true,
+                chatModels = listOf("a.litertlm", "b.litertlm"),
+                chatModelName = "a.litertlm",
+            ),
+            onSelectChatModel = { selected = it },
+        )
+        composeRule.onNodeWithTag("btn_chat_model").assertIsDisplayed().performClick()
+        // The menu shows names without the .litertlm suffix.
+        composeRule.onNodeWithText("b").performClick()
+        assertEquals("b.litertlm", selected)
+    }
+
+    @Test
+    fun theSkillChipIsAvailableEvenWhenMetadataDeniesToolCalling() {
+        var toggles = 0
+        show(
+            OnDeviceAiChatUiState(
+                hasModel = true,
+                modelChecked = true,
+                modelSupportsTools = false,
+                skills = listOf(
+                    com.young.ondeviceai.skill.qrcode.QrCodeSkill(
+                        com.young.ondeviceai.skill.SkillDocument("QR Code", "Generate a QR code", "Use the tool."),
+                        com.young.ondeviceai.skill.qrcode.ZxingQrCodeGenerator(),
+                    )
+                ),
+            ),
+            onToggleSkill = { toggles++ },
+        )
+
+        composeRule.onNodeWithTag("chip_skill_qrcode").assertIsEnabled()
+        composeRule.onNodeWithTag("chip_skill_qrcode").performClick()
+        assertEquals(1, toggles)
     }
 
     @Test

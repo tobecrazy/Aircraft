@@ -63,6 +63,9 @@
     <string name="ai_chat_send">Send</string>
     <string name="ai_chat_stop">Stop</string>
     <string name="ai_chat_attach">Attach image</string>
+    <string name="ai_chat_model_label">Model</string>
+    <string name="ai_chat_qr_code">QR code</string>
+    <string name="ai_chat_skill_no_vision">This model reads text only, so images cannot be attached.</string>
     <string name="ai_chat_remove_image">Remove image</string>
     <string name="ai_chat_new_chat">New chat</string>
     <string name="ai_chat_thinking">Thinking…</string>

@@ -66,6 +66,7 @@ class OnDeviceAiModelStoreTest {
         folder = requireNotNull(context.getExternalFilesDir(null))
         folder.listFiles()?.forEach(File::delete)
         AiPrefs(context).setSelectedCardAiModel(null)
+        AiPrefs(context).setSelectedChatAiModel(null)
         AiPrefs(context).setUnloadableCardAiModels(emptySet())
         OnDeviceAiModelStore.clearProcessState()
         Robolectric.setupContentProvider(PickedFileProvider::class.java, PickedFileProvider.AUTHORITY)
@@ -87,6 +88,50 @@ class OnDeviceAiModelStoreTest {
 
         assertEquals(listOf(E4B, E2B, LFM3, MINICPM_V4, QWEN), models.map { it.fileName })
         assertEquals(listOf(false, true, false, false, true), models.map { it.installed })
+    }
+
+    @Test
+    fun `chat lists a text-only model the scanner keeps out`() {
+        noVision += QWEN
+        install(QWEN)
+        install(E2B)
+        val store = store()
+
+        assertEquals(setOf(E2B, QWEN), store.chatModels().map { it.name }.toSet())
+        assertEquals(listOf(E2B), store.usableModels().map { it.name })
+    }
+
+    @Test
+    fun `the chat model choice is independent of the scanner model`() {
+        noVision += QWEN
+        install(QWEN)
+        install(E2B)
+        val store = store()
+
+        assertTrue(store.setChatModel(QWEN))
+        assertEquals(QWEN, store.chatModelName())
+        assertEquals(QWEN, store.chatModels().first().name)
+        // The scanner keeps its own list and never sees the text-only model.
+        assertEquals(listOf(E2B), store.usableModels().map { it.name })
+
+        assertFalse(store.setChatModel("missing.litertlm"))
+        assertEquals(QWEN, store.chatModelName())
+    }
+
+    @Test
+    fun `tools capability comes from the metadata reader`() {
+        install(QWEN)
+        val reader = ModelCapabilityReader { ModelCapabilities(vision = false, tools = true) }
+        val store = OnDeviceAiModelStore(
+            context,
+            inspector,
+            capabilityReader = reader,
+            isSupported = true,
+            downloader = FakeDownloader(),
+            catalog = catalog,
+        )
+
+        assertEquals(ModelCapabilities(vision = false, tools = true), store.capabilitiesOf(File(folder, QWEN)))
     }
 
     @Test

@@ -72,6 +72,36 @@ class CardAiReplyTest {
     }
 
     @Test
+    fun `self-declared unreadable positions stop a checksum-valid reply from being verified`() {
+        val reply = """{"card_number": "$visa", "unreadable": [5, 12]}"""
+
+        val reading = parseAiBankReply(reply, ocrPartial = null) as AiBankReading.NeedsReview
+
+        // No OCR reading to compare against, so every slot stays highlighted.
+        assertEquals(visa, reading.partial.text)
+        assertEquals(visa.indices.toSet(), reading.partial.uncertain)
+    }
+
+    @Test
+    fun `unreadable positions outside the number are ignored`() {
+        val reply = """{"card_number": "$visa", "unreadable": [0, 99]}"""
+
+        val reading = parseAiBankReply(reply, ocrPartial = null)
+
+        assertEquals(visa, (reading as AiBankReading.Verified).card.number)
+    }
+
+    @Test
+    fun `unreadable positions join the slots OCR disagreed on`() {
+        val ocr = PartialCardNumber(visa.map { it }, uncertain = setOf(9))
+        val reply = """{"card_number": "$visa", "unreadable": [3]}"""
+
+        val reading = parseAiBankReply(reply, ocr) as AiBankReading.NeedsReview
+
+        assertEquals(setOf(2, 9), reading.partial.uncertain)
+    }
+
+    @Test
     fun `OCR reading with too few confident digits cannot corroborate`() {
         val unknown = luhnComplete("900000000000123")
         val ocr = PartialCardNumber(unknown.mapIndexed { index, digit -> digit.takeIf { index < 4 } }, emptySet())
@@ -185,7 +215,7 @@ class CardAiReplyTest {
         assertTrue(aiBankReplyTrace("{\"card_number\": ", null).contains("json=bad"))
         assertTrue(aiBankReplyTrace("No card visible.", null).contains("json=none"))
         val short = aiBankReplyTrace(bankReply("12a45"), null)
-        assertTrue(short, short.contains("fieldChars=5 nonDigits=1 digits=4"))
+        assertTrue(short, short.contains("fieldChars=5 unreadable=0 nonDigits=1 digits=4"))
         assertTrue(short, short.contains("verdict=REJECTED"))
     }
 

@@ -13,7 +13,14 @@ import com.young.ondeviceai.data.ChatConfig
 import com.young.ondeviceai.data.ChatMessageRecord
 import com.young.ondeviceai.data.ChatSession
 import com.young.ondeviceai.data.ChatStore
+import com.young.ondeviceai.data.ModelCapabilities
 import com.young.ondeviceai.data.PrefsChatStore
+import com.young.ondeviceai.skill.ChatSkill
+import com.young.ondeviceai.skill.SkillEventSink
+import com.young.ondeviceai.skill.SkillRegistry
+import com.young.ondeviceai.skill.qrcode.QrCodeSkill
+import com.young.ondeviceai.skill.qrcode.ZxingQrCodeGenerator
+import com.young.ondeviceai.utils.ChatToolset
 import com.young.ondeviceai.utils.GemmaOnDeviceReader
 import com.young.ondeviceai.utils.OnDeviceAiChat
 import kotlinx.coroutines.CancellationException
@@ -39,6 +46,12 @@ data class ChatTurn(
     val isStreaming: Boolean = false,
     /** Shown instead of [text] when the reply failed or came back empty. */
     val errorRes: Int? = null,
+    /**
+     * Text a skill tool encoded into a QR code. Kept as the payload rather than a
+     * Bitmap so the bubble can rebuild the image, the turn survives a rotation,
+     * and nothing has to be recycled here.
+     */
+    val qrContent: String? = null,
 )
 
 data class OnDeviceAiChatUiState(
@@ -56,9 +69,28 @@ data class OnDeviceAiChatUiState(
     /** Saved conversations for the history panel, newest first. */
     val sessions: List<ChatSession> = emptyList(),
     val message: AiSettingsMessage? = null,
+    /** Every skill this build ships, for the chip row. */
+    val skills: List<ChatSkill> = emptyList(),
+    /** Skills the user switched on; only these reach the prompt and the tool list. */
+    val enabledSkills: Set<String> = emptySet(),
+    /**
+     * What the model's metadata claims about tool calling. Shown for diagnostics
+     * only: it is not a gate, because a model reporting false can still call tools.
+     */
+    val modelSupportsTools: Boolean = false,
+    /** False for a text-only model, which cannot take the attached image. */
+    val modelHasVision: Boolean = true,
+    /** Chat-usable models on disk; the selector only appears when there is a choice. */
+    val chatModels: List<String> = emptyList(),
+    /** Effective chat model, the first of [chatModels]. */
+    val chatModelName: String? = null,
 ) {
     val canSend: Boolean
         get() = hasModel && !isGenerating && !isLoadingImage && (draft.isNotBlank() || attachment != null)
+
+    /** True when a chip may be switched on right now. */
+    val skillsAvailable: Boolean
+        get() = hasModel && !isGenerating
 }
 
 /** Decodes a picked image for the chat composer, scaled to what the model reads. */
@@ -113,13 +145,15 @@ class OnDeviceAiChatViewModel(
     private val imageLoader: ChatImageLoader,
     private val store: ChatStore,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-) : ViewModel() {
+    skills: List<ChatSkill> = emptyList(),
+) : ViewModel(), SkillEventSink {
 
     private val _uiState = MutableStateFlow(
         OnDeviceAiChatUiState(
             isSupported = chat.isSupported,
             config = store.config(),
             sessions = store.sessions(),
+            skills = skills,
         )
     )
     val uiState: StateFlow<OnDeviceAiChatUiState> = _uiState.asStateFlow()
@@ -127,6 +161,10 @@ class OnDeviceAiChatViewModel(
     private var replyJob: Job? = null
     private var nextTurnId = 0L
     private var sessionId: Long? = null
+    // Set while a reply is streaming: a tool runs on the engine thread and must
+    // still land on the bubble being written.
+    @Volatile
+    private var streamingTurnId: Long? = null
     // The engine must drop its native conversation before the next message.
     private var pendingContextReset = true
 
@@ -139,8 +177,50 @@ class OnDeviceAiChatViewModel(
         // Inspecting model metadata touches the disk, so keep it off the main thread.
         viewModelScope.launch(ioDispatcher) {
             val name = chat.installedModelName()
-            _uiState.update { it.copy(hasModel = name != null, modelChecked = true) }
+            val capabilities = chat.installedModelCapabilities()
+            val models = chat.chatModelNames()
+            _uiState.update {
+                it.copy(
+                    hasModel = name != null,
+                    modelChecked = true,
+                    modelSupportsTools = capabilities.tools,
+                    modelHasVision = capabilities.vision,
+                    chatModels = models,
+                    chatModelName = name,
+                )
+            }
         }
+    }
+
+    /** Switches the chat model; the next message rebuilds the native conversation. */
+    fun selectChatModel(name: String) {
+        if (name == _uiState.value.chatModelName) return
+        if (_uiState.value.isGenerating) return
+        viewModelScope.launch(ioDispatcher) {
+            val accepted = chat.selectChatModel(name)
+            if (!accepted) return@launch
+            val capabilities = chat.installedModelCapabilities()
+            pendingContextReset = true
+            _uiState.update {
+                it.copy(
+                    chatModelName = chat.installedModelName(),
+                    chatModels = chat.chatModelNames(),
+                    modelSupportsTools = capabilities.tools,
+                    modelHasVision = capabilities.vision,
+                )
+            }
+        }
+    }
+
+    /** Turns one skill on or off; the next message rebuilds the conversation with it. */
+    fun toggleSkill(id: String) {
+        val state = _uiState.value
+        if (state.isGenerating) return
+        val skill = state.skills.firstOrNull { it.id == id } ?: return
+        if (!skill.isSupported(ModelCapabilities(vision = state.modelHasVision, tools = state.modelSupportsTools))) return
+        val enabled = if (id in state.enabledSkills) state.enabledSkills - id else state.enabledSkills + id
+        pendingContextReset = true
+        _uiState.update { it.copy(enabledSkills = enabled) }
     }
 
     fun onDraftChange(text: String) {
@@ -178,6 +258,29 @@ class OnDeviceAiChatViewModel(
             .map { ChatMessageRecord(it.fromUser, it.text) }
         val resetContext = pendingContextReset
         pendingContextReset = false
+        // A skill changes the system prompt and the tool list, and both are fixed
+        // when the native conversation is created: cap sampling when one is on so a
+        // small model follows the instruction instead of paraphrasing it.
+        val activeSkills = state.skills.filter { skill ->
+            skill.id in state.enabledSkills &&
+                skill.isSupported(ModelCapabilities(vision = state.modelHasVision, tools = state.modelSupportsTools))
+        }
+        val effectiveConfig = if (activeSkills.isEmpty()) {
+            state.config
+        } else {
+            state.config.copy(
+                temperature = minOf(state.config.temperature, SKILL_TEMPERATURE),
+                systemPrompt = mergeSystemPrompt(state.config.systemPrompt, activeSkills),
+            )
+        }
+        val tools = if (activeSkills.isEmpty()) {
+            ChatToolset.NONE
+        } else {
+            ChatToolset(
+                key = activeSkills.map { it.id }.sorted().joinToString(","),
+                providers = activeSkills.flatMap { skill -> skill.buildTools(this) },
+            )
+        }
         val userTurn = ChatTurn(id = nextTurnId++, fromUser = true, text = prompt, attachment = attachment)
         val replyTurnId = nextTurnId++
         _uiState.update {
@@ -188,20 +291,34 @@ class OnDeviceAiChatViewModel(
                 isGenerating = true,
             )
         }
+        streamingTurnId = replyTurnId
         replyJob = viewModelScope.launch(ioDispatcher) {
             var errorRes: Int? = null
             try {
-                val reply = chat.chat(prompt, attachment?.bitmap, state.config, history, resetContext) { delta ->
+                val reply = chat.chat(
+                    prompt = prompt,
+                    image = attachment?.bitmap,
+                    config = effectiveConfig,
+                    history = history,
+                    resetContext = resetContext,
+                    tools = tools,
+                ) { delta ->
                     appendDelta(replyTurnId, delta)
                 }
                 if (reply.isNullOrBlank() && turnText(replyTurnId).isBlank()) {
                     errorRes = R.string.ai_chat_no_reply
+                } else {
+                    // Deterministic backstop for a small model that answered without
+                    // calling the tool. Only an explicit "QR code: <content>" request
+                    // reaches it, and only when no code is on the bubble yet.
+                    applyQrFallback(prompt, replyTurnId)
                 }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
                 errorRes = if (turnText(replyTurnId).isBlank()) R.string.ai_chat_reply_failed else null
             } finally {
+                streamingTurnId = null
                 // Keeps a stopped reply's partial text; only marks it finished.
                 _uiState.update { current ->
                     current.copy(
@@ -247,8 +364,16 @@ class OnDeviceAiChatViewModel(
         _uiState.update {
             it.copy(
                 turns = session.messages
-                    .filter { message -> message.text.isNotBlank() }
-                    .map { message -> ChatTurn(id = nextTurnId++, fromUser = message.fromUser, text = message.text) },
+                    // A turn that only produced a QR code has no text but still has content.
+                    .filter { message -> message.text.isNotBlank() || message.qrContent != null }
+                    .map { message ->
+                        ChatTurn(
+                            id = nextTurnId++,
+                            fromUser = message.fromUser,
+                            text = message.text,
+                            qrContent = message.qrContent,
+                        )
+                    },
                 draft = "",
                 attachment = null,
                 isGenerating = false,
@@ -280,10 +405,45 @@ class OnDeviceAiChatViewModel(
         _uiState.update { it.copy(message = null) }
     }
 
+    /** A tool produced a code while the reply streams: attach it to that bubble. */
+    override fun onQrCode(content: String) {
+        val turnId = streamingTurnId ?: return
+        attachQrCode(turnId, content)
+    }
+
+    /**
+     * Backstop for a model that answered without calling the tool. Deliberately
+     * narrow: the skill has to be on, the bubble must have no code yet, and the
+     * user's message must read as "QR code: <content>" rather than a question.
+     */
+    private fun applyQrFallback(prompt: String, turnId: Long) {
+        val state = _uiState.value
+        if (QrCodeSkill.ID !in state.enabledSkills) return
+        if (state.turns.firstOrNull { it.id == turnId }?.qrContent != null) return
+        val content = qrRequestContent(prompt) ?: return
+        attachQrCode(turnId, content)
+    }
+
+    private fun attachQrCode(turnId: Long, content: String) {
+        _uiState.update { state ->
+            state.copy(
+                turns = state.turns.map { turn ->
+                    if (turn.id == turnId) turn.copy(qrContent = content) else turn
+                }
+            )
+        }
+    }
+
+    /** User prompt first, then one block per skill: a skill never replaces the user's own prompt. */
+    private fun mergeSystemPrompt(base: String, skills: List<ChatSkill>): String = buildList {
+        base.trim().takeIf { it.isNotEmpty() }?.let(::add)
+        for (skill in skills) add("## Skill: " + skill.name + "\n" + skill.instruction)
+    }.joinToString("\n\n").take(MAX_MERGED_SYSTEM_PROMPT_CHARS)
+
     private fun persistSession() {
         val turns = _uiState.value.turns
-            .filter { it.text.isNotBlank() }
-            .map { ChatMessageRecord(it.fromUser, it.text) }
+            .filter { it.text.isNotBlank() || it.qrContent != null }
+            .map { ChatMessageRecord(it.fromUser, it.text, it.qrContent) }
         if (turns.none { it.fromUser }) return
         val id = sessionId ?: System.currentTimeMillis()
         sessionId = id
@@ -313,6 +473,7 @@ class OnDeviceAiChatViewModel(
                 chat = GemmaOnDeviceReader(context.applicationContext),
                 imageLoader = AndroidChatImageLoader(context.applicationContext),
                 store = PrefsChatStore(context.applicationContext),
+                skills = SkillRegistry.builtIn(context.applicationContext).all,
             ) as T
         }
     }
@@ -322,5 +483,37 @@ class OnDeviceAiChatViewModel(
         const val MAX_PROMPT_CHARS = 2000
         // History rows show a single line; the full text stays in the transcript.
         const val TITLE_CHARS = 60
+        // A skill needs a model that follows instructions, not one that invents.
+        const val SKILL_TEMPERATURE = 0.3f
+        // User prompt plus every enabled skill; the engine window is 4000 tokens.
+        const val MAX_MERGED_SYSTEM_PROMPT_CHARS = 3600
     }
 }
+/**
+ * Content of an explicit "QR code: <content>" request, or null for anything
+ * else. Kept top level and pure so the matching rules are unit-testable
+ * without a ViewModel.
+ */
+internal fun qrRequestContent(prompt: String): String? {
+    val match = QR_REQUEST.find(prompt.trim()) ?: return null
+    val raw = match.groupValues[1].trim().trim('"', '“', '”', '「', '」', '\'')
+    if (raw.isEmpty()) return null
+    // Same ceiling the tool enforces, so a fallback never produces a code the
+    // bubble then fails to render.
+    if (raw.toByteArray(Charsets.UTF_8).size > ZxingQrCodeGenerator.MAX_BYTES) return null
+    if (QR_QUESTION.containsMatchIn(raw)) return null
+    if (raw.endsWith("?") || raw.endsWith("？")) return null
+    return raw
+}
+
+private val QR_REQUEST = Regex(
+    "^(?:\\s*(?:请|帮我|帮忙|给我|能否|可以)?\\s*(?:生成|创建|制作|做|画|make|create|generate|give\\s+me)\\s*)?" +
+        "(?:一个|一张|a|an)?\\s*(?:二维码|qr\\s*code)\\s*(?:[:：]|for|of|about)?\\s*(.+)$",
+    RegexOption.IGNORE_CASE,
+)
+
+/** A question about QR codes is not a request to encode anything. */
+private val QR_QUESTION = Regex(
+    "^(?:怎么|如何|怎样|为什么|什么|哪|能不能|可以吗|how|what|why|which|can\\s+you|is\\s+it)",
+    RegexOption.IGNORE_CASE,
+)

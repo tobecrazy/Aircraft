@@ -7,6 +7,10 @@ import com.young.ondeviceai.data.ChatConfig
 import com.young.ondeviceai.data.ChatMessageRecord
 import com.young.ondeviceai.data.ChatSession
 import com.young.ondeviceai.data.ChatStore
+import com.young.ondeviceai.data.ModelCapabilities
+import com.young.ondeviceai.skill.ChatSkill
+import com.young.ondeviceai.skill.SkillEventSink
+import com.young.ondeviceai.utils.ChatToolset
 import com.young.ondeviceai.utils.OnDeviceAiChat
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -49,7 +53,171 @@ class OnDeviceAiChatViewModelTest {
         chat: FakeChat = FakeChat(),
         imageLoader: ChatImageLoader = ChatImageLoader { ChatAttachment(bitmap, "card.png") },
         chatStore: ChatStore = store,
-    ) = OnDeviceAiChatViewModel(chat, imageLoader, chatStore, dispatcher)
+        skills: List<ChatSkill> = emptyList(),
+    ) = OnDeviceAiChatViewModel(chat, imageLoader, chatStore, dispatcher, skills)
+
+    @Test
+    fun `an enabled skill joins the system prompt and caps the temperature`() {
+        val chat = FakeChat(supportsTools = true)
+        val model = viewModel(chat, skills = listOf(FakeSkill()))
+
+        model.toggleSkill("qrcode")
+        model.onDraftChange("生成二维码 https://example.com")
+        model.send()
+
+        val sent = chat.configs.single()
+        assertTrue(sent.systemPrompt.contains("generateQrCode"))
+        assertTrue(sent.systemPrompt.contains("QR Code"))
+        assertTrue(sent.temperature <= 0.3f)
+        assertEquals("qrcode", chat.toolsets.single().key)
+    }
+
+    @Test
+    fun `a disabled skill leaves the prompt and tools untouched`() {
+        val chat = FakeChat(supportsTools = true)
+        val model = viewModel(chat, skills = listOf(FakeSkill()))
+
+        model.onDraftChange("hello")
+        model.send()
+
+        assertFalse(chat.configs.single().systemPrompt.contains("generateQrCode"))
+        assertEquals(ChatToolset.NONE, chat.toolsets.single())
+    }
+
+    @Test
+    fun `a model whose metadata denies tool calling can still switch a skill on`() {
+        // Measured on device: Gemma 4 E2B reports no function calling and still
+        // calls the QR tool, so metadata must not disable the chip.
+        val chat = FakeChat(supportsTools = false)
+        val model = viewModel(chat, skills = listOf(FakeSkill()))
+
+        model.toggleSkill("qrcode")
+        model.onDraftChange("生成二维码 https://example.com")
+        model.send()
+
+        assertTrue(model.uiState.value.enabledSkills.contains("qrcode"))
+        assertTrue(model.uiState.value.skillsAvailable)
+        assertTrue(chat.configs.single().systemPrompt.contains("generateQrCode"))
+    }
+
+    @Test
+    fun `toggling a skill rebuilds the conversation`() {
+        val chat = FakeChat(supportsTools = true)
+        val model = viewModel(chat, skills = listOf(FakeSkill()))
+
+        model.onDraftChange("first")
+        model.send()
+        model.toggleSkill("qrcode")
+        model.onDraftChange("second")
+        model.send()
+
+        // The first send starts the conversation, the second follows the toggle.
+        assertEquals(listOf(true, true), chat.resetContexts)
+    }
+
+    @Test
+    fun `a tool result lands on the streaming reply`() {
+        lateinit var model: OnDeviceAiChatViewModel
+        val chat = FakeChat(supportsTools = true, onTools = { model.onQrCode("https://example.com") })
+        model = viewModel(chat, skills = listOf(FakeSkill()))
+
+        model.toggleSkill("qrcode")
+        model.onDraftChange("二维码 https://example.com")
+        model.send()
+
+        assertEquals("https://example.com", model.uiState.value.turns.last().qrContent)
+    }
+
+    @Test
+    fun `an explicit QR request still yields a code when the model skips the tool`() {
+        val chat = FakeChat(supportsTools = true, chunks = listOf("Done."))
+        val model = viewModel(chat, skills = listOf(FakeSkill()))
+
+        model.toggleSkill("qrcode")
+        model.onDraftChange("生成二维码 https://example.com/a?b=1")
+        model.send()
+
+        assertEquals("https://example.com/a?b=1", model.uiState.value.turns.last().qrContent)
+    }
+
+    @Test
+    fun `a question about QR codes is not turned into one`() {
+        val chat = FakeChat(supportsTools = true, chunks = listOf("Ask away."))
+        val model = viewModel(chat, skills = listOf(FakeSkill()))
+
+        model.toggleSkill("qrcode")
+        model.onDraftChange("二维码怎么生成")
+        model.send()
+
+        assertNull(model.uiState.value.turns.last().qrContent)
+    }
+
+    @Test
+    fun `switching the chat model rebuilds the conversation`() {
+        val chat = FakeChat(models = listOf("a.litertlm", "b.litertlm"))
+        val model = viewModel(chat)
+        assertEquals("a.litertlm", model.uiState.value.chatModelName)
+        assertEquals(2, model.uiState.value.chatModels.size)
+
+        model.selectChatModel("b.litertlm")
+        assertEquals("b.litertlm", model.uiState.value.chatModelName)
+
+        model.onDraftChange("hi")
+        model.send()
+        assertTrue(chat.resetContexts.last())
+    }
+
+    @Test
+    fun `a model the store rejects leaves the choice unchanged`() {
+        val chat = FakeChat(models = listOf("a.litertlm"))
+        val model = viewModel(chat)
+
+        model.selectChatModel("missing.litertlm")
+
+        assertEquals("a.litertlm", model.uiState.value.chatModelName)
+    }
+
+    @Test
+    fun `a saved conversation restores its qr code`() {
+        lateinit var model: OnDeviceAiChatViewModel
+        val chat = FakeChat(supportsTools = true, onTools = { model.onQrCode("https://example.com") })
+        model = viewModel(chat, skills = listOf(FakeSkill()))
+
+        model.toggleSkill("qrcode")
+        model.onDraftChange("二维码 https://example.com")
+        model.send()
+        val session = model.uiState.value.sessions.single()
+
+        model.newChat()
+        model.openSession(session.id)
+
+        assertEquals("https://example.com", model.uiState.value.turns.last().qrContent)
+    }
+
+    @Test
+    fun `a turn with only a qr code is still saved`() {
+        lateinit var model: OnDeviceAiChatViewModel
+        // A stopped or empty reply leaves no text; the code is the only content.
+        val chat = FakeChat(supportsTools = true, chunks = emptyList(), onTools = { model.onQrCode("x") })
+        model = viewModel(chat, skills = listOf(FakeSkill()))
+
+        model.toggleSkill("qrcode")
+        model.onDraftChange("二维码 x")
+        model.send()
+
+        val saved = model.uiState.value.sessions.single().messages
+        assertEquals("x", saved.last().qrContent)
+    }
+
+    @Test
+    fun `qr request matcher only accepts explicit content`() {
+        assertEquals("https://x.y", qrRequestContent("生成二维码 https://x.y"))
+        assertEquals("hello", qrRequestContent("make a qr code for hello"))
+        assertEquals("你好", qrRequestContent("帮我生成一个二维码：你好"))
+        assertNull(qrRequestContent("生成一个二维码"))
+        assertNull(qrRequestContent("二维码怎么生成"))
+        assertNull(qrRequestContent("hello"))
+    }
 
     @Test
     fun sendingAppendsTheUserTurnAndStreamsTheReplyIntoOneBubble() {
@@ -315,14 +483,33 @@ class OnDeviceAiChatViewModelTest {
         private val failure: Exception? = null,
         private val gate: CompletableDeferred<Unit>? = null,
         private val pauseAfterChunk: CompletableDeferred<Unit>? = null,
+        private val supportsTools: Boolean = false,
+        private val hasVision: Boolean = true,
+        /** Lets a test act like a tool while the reply is streaming. */
+        private val onTools: ((ChatToolset) -> Unit)? = null,
+        models: List<String> = listOfNotNull(model),
     ) : OnDeviceAiChat {
+        private val chatModels = models.toMutableList()
+        private var current: String? = models.firstOrNull()
         val prompts = mutableListOf<String>()
         val images = mutableListOf<Bitmap?>()
         val configs = mutableListOf<ChatConfig>()
         val histories = mutableListOf<List<ChatMessageRecord>>()
         val resetContexts = mutableListOf<Boolean>()
+        val toolsets = mutableListOf<ChatToolset>()
 
-        override fun installedModelName(): String? = model
+        override fun installedModelName(): String? = current
+
+        override fun chatModelNames(): List<String> = chatModels.toList()
+
+        override fun selectChatModel(name: String): Boolean {
+            if (name !in chatModels) return false
+            current = name
+            return true
+        }
+
+        override fun installedModelCapabilities(): ModelCapabilities =
+            ModelCapabilities(vision = hasVision, tools = supportsTools)
 
         override suspend fun chat(
             prompt: String,
@@ -330,6 +517,7 @@ class OnDeviceAiChatViewModelTest {
             config: ChatConfig,
             history: List<ChatMessageRecord>,
             resetContext: Boolean,
+            tools: ChatToolset,
             onDelta: (String) -> Unit,
         ): String? {
             prompts += prompt
@@ -337,6 +525,8 @@ class OnDeviceAiChatViewModelTest {
             configs += config
             histories += history
             resetContexts += resetContext
+            toolsets += tools
+            onTools?.invoke(tools)
             failure?.let { throw it }
             gate?.await()
             val reply = StringBuilder()
@@ -350,4 +540,16 @@ class OnDeviceAiChatViewModelTest {
 
         override fun close() = Unit
     }
+}
+/** A skill with no real tools: the prompt and the key are what these tests check. */
+private class FakeSkill(
+    override val id: String = "qrcode",
+    override val name: String = "QR Code",
+    override val description: String = "Generate a QR code",
+    override val instruction: String = "Call generateQrCode with the exact content.",
+    private val supported: (ModelCapabilities) -> Boolean = { true },
+) : ChatSkill {
+    override fun buildTools(sink: SkillEventSink) = emptyList<com.google.ai.edge.litertlm.ToolProvider>()
+
+    override fun isSupported(model: ModelCapabilities): Boolean = supported(model)
 }

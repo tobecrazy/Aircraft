@@ -12,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -42,12 +44,17 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,6 +93,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
 import com.young.ondeviceai.R
 import com.young.ondeviceai.data.ChatConfig
+import com.young.ondeviceai.data.ModelCapabilities
 import com.young.ondeviceai.ui.maxContentWidth
 import com.young.ondeviceai.ui.theme.AccentGreen
 import com.young.ondeviceai.ui.theme.AircraftTheme
@@ -96,6 +104,7 @@ import com.young.ondeviceai.ui.theme.TextBright
 import com.young.ondeviceai.ui.theme.TextSubtle
 import com.young.ondeviceai.utils.OnDeviceAiGate
 import com.young.ondeviceai.viewmodel.ChatTurn
+import com.young.ondeviceai.skill.qrcode.ZxingQrCodeGenerator
 import com.young.ondeviceai.viewmodel.OnDeviceAiChatUiState
 import com.young.ondeviceai.viewmodel.OnDeviceAiChatViewModel
 import kotlinx.coroutines.launch
@@ -174,6 +183,8 @@ class OnDeviceAiChatActivity : BaseOnDeviceAiActivity() {
                     onOpenSession = viewModel::openSession,
                     onDeleteSession = viewModel::deleteSession,
                     onClearHistory = viewModel::clearHistory,
+                    onToggleSkill = viewModel::toggleSkill,
+                    onSelectChatModel = viewModel::selectChatModel,
                 )
             }
         }
@@ -194,6 +205,8 @@ internal fun OnDeviceAiChatScreen(
     onOpenSession: (Long) -> Unit,
     onDeleteSession: (Long) -> Unit,
     onClearHistory: () -> Unit,
+    onToggleSkill: (String) -> Unit,
+    onSelectChatModel: (String) -> Unit,
 ) {
     var showConfig by rememberSaveable { mutableStateOf(false) }
     var showHistory by rememberSaveable { mutableStateOf(false) }
@@ -211,6 +224,8 @@ internal fun OnDeviceAiChatScreen(
             onOpenConfig = { showConfig = true },
             onOpenHistory = { showHistory = true },
         )
+        SkillChipRow(uiState = uiState, onToggle = onToggleSkill)
+        ChatModelRow(uiState = uiState, onSelect = onSelectChatModel)
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -327,6 +342,120 @@ private fun ChatTopBar(
     }
 }
 
+/**
+ * One chip per shipped skill. A chip is only usable when the loaded model can
+ * call tools: switching on a skill the graph cannot execute would look like a
+ * feature and behave like a no-op.
+ */
+@Composable
+private fun SkillChipRow(
+    uiState: OnDeviceAiChatUiState,
+    onToggle: (String) -> Unit,
+) {
+    if (uiState.skills.isEmpty()) return
+    val capabilities = ModelCapabilities(vision = uiState.modelHasVision, tools = uiState.modelSupportsTools)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .maxContentWidth()
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            for (skill in uiState.skills) {
+                val supported = skill.isSupported(capabilities)
+                FilterChip(
+                    selected = skill.id in uiState.enabledSkills,
+                    onClick = { onToggle(skill.id) },
+                    enabled = uiState.skillsAvailable && supported,
+                    label = {
+                        Text(
+                            text = skill.name,
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = AccentGreen.copy(alpha = 0.18f),
+                        selectedLabelColor = AccentGreen
+                    ),
+                    modifier = Modifier.testTag("chip_skill_" + skill.id)
+                )
+            }
+        }
+        // Metadata is not a gate; only a text-only model has something to warn about.
+        if (uiState.hasModel && !uiState.modelHasVision) {
+            Text(
+                text = stringResource(R.string.ai_chat_skill_no_vision),
+                color = TextSubtle,
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+                modifier = Modifier.testTag("txt_skill_hint")
+            )
+        }
+    }
+}
+
+/**
+ * Which model answers here. Separate from the scanner's model because a
+ * text-only model can chat and call tools but cannot read a card. Hidden when
+ * only one model is installed: a choice of one is not a choice.
+ */
+@Composable
+private fun ChatModelRow(
+    uiState: OnDeviceAiChatUiState,
+    onSelect: (String) -> Unit,
+) {
+    if (uiState.chatModels.size < 2) return
+    var expanded by remember { mutableStateOf(false) }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .maxContentWidth()
+            .padding(horizontal = 14.dp)
+    ) {
+        TextButton(
+            onClick = { expanded = true },
+            enabled = !uiState.isGenerating,
+            modifier = Modifier.testTag("btn_chat_model")
+        ) {
+            Text(
+                text = stringResource(R.string.ai_chat_model_label) + ": " +
+                    (uiState.chatModelName?.removeSuffix(MODEL_SUFFIX) ?: "-") + "  ▾",
+                color = TextSubtle,
+                fontSize = 12.sp,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            for (name in uiState.chatModels) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = name.removeSuffix(MODEL_SUFFIX),
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = if (name == uiState.chatModelName) AccentGreen else TextBody
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(name)
+                    }
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun ChatEmptyState(uiState: OnDeviceAiChatUiState) {
     Column(
@@ -416,6 +545,45 @@ private fun ChatTurnList(turns: List<ChatTurn>) {
     }
 }
 
+/**
+ * Rebuilds the code from the payload instead of holding a Bitmap: the turn
+ * survives rotation, and history only needs text. ZXing is deterministic, so
+ * the image is identical to the one the tool encoded.
+ */
+@Composable
+private fun QrCodeImage(content: String) {
+    val bitmap = remember(content) { qrRenderer.encode(content) }
+    Surface(
+        color = Color.White,
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.testTag("img_chat_qr")
+    ) {
+        if (bitmap == null) {
+            Text(
+                text = content,
+                color = Color.Black,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(10.dp)
+            )
+        } else {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = stringResource(R.string.ai_chat_qr_code),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .size(200.dp)
+                    .padding(6.dp)
+            )
+        }
+    }
+}
+
+/** Encoding is pure and cheap; one instance is enough for the screen. */
+private val qrRenderer = ZxingQrCodeGenerator()
+
+/** File names read better without the format suffix in the model menu. */
+private const val MODEL_SUFFIX = ".litertlm"
+
 @Composable
 private fun ChatBubble(turn: ChatTurn) {
     val fromUser = turn.fromUser
@@ -440,6 +608,7 @@ private fun ChatBubble(turn: ChatTurn) {
                 .testTag(if (fromUser) "bubble_user" else "bubble_model"),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            turn.qrContent?.let { content -> QrCodeImage(content) }
             turn.attachment?.let { attachment ->
                 Image(
                     bitmap = attachment.bitmap.asImageBitmap(),
@@ -554,7 +723,9 @@ private fun ChatComposer(
                     CircleIconButton(
                         iconRes = R.drawable.ic_ai_chat_plus,
                         description = stringResource(R.string.ai_chat_attach),
-                        enabled = uiState.hasModel && uiState.isSupported && !uiState.isGenerating,
+                        // A text-only chat model cannot read the image at all.
+                        enabled = uiState.hasModel && uiState.isSupported &&
+                            uiState.modelHasVision && !uiState.isGenerating,
                         filled = false,
                         tag = "btn_ai_chat_attach",
                         onClick = onPickImage
@@ -683,6 +854,8 @@ private fun OnDeviceAiChatEmptyPreview() {
             onOpenSession = {},
             onDeleteSession = {},
             onClearHistory = {},
+            onToggleSkill = {},
+            onSelectChatModel = {},
         )
     }
 }
@@ -712,6 +885,8 @@ private fun OnDeviceAiChatConversationPreview() {
             onOpenSession = {},
             onDeleteSession = {},
             onClearHistory = {},
+            onToggleSkill = {},
+            onSelectChatModel = {},
         )
     }
 }
