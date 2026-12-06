@@ -8,6 +8,7 @@ import com.young.ondeviceai.skill.SkillEventSink
 import com.young.ondeviceai.skill.qrcode.QrCodeSkill
 import com.young.ondeviceai.utils.ChatToolset
 import com.young.ondeviceai.utils.GemmaOnDeviceReader
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -52,6 +53,7 @@ class QrToolCallAcceptanceTest {
         val reader = GemmaOnDeviceReader(context)
         val skill = QrCodeSkill.fromAsset(context)
         val generated = AtomicReference<String?>(null)
+        val replyLength = AtomicInteger(0)
         val sink = SkillEventSink { content -> generated.compareAndSet(null, content) }
         try {
             reader.chat(
@@ -62,10 +64,17 @@ class QrToolCallAcceptanceTest {
                 history = emptyList(),
                 resetContext = true,
                 tools = ChatToolset(skill.id, skill.buildTools(sink)),
-            ) { }
+            ) { chunk -> replyLength.addAndGet(chunk.length) }
             withTimeout(TOOL_WAIT_MS) {
                 while (generated.get() == null) delay(POLL_MS)
             }
+            // Release builds run with AiLog disabled, so the outcome is printed:
+            // lengths and a match flag only, never the content.
+            println(
+                "ACCEPT tool-chars=" + (generated.get()?.length ?: 0) +
+                    " matched=" + (generated.get() == expected) +
+                    " reply-chars=" + replyLength.get()
+            )
             assertEquals("The tool must receive the content verbatim", expected, generated.get())
         } finally {
             reader.close()

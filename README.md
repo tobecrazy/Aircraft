@@ -463,12 +463,15 @@ app/
 ./gradlew clean                  # Clean build outputs
 ```
 
+> A release build uploads `mapping.txt` to Crashlytics at the end of `assembleRelease`. Without access to `firebasecrashlyticssymbols.googleapis.com` the task times out and fails the build; skip it with `-x :app:uploadCrashlyticsMappingFileRelease` and upload the mapping later.
+
 ## R8
 
 Release builds (`assembleRelease`) enable R8 minification + resource shrinking, with `mapping.txt` uploaded to Crashlytics (see Requirements):
 
 - `app/proguard-rules.pro` — explicit `values()` / `valueOf()` keeps for the enums persisted by name (`GameMode`, `GameDifficulty`, `GameState`). Room (database / entities / DAO / migrations), manifest components (`MusicService`), Compose-instantiated views (`StarFieldView`), and the Kotlin singletons need no manual keeps — they are covered by Room's runtime consumer rules, AAPT2's manifest keeps, or direct references. Attributes for Crashlytics symbolication: `SourceFile,LineNumberTable` + `-renamesourcefileattribute` (the AGP default file already retains the needed annotation attributes). OkHttp/Firebase ship their own consumer rules (`-dontwarn` only here).
 - `:developtools/consumer-rules.pro` — belt-and-braces, class-name-only keeps for the tool Activities, `FlashlightService`, the `DebugTools`/`DeveloperMode` gate, the `DevTools` bridge, and the `ApiHistoryStore` contract (all wired with direct references, no member keeps needed).
+- `:ondeviceai/consumer-rules.pro` — keeps every `com.google.ai.edge.litertlm.ToolSet` implementation with `RuntimeVisibleAnnotations`, parameter annotations and `kotlin.Metadata`, plus the public skill API and the chat engine class. LiteRT-LM builds the tool schema by reflection from `@Tool` / `@ToolParam` and the Kotlin parameter names, so obfuscation would change — or erase — the schema the model is asked to fill. Checked against a release APK by dumping `classes.dex`: `QrCodeToolSet.generateQrCode` and both annotations survive.
 - `:supperbanner` / `:richtexteditor` consumer rules are intentionally empty (view-only API needs no keeps).
 
 ## Setup
