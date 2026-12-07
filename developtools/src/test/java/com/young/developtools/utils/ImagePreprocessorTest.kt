@@ -473,6 +473,62 @@ class ImagePreprocessorTest {
         anchored.recycle()
     }
 
+    @Test
+    fun `adaptive threshold keeps dark strokes and clears the light card face`() {
+        val width = 64
+        val height = 64
+        // A dark horizontal band (a printed stroke) over a light card face.
+        val gray = IntArray(width * height) { index ->
+            val y = index / width
+            if (y in 24..39) 30 else 235
+        }
+
+        val binary = ImagePreprocessor.adaptiveThresholdGray(
+            gray = gray,
+            width = width,
+            height = height,
+            radius = 10,
+            bias = 12,
+        )
+
+        assertEquals(Color.BLACK, binary.getPixel(32, 32))
+        assertEquals(Color.WHITE, binary.getPixel(4, 4))
+        binary.recycle()
+    }
+
+    @Test
+    fun `a pale card on a light desk is found only by the low-contrast profile`() {
+        val photo = lowContrastFramedCard()
+
+        // The bank-card defaults treat the ~21-level step as background noise.
+        assertNull(ImagePreprocessor.detectCardQuad(photo))
+
+        val quad = checkNotNull(ImagePreprocessor.detectCardQuad(photo, LOW_CONTRAST_CARD_DETECTION))
+        assertEquals(1.586f, quad.aspect(), 0.05f)
+
+        val region = checkNotNull(
+            ImagePreprocessor.rectifyStillCard(photo, maxLongSide = 1011, LOW_CONTRAST_CARD_DETECTION)
+        )
+        assertTrue(region.bitmap.width > region.bitmap.height)
+        assertEquals(1.586f, region.bitmap.width.toFloat() / region.bitmap.height, 0.02f)
+        region.bitmap.recycle()
+        photo.recycle()
+    }
+
+    /** Same layout as [framedCard] but only ~21 RGB levels above the desk colour. */
+    private fun lowContrastFramedCard(): Bitmap {
+        val photo = Bitmap.createBitmap(800, 600, Bitmap.Config.ARGB_8888)
+        photo.eraseColor(Color.rgb(210, 210, 210))
+        Canvas(photo).drawRect(
+            CARD_LEFT.toFloat(),
+            CARD_TOP.toFloat(),
+            (CARD_LEFT + CARD_WIDTH).toFloat(),
+            (CARD_TOP + CARD_HEIGHT).toFloat(),
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(218, 222, 226) },
+        )
+        return photo
+    }
+
     private fun luminance(pixel: Int): Int =
         (0.2126f * Color.red(pixel) + 0.7152f * Color.green(pixel) +
             0.0722f * Color.blue(pixel)).roundToInt()

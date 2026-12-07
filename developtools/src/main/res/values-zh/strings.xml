@@ -187,7 +187,6 @@ UA：%5$s
     <string name="card_scan_copy_id">复制身份证号</string>
     <string name="card_scan_copy_details">复制信息</string>
     <string name="card_scan_rescan">重新扫描</string>
-    <string name="card_scan_privacy_note">仅端侧识别：卡号不会存储或上传。</string>
     <string name="card_scan_mode_bank">银行卡</string>
     <string name="card_scan_mode_id">身份证</string>
     <string name="card_scan_field_name">姓名</string>

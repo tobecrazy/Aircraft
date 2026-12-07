@@ -187,7 +187,6 @@ Installed browsers:
     <string name="card_scan_copy_id">Copy ID number</string>
     <string name="card_scan_copy_details">Copy details</string>
     <string name="card_scan_rescan">Rescan</string>
-    <string name="card_scan_privacy_note">On-device only: card numbers are never stored or uploaded.</string>
     <string name="card_scan_mode_bank">Bank</string>
     <string name="card_scan_mode_id">ID card</string>
     <string name="card_scan_field_name">NAME</string>

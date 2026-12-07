@@ -281,8 +281,8 @@ class CardScanActivity : BaseAircraftActivity() {
             if (landscape !== bitmap) bitmap.recycle()
             viewModel.recognizeImage(InputImage.fromBitmap(prepared, 0), prepared)
         }.onFailure {
-            viewModel.setImageRecognitionInProgress(false)
-            viewModel.setError(R.string.card_scan_error)
+            // A file that cannot even be decoded must not leave the preview off.
+            viewModel.resumeLiveAfterImageRead(R.string.card_scan_error)
         }
     }
 
@@ -510,9 +510,12 @@ private fun CardScanScreen(
                         )
                     )
                 )
+                // Measure the whole bar: with the callback after the padding
+                // modifiers it reported the content height only, so the scroll
+                // area below started above the bar and its content covered it.
+                .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } }
                 .statusBarsPadding()
                 .padding(bottom = 16.dp)
-                .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } }
         ) {
             CardScanHeader(
                 onBack = onBack,
@@ -569,8 +572,6 @@ private fun CardScanScreen(
                     cardInView = uiState.cardInView
                 )
             }
-
-            PrivacyNote()
 
             AiFallbackStatus(
                 status = uiState.aiModel,
@@ -849,32 +850,6 @@ private fun ScanStatusPanel(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun PrivacyNote() {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(BackgroundDark.copy(alpha = 0.72f))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_card_scan_lock),
-            contentDescription = null,
-            tint = AccentGreen.copy(alpha = 0.8f),
-            modifier = Modifier.size(14.dp)
-        )
-        Text(
-            text = stringResource(R.string.card_scan_privacy_note),
-            color = TextSubtle,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
-            fontFamily = FontFamily.Monospace
-        )
     }
 }
 

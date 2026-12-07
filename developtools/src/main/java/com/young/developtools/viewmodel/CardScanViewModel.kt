@@ -49,6 +49,7 @@ import com.young.developtools.data.parseBankCardDetails
 import com.young.developtools.data.parseBankCards
 import com.young.developtools.data.parseBankCardsFragmentStitch
 import com.young.developtools.data.parseIdCardEmblem
+import com.young.developtools.data.parseIdCardNumber
 import com.young.developtools.data.parseIdCardPortrait
 import com.young.developtools.data.voteBankCardReadings
 import com.young.developtools.utils.CardAiReader
@@ -56,7 +57,11 @@ import com.young.developtools.utils.CardMarkDetector
 import com.young.developtools.utils.CardReadPrompt
 import com.young.developtools.utils.CardMarks
 import com.young.developtools.utils.DevLog
+import com.young.developtools.utils.DEFAULT_CARD_DETECTION
+import com.young.developtools.utils.IdCardPreprocessor
 import com.young.developtools.utils.ImagePreprocessor
+import com.young.developtools.utils.LOW_CONTRAST_CARD_DETECTION
+import com.young.developtools.utils.OpenCvSupport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -213,6 +218,10 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     /** Sharpness of the live frame that triggered the still, to judge the still against. */
     @Volatile
     private var triggerSharpness = 0f
+
+    /** When the in-flight still was requested, so its camera latency can be logged. */
+    @Volatile
+    private var stillRequestedAt = 0L
 
     /** Message for a still that yields no result; set when it is rejected as blurred. */
     @Volatile
@@ -393,16 +402,19 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 val (check, detection) = withContext(Dispatchers.Default) {
                     checkLiveFrame(bitmap) to ImagePreprocessor.lastDetectionTrace
                 }
+                onLiveCardDetection(check)
                 val now = SystemClock.elapsedRealtime()
                 if (DevLog.enabled && now - lastDetectionLogAt >= DETECTION_LOG_INTERVAL_MS) {
                     lastDetectionLogAt = now
                     // Detector stages, mark positions and a sharpness figure: no pixels, text or card data.
+                    val state = _uiState.value
                     DevLog.d(TRACE_TAG) {
-                        "detect ${bitmap.width}x${bitmap.height} hint=${_uiState.value.hint} $detection " +
-                            "marks=${check.marks?.trace() ?: "-"} sharp=${check.sharpness.toInt()}"
+                        "detect ${bitmap.width}x${bitmap.height} hint=${state.hint} $detection " +
+                            "marks=${check.marks?.trace() ?: "-"} sharp=${check.sharpness.toInt()} " +
+                            "inView=${state.cardInView} phase=${state.stillPhase} " +
+                            "requests=${state.stillCaptureRequest}"
                     }
                 }
-                onLiveCardDetection(check)
             } finally {
                 recognitionBusy.set(false)
                 if (!bitmap.isRecycled) bitmap.recycle()
@@ -422,7 +434,10 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         val ready = readiness.observe(check.corners, check.sharpness, marksFound)
         val sharp = _uiState.value.hint != ScanHint.BLUR
         val request = stillGate.onFrame(ready, sharp, SystemClock.elapsedRealtime())
-        if (request) triggerSharpness = check.sharpness
+        if (request) {
+            triggerSharpness = check.sharpness
+            stillRequestedAt = SystemClock.elapsedRealtime()
+        }
         val cardInView = check.corners != null
         _uiState.update {
             when {
@@ -446,7 +461,15 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
      * of the frame so the drift between frames does not depend on its size.
      */
     private fun checkLiveFrame(frame: Bitmap): LiveFrameCheck {
-        val quad = runCatching { ImagePreprocessor.detectCardQuad(frame) }.getOrNull()
+        // A pale ID card on a light desk has a much weaker outline than a bank
+        // card; detection uses a low-contrast profile for it and the bank default
+        // otherwise, so neither mode pays for the other's scene.
+        val tuning = if (_uiState.value.cardType == CardType.ID_CARD) {
+            LOW_CONTRAST_CARD_DETECTION
+        } else {
+            DEFAULT_CARD_DETECTION
+        }
+        val quad = runCatching { ImagePreprocessor.detectCardQuad(frame, tuning) }.getOrNull()
             ?: return LiveFrameCheck(null, null, 0f)
         val corners = quad.points().also { points ->
             for (index in points.indices) {
@@ -457,7 +480,9 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             ImagePreprocessor.rectifyCard(frame, quad, CardMarkDetector.SHARPNESS_WIDTH, margin = 0f)
         }.getOrNull() ?: return LiveFrameCheck(corners, null, 0f)
         return try {
-            LiveFrameCheck(corners, CardMarkDetector.find(card), CardMarkDetector.sharpness(card))
+            // ID cards carry no bank marks; searching for them every frame is wasted work.
+            val marks = if (shouldSearchBankMarks(_uiState.value.cardType)) CardMarkDetector.find(card) else null
+            LiveFrameCheck(corners, marks, CardMarkDetector.sharpness(card))
         } finally {
             card.recycle()
         }
@@ -474,6 +499,13 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     fun recognizeStill(bitmap: Bitmap) {
         stillGate.onAnswered()
         val cardType = _uiState.value.cardType
+        val requestWait = stillRequestedAt.takeIf { it > 0L }
+            ?.let { SystemClock.elapsedRealtime() - it }
+        stillRequestedAt = 0L
+        DevLog.d(TRACE_TAG) {
+            "still answer ${cardType.name} after=${requestWait ?: -1L}ms " +
+                "source=${bitmap.width}x${bitmap.height}"
+        }
         if (_uiState.value.hasResult) {
             bitmap.recycle()
             finishStill()
@@ -557,6 +589,10 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     /** The camera could not take the requested still; live scanning continues. */
     fun onStillCaptureFailed() {
         stillGate.onAnswered()
+        val requestWait = stillRequestedAt.takeIf { it > 0L }
+            ?.let { SystemClock.elapsedRealtime() - it }
+        stillRequestedAt = 0L
+        DevLog.d(TRACE_TAG) { "still capture failed after=${requestWait ?: -1L}ms" }
         finishStill()
     }
 
@@ -596,69 +632,197 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     }
 
     /**
-     * ID card still: the rectified card at both upright hypotheses, Chinese
-     * OCR, the same parsers as a gallery image. An emblem side needs a
-     * validity date, since it has no checksum to vouch for it.
+     * ID card still: the rectified card at the standard ID-1 size, read with the
+     * Chinese recognizer. The card is destriped first (its light blue guilloche
+     * pattern survives as dark noise otherwise) and OCR runs on the destriped
+     * card, the raw one and a binary copy, in that order. A portrait side whose
+     * number failed the checksum is re-read from its printed number band instead
+     * of rotating the whole card, so a usual upright card costs one full pass.
+     * An upside-down side is retried at 180 degrees, and only a card that reads
+     * neither way goes to the on-device model. An emblem side needs a validity
+     * date, since it has no checksum to vouch for it.
      */
     private suspend fun recognizeIdCardStill(source: Bitmap) {
+        val startedAt = SystemClock.elapsedRealtime()
         val region = withContext(Dispatchers.Default) {
-            ImagePreprocessor.rectifyStillCard(source, MAX_OCR_LONG_SIDE)
-        } ?: return
+            ImagePreprocessor.rectifyStillCard(
+                source,
+                IdCardPreprocessor.CARD_WIDTH,
+                LOW_CONTRAST_CARD_DETECTION,
+            )
+        }
+        if (region == null) {
+            DevLog.d(TRACE_TAG) {
+                "id no card source=${source.width}x${source.height} " +
+                    "stage=${ImagePreprocessor.lastDetectionStage} " +
+                    "detect=${ImagePreprocessor.lastDetectionTrace}"
+            }
+            return
+        }
         val card = region.bitmap
+        DevLog.d(TRACE_TAG) {
+            "id rectified card=${card.width}x${card.height} " +
+                "ms=${SystemClock.elapsedRealtime() - startedAt} " +
+                "openCv=${OpenCvSupport.isAvailable()}"
+        }
         keepStillCapture(card)
         try {
             if (isBlurredStill(card)) return
             for (orientation in floatArrayOf(0f, 180f)) {
+                val orientationStartedAt = SystemClock.elapsedRealtime()
                 val oriented = if (orientation == 0f) {
                     card
                 } else {
-                    withContext(Dispatchers.Default) { ImagePreprocessor.rotateForOcr(card, orientation, MAX_OCR_LONG_SIDE) }
+                    withContext(Dispatchers.Default) {
+                        ImagePreprocessor.rotateForOcr(card, orientation, IdCardPreprocessor.CARD_WIDTH)
+                    }
                 }
                 try {
-                    val text = chineseRecognizer.process(InputImage.fromBitmap(oriented, 0)).await()
-                    val lines = text.toOcrLines().ifEmpty { text.text.toOcrLines() }
-                    val portrait = parseIdCardPortrait(lines)
-                    val emblem = if (portrait == null) {
-                        parseIdCardEmblem(lines)?.takeIf { it.validFrom.isNotBlank() }
-                    } else {
-                        null
+                    val reading = readIdCard(oriented)
+                    DevLog.d(TRACE_TAG) {
+                        "id orient=${orientation.toInt()} ${reading?.trace() ?: "miss"} " +
+                            "ms=${SystemClock.elapsedRealtime() - orientationStartedAt}"
                     }
-                    if (portrait != null || emblem != null) {
-                        val snapshot = ImagePreprocessor.previewSnapshot(oriented, 0f)
-                        _uiState.update {
-                            if (it.hasResult || it.cardType != CardType.ID_CARD) {
-                                it
-                            } else {
-                                it.copy(idPortrait = portrait, idEmblem = emblem, capturedCard = snapshot, errorRes = null)
-                            }
+                    if (reading == null) continue
+                    val snapshot = ImagePreprocessor.previewSnapshot(oriented, 0f)
+                    _uiState.update {
+                        if (it.hasResult || it.cardType != CardType.ID_CARD) {
+                            it
+                        } else {
+                            it.copy(
+                                idPortrait = reading.portrait,
+                                idEmblem = reading.emblem,
+                                capturedCard = snapshot,
+                                errorRes = null,
+                            )
                         }
-                        return
                     }
+                    return
                 } finally {
                     if (oriented !== card && !oriented.isRecycled) oriented.recycle()
                 }
             }
             // OCR read neither side: the on-device model reads the card, as for a gallery photo.
             if (isAiReady()) {
+                val aiStartedAt = SystemClock.elapsedRealtime()
+                var aiOutcome = "none"
                 withAiOverlay {
-                    val reply = readWithAi(card, CardType.ID_CARD, "still") ?: return@withAiOverlay
-                    val portrait = parseAiIdPortraitReply(reply)
-                    val emblem = if (portrait == null) parseAiIdEmblemReply(reply) else null
-                    DevLog.d(AI_TAG) { aiIdReplyTrace(reply) }
-                    if (portrait != null || emblem != null) {
-                        _uiState.update {
-                            if (it.hasResult || it.cardType != CardType.ID_CARD) {
-                                it
-                            } else {
-                                it.copy(idPortrait = portrait, idEmblem = emblem, errorRes = null)
+                    val reply = readWithAi(card, CardType.ID_CARD, "still")
+                    if (reply != null) {
+                        val portrait = parseAiIdPortraitReply(reply)
+                        val emblem = if (portrait == null) parseAiIdEmblemReply(reply) else null
+                        DevLog.d(AI_TAG) { aiIdReplyTrace(reply) }
+                        if (portrait != null || emblem != null) {
+                            aiOutcome = if (portrait != null) "portrait" else "emblem"
+                            _uiState.update {
+                                if (it.hasResult || it.cardType != CardType.ID_CARD) {
+                                    it
+                                } else {
+                                    it.copy(idPortrait = portrait, idEmblem = emblem, errorRes = null)
+                                }
                             }
                         }
                     }
+                }
+                DevLog.d(TRACE_TAG) {
+                    "id ai=$aiOutcome ms=${SystemClock.elapsedRealtime() - aiStartedAt}"
                 }
             }
         } finally {
             if (!card.isRecycled) card.recycle()
         }
+    }
+
+    /**
+     * Reads one upright ID card. Runs the full-card pass on the destriped card,
+     * the raw card and its binary copy; a portrait side that read text but no
+     * valid number is asked for the number band before giving up, which avoids
+     * the 180-degree retry and the model for a single bad digit.
+     */
+    private suspend fun readIdCard(card: Bitmap): IdCardReading? {
+        val variantsStartedAt = SystemClock.elapsedRealtime()
+        val variants = withContext(Dispatchers.Default) { IdCardPreprocessor.variants(card) }
+        DevLog.d(TRACE_TAG) {
+            "id variants=${variants.size} ms=${SystemClock.elapsedRealtime() - variantsStartedAt}"
+        }
+        try {
+            var recovered = false
+            val passes = listOfNotNull(
+                variants.getOrNull(0)?.let { "flat" to it },
+                "raw" to card,
+                variants.getOrNull(1)?.let { "binary" to it },
+            )
+            for ((label, pass) in passes) {
+                val passStartedAt = SystemClock.elapsedRealtime()
+                val lines = chineseLines(pass)
+                val markers = idPortraitMarkers(lines)
+                val portrait = parseIdCardPortrait(lines)
+                val emblem = if (portrait == null) {
+                    parseIdCardEmblem(lines)?.takeIf { it.validFrom.isNotBlank() }
+                } else {
+                    null
+                }
+                val reading = when {
+                    portrait != null -> IdCardReading(portrait, null)
+                    emblem != null -> IdCardReading(null, emblem)
+                    !recovered && markers.isNotEmpty() -> {
+                        recovered = true
+                        readIdNumberBand(card)?.let { number ->
+                            parseIdCardPortrait(lines, knownIdNumber = number)?.let { IdCardReading(it, null) }
+                        }
+                    }
+                    else -> null
+                }
+                DevLog.d(TRACE_TAG) {
+                    "id pass=$label ms=${SystemClock.elapsedRealtime() - passStartedAt} " +
+                        "lines=${lines.size} chars=${lines.sumOf { it.text.length }} " +
+                        "markers=${markers.joinToString("|")} " +
+                        "${reading?.trace() ?: "miss"}"
+                }
+                if (reading != null) return reading
+            }
+            return null
+        } finally {
+            variants.forEach { if (!it.isRecycled) it.recycle() }
+        }
+    }
+
+    /** Chinese OCR lines of [bitmap], with the position boxes the ID parser needs. */
+    private suspend fun chineseLines(bitmap: Bitmap): List<OcrLine> {
+        val text = chineseRecognizer.process(InputImage.fromBitmap(bitmap, 0)).await()
+        return text.toOcrLines().ifEmpty { text.text.toOcrLines() }
+    }
+
+    /** The number band alone, read large; null when it holds no checksum-valid run. */
+    private suspend fun readIdNumberBand(card: Bitmap): String? {
+        val startedAt = SystemClock.elapsedRealtime()
+        val bands = withContext(Dispatchers.Default) { IdCardPreprocessor.numberBand(card) }
+        DevLog.d(TRACE_TAG) {
+            "id band crops=${bands.size} ms=${SystemClock.elapsedRealtime() - startedAt} " +
+                "size=${bands.firstOrNull()?.let { "${it.width}x${it.height}" } ?: "-"}"
+        }
+        try {
+            for ((index, band) in bands.withIndex()) {
+                val passStartedAt = SystemClock.elapsedRealtime()
+                val lines = chineseLines(band)
+                val number = parseIdCardNumber(lines)
+                DevLog.d(TRACE_TAG) {
+                    "id band pass=$index ms=${SystemClock.elapsedRealtime() - passStartedAt} " +
+                        "lines=${lines.size} chars=${lines.sumOf { it.text.length }} " +
+                        "valid=${number != null}"
+                }
+                if (number != null) return number
+            }
+            return null
+        } finally {
+            bands.forEach { if (!it.isRecycled) it.recycle() }
+        }
+    }
+
+    /** The portrait labels found in [lines]; their presence proves the card is upright. */
+    private fun idPortraitMarkers(lines: List<OcrLine>): List<String> {
+        val joined = lines.joinToString("") { it.text }
+        return ID_PORTRAIT_MARKERS.filter { joined.contains(it) }
     }
 
     /**
@@ -713,6 +877,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                         }
                     }
                     CardType.ID_CARD -> {
+                        val startedAt = SystemClock.elapsedRealtime()
                         val visionText = recognizerFor(cardType).process(image).await()
                         val text = visionText.text
                         val parseLines = visionText.toOcrLines().ifEmpty { text.toOcrLines() }
@@ -724,6 +889,12 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                                 emblem = if (portrait == null) parseAiIdEmblemReply(reply) else null
                                 DevLog.d(AI_TAG) { aiIdReplyTrace(reply) }
                             }
+                        }
+                        DevLog.d(TRACE_TAG) {
+                            "id gallery ms=${SystemClock.elapsedRealtime() - startedAt} " +
+                                "lines=${parseLines.size} chars=${parseLines.sumOf { it.text.length }} " +
+                                "markers=${idPortraitMarkers(parseLines).joinToString("|")} " +
+                                IdCardReading(portrait, emblem).trace()
                         }
                         _uiState.update {
                             it.copy(
@@ -744,7 +915,37 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 _uiState.update { it.copy(errorRes = R.string.card_scan_error) }
             } finally {
                 if (ownedBitmap?.isRecycled == false) ownedBitmap.recycle()
-                _uiState.update { it.copy(isImageRecognitionInProgress = false) }
+                val state = _uiState.value
+                // Only a still-active gallery read resumes the camera; a reset,
+                // a cancelled picker or a card-type switch already did.
+                val missed = state.cardType == cardType && state.isGalleryScan &&
+                    !state.hasResult && state.partialBankCard == null
+                if (missed) {
+                    resumeLiveAfterImageRead(state.errorRes ?: R.string.card_scan_no_card)
+                } else {
+                    _uiState.update { it.copy(isImageRecognitionInProgress = false) }
+                }
+            }
+        }
+    }
+
+    /**
+     * A picked image is done and yielded nothing: hand the screen back to the
+     * camera, showing the failure as a one-shot message instead of a blocking
+     * card that would leave the preview stopped. A result (or a number waiting
+     * for the user) keeps the preview stopped as before.
+     */
+    fun resumeLiveAfterImageRead(messageRes: Int) {
+        _uiState.update { state ->
+            if (state.hasResult || state.partialBankCard != null) {
+                state
+            } else {
+                state.copy(
+                    isGalleryScan = false,
+                    isImageRecognitionInProgress = false,
+                    errorRes = null,
+                    messageRes = messageRes,
+                )
             }
         }
     }
@@ -1722,6 +1923,8 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         const val MIN_SLOT_LINE_DIGITS = 6
         // Shadow variant with the cleanest glyph ink: smaller median window, light blur.
         const val INK_MAP_VARIANT = 2
+        // Labels only the portrait side prints; reading one fixes the orientation.
+        val ID_PORTRAIT_MARKERS = arrayOf("姓名", "性别", "民族", "住址", "公民身份号码")
     }
 }
 
@@ -1742,6 +1945,32 @@ private fun String.toOcrLines(): List<OcrLine> =
 /** One live frame's card check: corners as frame fractions, marks and sharpness of the card. */
 private class LiveFrameCheck(val corners: FloatArray?, val marks: CardMarks?, val sharpness: Float)
 
+/** One ID-card pass: the portrait or the emblem side, whichever parsed. */
+private class IdCardReading(val portrait: IdCardPortrait?, val emblem: IdCardEmblem?)
+
+/** Redacted outcome for the debug trace: which fields were read, never their values. */
+private fun IdCardReading.trace(): String {
+    val portrait = this.portrait
+    if (portrait != null) {
+        val fields = listOfNotNull(
+            "name".takeIf { portrait.name.isNotBlank() },
+            "sex".takeIf { portrait.gender.isNotBlank() },
+            "nation".takeIf { portrait.ethnicity.isNotBlank() },
+            "birth".takeIf { portrait.birth.isNotBlank() },
+            "addr".takeIf { portrait.address.isNotBlank() },
+            "num".takeIf { portrait.idNumber.isNotBlank() },
+        )
+        return "portrait[${fields.joinToString(",")}]"
+    }
+    val emblem = this.emblem
+    if (emblem != null) {
+        val issuer = emblem.issuer.isNotBlank()
+        val validity = emblem.validFrom.isNotBlank() || emblem.validTo.isNotBlank()
+        return "emblem[issuer=$issuer validity=$validity]"
+    }
+    return "none"
+}
+
 /** Result of one OCR pass: the full ML Kit text plus any confirmed candidates. */
 private data class BankPassOutcome(val text: Text, val accepted: List<BankCard>)
 
@@ -1760,6 +1989,13 @@ private const val AI_TAG = "CardScanAi"
  */
 internal fun needsAiBankRead(ocrHasCard: Boolean, ocrOrigin: BankCardCandidateOrigin?): Boolean =
     !ocrHasCard || ocrOrigin in INFERRED_ORIGINS
+
+/**
+ * Whether a live frame should be searched for bank-card marks. Only bank cards
+ * carry them: an ID card has neither a UnionPay logo nor an EMV chip, and the
+ * per-frame scan over the rectified crop is not free.
+ */
+internal fun shouldSearchBankMarks(cardType: CardType): Boolean = cardType == CardType.BANK_CARD
 
 /**
  * Holds a model reading against the card's own UnionPay mark: a number the

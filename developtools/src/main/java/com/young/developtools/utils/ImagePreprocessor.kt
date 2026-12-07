@@ -31,6 +31,43 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
+ * Detection settings for the surface a card is held over. The defaults are
+ * tuned for a saturated bank card on a desk; a pale ID card on a light desk
+ * differs from the background by only ~20 grey levels, which those defaults
+ * deliberately treat as noise.
+ */
+internal data class CardDetectionTuning(
+    val maskDistance: Float,
+    val cannyLow: Double,
+    val cannyHigh: Double,
+    val edgeBlur: Double,
+    val edgeSupportDistance: Float,
+)
+
+/** Bank cards: a saturated face, and a shadow well above background noise. */
+internal val DEFAULT_CARD_DETECTION = CardDetectionTuning(
+    maskDistance = 36f,
+    cannyLow = 20.0,
+    cannyHigh = 60.0,
+    edgeBlur = 5.0,
+    edgeSupportDistance = 18f,
+)
+
+/**
+ * Pale ID cards on a light desk: the frame-to-card step can be as small as
+ * 20-25 levels, so both the colour mask and the Canny hysteresis move below
+ * the bank-card noise floor, and a smaller blur keeps that step from being
+ * smoothed away before Canny sees it.
+ */
+internal val LOW_CONTRAST_CARD_DETECTION = CardDetectionTuning(
+    maskDistance = 20f,
+    cannyLow = 10.0,
+    cannyHigh = 32.0,
+    edgeBlur = 3.0,
+    edgeSupportDistance = 10f,
+)
+
+/**
  * Card-face localization and OCR pre-processing.
  *
  * The scanner no longer assumes the card and its number line are centred in
@@ -78,7 +115,6 @@ internal object ImagePreprocessor {
     // Card detection runs on a downscaled copy; 480 px keeps a card edge accurate
     // to a few source pixels without the connected-component pass getting costly.
     private const val CARD_ANALYSIS_LONG_SIDE = 480
-    private const val CARD_BACKGROUND_DISTANCE = 36f
     // A landscape card in a portrait live frame covers at most ~35% of it, and
     // ~8% when held at half the scan frame's width; 5% still leaves a still
     // about 1000 px across the card. False positives are left to edge support.
@@ -96,9 +132,6 @@ internal object ImagePreprocessor {
     private const val EDGE_PROBE_INSET = 0.15f
     private const val EDGE_PROFILE_POINTS = 5
     private const val EDGE_PROFILE_REACH = 0.012f
-    // Low enough for a light card on white paper; a lighting gradient changes
-    // by a few levels across one profile.
-    private const val EDGE_SUPPORT_DISTANCE = 18f
     private const val EDGE_SUPPORT_RATIO = 0.6f
     private const val MIN_SUPPORTED_SIDES = 3
     // Aspect band for "looks like an ID-1 card" once perspective is allowed for;
@@ -122,8 +155,6 @@ internal object ImagePreprocessor {
     // approxPolyDP tolerances, as fractions of the outline perimeter, tried
     // from tight to loose until a rounded card corner folds into one vertex.
     private val EDGE_POLY_EPSILONS = doubleArrayOf(0.02, 0.04, 0.06, 0.08)
-    private const val CANNY_LOW = 20.0
-    private const val CANNY_HIGH = 60.0
     // The live analysis view inside a 4:3 still: the analyzer keeps 92% of a
     // 16:9 frame, and 16:9 is 75% of 4:3 across the short side (0.92 x 0.75).
     private const val ANALYSIS_VIEW_LONG = 0.92f
@@ -263,9 +294,14 @@ internal object ImagePreprocessor {
      * found: a still is only worth reading as a card. The caller owns
      * [CardRegion.bitmap]; [source] stays the caller's too.
      */
-    internal fun rectifyStillCard(source: Bitmap, maxLongSide: Int): CardRegion? {
-        val quad = runCatching { detectCardQuad(source) ?: detectCardQuadInAnalysisView(source) }.getOrNull()
-            ?: return null
+    internal fun rectifyStillCard(
+        source: Bitmap,
+        maxLongSide: Int,
+        tuning: CardDetectionTuning = DEFAULT_CARD_DETECTION,
+    ): CardRegion? {
+        val quad = runCatching {
+            detectCardQuad(source, tuning) ?: detectCardQuadInAnalysisView(source, tuning)
+        }.getOrNull() ?: return null
         val rectified = runCatching { rectifyCard(source, quad, maxLongSide, margin = 0f) }.getOrNull()
             ?: return null
         return CardRegion(rectified, true, quad)
@@ -277,7 +313,10 @@ internal object ImagePreprocessor {
      * triggered the capture is. The wider still adds background at the sides
      * that can mislead both detectors. Coordinates map back to [source].
      */
-    private fun detectCardQuadInAnalysisView(source: Bitmap): CardQuad? {
+    private fun detectCardQuadInAnalysisView(
+        source: Bitmap,
+        tuning: CardDetectionTuning,
+    ): CardQuad? {
         val small = enforceMaxLongSide(source, STILL_VIEW_DETECT_LONG_SIDE)
         try {
             val landscape = small.width >= small.height
@@ -287,7 +326,7 @@ internal object ImagePreprocessor {
             val top = (small.height - cropHeight) / 2
             val crop = Bitmap.createBitmap(small, left, top, cropWidth, cropHeight)
             try {
-                val quad = detectCardQuad(crop) ?: return null
+                val quad = detectCardQuad(crop, tuning) ?: return null
                 val scale = source.width.toFloat() / small.width
                 return quad.translated(left.toFloat(), top.toFloat()).scaled(scale, scale)
             } finally {
@@ -316,7 +355,10 @@ internal object ImagePreprocessor {
     @Volatile
     internal var lastDetectionStage: DetectionStage = DetectionStage.NONE
 
-    internal fun detectCardQuad(source: Bitmap): CardQuad? {
+    internal fun detectCardQuad(
+        source: Bitmap,
+        tuning: CardDetectionTuning = DEFAULT_CARD_DETECTION,
+    ): CardQuad? {
         lastDetectionStage = DetectionStage.NONE
         if (source.width < 32 || source.height < 32) return null
         val analysis = enforceMaxLongSide(source, CARD_ANALYSIS_LONG_SIDE)
@@ -326,7 +368,7 @@ internal object ImagePreprocessor {
             val pixels = IntArray(width * height)
             analysis.getPixels(pixels, 0, width, 0, 0, width, height)
             val trace = StringBuilder()
-            val mask = buildCardMask(pixels, width, height)
+            val mask = buildCardMask(pixels, width, height, tuning.maskDistance)
             // The card must reach the middle of the frame. When the border
             // median is the card itself (a frame-filling photo), the mask marks
             // the background instead and the centre is empty, so warping would
@@ -342,13 +384,14 @@ internal object ImagePreprocessor {
             fun describe(quad: CardQuad?): String = when (quad) {
                 null -> "none"
                 else -> plausibilityFailure(quad, width, height)
-                    ?: "sup${edgeSupportSides(pixels, width, height, quad)}"
+                    ?: "sup${edgeSupportSides(pixels, width, height, quad, tuning.edgeSupportDistance)}"
             }
             // A contour that fails the shape checks must not shadow the Kotlin
             // component result: both read the same mask, but they can disagree
             // on which blob is largest when a shadow touches the card.
             val isCard = { quad: CardQuad ->
-                isPlausibleCardQuad(quad, width, height) && hasEdgeSupport(pixels, width, height, quad)
+                isPlausibleCardQuad(quad, width, height) &&
+                    hasEdgeSupport(pixels, width, height, quad, tuning.edgeSupportDistance)
             }
             val kotlinQuad = if (openCvQuad?.let(isCard) == true) null else cleaned?.let { kotlinLargestQuad(it, width, height) }
             val maskQuad = openCvQuad?.takeIf(isCard) ?: kotlinQuad?.takeIf(isCard)
@@ -363,7 +406,11 @@ internal object ImagePreprocessor {
             // hand breaks the border sample; its outline edges usually survive.
             val edgeQuad = if (maskQuad == null && OpenCvSupport.isAvailable()) {
                 trace.append(" edge ")
-                runCatching { openCvEdgeQuad(analysis, trace) { hasEdgeSupport(pixels, width, height, it) } }.getOrNull()
+                runCatching {
+                    openCvEdgeQuad(analysis, trace, tuning) {
+                        hasEdgeSupport(pixels, width, height, it, tuning.edgeSupportDistance)
+                    }
+                }.getOrNull()
             } else {
                 null
             }
@@ -649,7 +696,12 @@ internal object ImagePreprocessor {
      * dominate the estimate; the median rejects a card corner that reaches
      * into the ring.
      */
-    private fun buildCardMask(pixels: IntArray, width: Int, height: Int): ByteArray? {
+    private fun buildCardMask(
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        backgroundDistance: Float,
+    ): ByteArray? {
         val border = (minOf(width, height) / 24).coerceIn(2, 24)
         val redHistogram = IntArray(256)
         val greenHistogram = IntArray(256)
@@ -681,7 +733,7 @@ internal object ImagePreprocessor {
         val backgroundRed = medianFromHistogram(redHistogram, samples)
         val backgroundGreen = medianFromHistogram(greenHistogram, samples)
         val backgroundBlue = medianFromHistogram(blueHistogram, samples)
-        val thresholdSq = CARD_BACKGROUND_DISTANCE * CARD_BACKGROUND_DISTANCE
+        val thresholdSq = backgroundDistance * backgroundDistance
 
         val mask = ByteArray(pixels.size)
         var cardPixels = 0
@@ -816,7 +868,12 @@ internal object ImagePreprocessor {
      * innermost card-shaped one wins, so a card held over paper or a book is
      * preferred to the larger rectangle around it.
      */
-    private fun openCvEdgeQuad(analysis: Bitmap, trace: StringBuilder, supported: (CardQuad) -> Boolean): CardQuad? {
+    private fun openCvEdgeQuad(
+        analysis: Bitmap,
+        trace: StringBuilder,
+        tuning: CardDetectionTuning,
+        supported: (CardQuad) -> Boolean,
+    ): CardQuad? {
         val width = analysis.width
         val height = analysis.height
         val rgba = Mat()
@@ -828,12 +885,12 @@ internal object ImagePreprocessor {
         try {
             Utils.bitmapToMat(analysis, rgba)
             Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
-            Imgproc.GaussianBlur(gray, gray, Size(5.0, 5.0), 0.0)
+            Imgproc.GaussianBlur(gray, gray, Size(tuning.edgeBlur, tuning.edgeBlur), 0.0)
             // Low fixed thresholds: a light card on white paper changes by only
             // 20-40 grey levels at its edge. Brightness-scaled thresholds put that
             // out of reach on a bright desk; the blur keeps sensor noise below them,
             // and shape plus edge support filter the extra contours.
-            Imgproc.Canny(gray, edges, CANNY_LOW, CANNY_HIGH)
+            Imgproc.Canny(gray, edges, tuning.cannyLow, tuning.cannyHigh)
             Imgproc.morphologyEx(edges, edges, Imgproc.MORPH_CLOSE, kernel)
             Imgproc.findContours(edges, contours, hierarchy, Imgproc.RETR_LIST, Imgproc.CHAIN_APPROX_SIMPLE)
             val minPerimeter = 2.0 * (width + height) * MIN_CARD_EDGE_RATIO
@@ -1045,15 +1102,26 @@ internal object ImagePreprocessor {
      * changes little across a few pixels, so a quad traced around one by the
      * colour mask is rejected. Each side is probed at evenly spaced points away
      * from the rounded corners, with a short profile across the side; a probe
-     * counts when any two profile samples differ by [EDGE_SUPPORT_DISTANCE].
+     * counts when any two profile samples differ by the tuning's support distance.
      */
-    private fun hasEdgeSupport(pixels: IntArray, width: Int, height: Int, quad: CardQuad): Boolean =
-        edgeSupportSides(pixels, width, height, quad) >= MIN_SUPPORTED_SIDES
+    private fun hasEdgeSupport(
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        quad: CardQuad,
+        distance: Float,
+    ): Boolean = edgeSupportSides(pixels, width, height, quad, distance) >= MIN_SUPPORTED_SIDES
 
-    private fun edgeSupportSides(pixels: IntArray, width: Int, height: Int, quad: CardQuad): Int {
+    private fun edgeSupportSides(
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        quad: CardQuad,
+        distance: Float,
+    ): Int {
         val corners = listOf(quad.topLeft, quad.topRight, quad.bottomRight, quad.bottomLeft)
         val reach = (minOf(width, height) * EDGE_PROFILE_REACH).coerceAtLeast(2f)
-        val thresholdSq = EDGE_SUPPORT_DISTANCE * EDGE_SUPPORT_DISTANCE
+        val thresholdSq = distance * distance
         val profile = IntArray(EDGE_PROFILE_POINTS)
         var supportedSides = 0
         for (side in corners.indices) {
@@ -1238,6 +1306,46 @@ internal object ImagePreprocessor {
     // ---------------------------------------------------------------------
 
     /** Integral-image local-mean threshold: strokes become black on white. */
+    /**
+     * Adaptive threshold over an already-grayscale buffer: a pixel darker than
+     * its local mean by [bias] becomes black, everything else white. Used by
+     * the ID-card variants, where strokes must stay dark and the card face
+     * light; the bank-card filters use their own deviation rule below.
+     */
+    internal fun adaptiveThresholdGray(
+        gray: IntArray,
+        width: Int,
+        height: Int,
+        radius: Int,
+        bias: Int,
+    ): Bitmap {
+        val stride = width + 1
+        val integral = LongArray((width + 1) * (height + 1))
+        for (y in 0 until height) {
+            var rowSum = 0L
+            for (x in 0 until width) {
+                rowSum += gray[y * width + x]
+                integral[(y + 1) * stride + x + 1] = integral[y * stride + x + 1] + rowSum
+            }
+        }
+        val output = IntArray(gray.size)
+        for (y in 0 until height) {
+            val top = (y - radius).coerceAtLeast(0)
+            val bottom = (y + radius + 1).coerceAtMost(height)
+            for (x in 0 until width) {
+                val left = (x - radius).coerceAtLeast(0)
+                val right = (x + radius + 1).coerceAtMost(width)
+                val sum = integral[bottom * stride + right] - integral[top * stride + right] -
+                    integral[bottom * stride + left] + integral[top * stride + left]
+                val mean = sum.toFloat() / ((right - left) * (bottom - top))
+                output[y * width + x] = if (gray[y * width + x] < mean - bias) Color.BLACK else Color.WHITE
+            }
+        }
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
+            setPixels(output, 0, width, 0, 0, width, height)
+        }
+    }
+
     private fun adaptiveThresholdBitmap(source: Bitmap, threshold: Int): Bitmap {
         val width = source.width
         val height = source.height

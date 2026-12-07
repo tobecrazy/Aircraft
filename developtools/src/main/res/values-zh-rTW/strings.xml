@@ -187,7 +187,6 @@ UA：%5$s
     <string name="card_scan_copy_id">複製身分證號</string>
     <string name="card_scan_copy_details">複製資料</string>
     <string name="card_scan_rescan">重新掃描</string>
-    <string name="card_scan_privacy_note">僅裝置端辨識：卡號不會儲存或上傳。</string>
     <string name="card_scan_mode_bank">銀行卡</string>
     <string name="card_scan_mode_id">身分證</string>
     <string name="card_scan_field_name">姓名</string>

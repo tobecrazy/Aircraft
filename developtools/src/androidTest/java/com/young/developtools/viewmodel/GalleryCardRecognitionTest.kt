@@ -9,10 +9,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.mlkit.vision.common.InputImage
+import com.young.developtools.R
 import com.young.developtools.data.isLuhnValid
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,6 +48,27 @@ class GalleryCardRecognitionTest {
             model.recognizeImage(InputImage.fromBitmap(bitmap, 0), bitmap)
             val result = withTimeout(60_000) { model.uiState.first { !it.isImageRecognitionInProgress } }
             assertTrue("Gallery OCR did not recover the complete synthetic number", result.bankCard?.number == expected)
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test
+    fun restoresTheCameraWhenThePickedImageHasNoCard() = runBlocking {
+        val bitmap = Bitmap.createBitmap(640, 400, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).drawColor(Color.BLACK)
+        val store = ViewModelStore()
+        try {
+            val model = ViewModelProvider.create(store, CardScanViewModel.Factory())[CardScanViewModel::class]
+            model.startImagePick()
+            model.recognizeImage(InputImage.fromBitmap(bitmap, 0), bitmap)
+
+            val result = withTimeout(60_000) {
+                model.uiState.first { !it.isImageRecognitionInProgress }
+            }
+            assertFalse("the preview must return to the camera", result.isGalleryScan)
+            assertNull("the blocking error card must be cleared", result.errorRes)
+            assertNotNull("the failure is still reported as a message", result.messageRes)
         } finally {
             store.clear()
         }

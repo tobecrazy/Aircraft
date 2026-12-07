@@ -147,6 +147,13 @@ private fun extractIdNumber(ordered: List<OcrLine>): String? {
     return null
 }
 
+/**
+ * Reads only the checksum-valid number, for a targeted pass over the printed
+ * number band. Returns null when no run passes the checksum.
+ */
+fun parseIdCardNumber(lines: List<OcrLine>): String? =
+    extractIdNumber(lines.filter { it.text.isNotBlank() })
+
 private fun cleanName(raw: String): String {
     var cleaned = raw.filter { it in '\u4e00'..'\u9fa5' || it == '·' }
     // A mis-grouped row can append the next label ("张三性别男"); cut there
@@ -217,15 +224,20 @@ private const val PORTRAIT_COLUMN_START = 0.72f
 private const val MAX_ADDRESS_LENGTH = 80
 
 /**
- * Parses the portrait side. Returns null unless a checksum-valid number was
- * read: without it the frame is untrustworthy and must not enter the vote.
+ * Parses the portrait side. Returns null unless a checksum-valid number is
+ * known: without it the frame is untrustworthy and must not enter the vote.
+ * [knownIdNumber] is a number read by a dedicated pass over the printed number
+ * band; when it is valid it is authoritative, because the full-card pass often
+ * misreads one digit of the small number line.
  */
-fun parseIdCardPortrait(lines: List<OcrLine>): IdCardPortrait? {
+fun parseIdCardPortrait(lines: List<OcrLine>, knownIdNumber: String? = null): IdCardPortrait? {
     val ordered = lines
         .filter { it.text.isNotBlank() }
         .sortedWith(compareBy({ it.top }, { it.left }))
     if (ordered.isEmpty()) return null
-    val idNumber = extractIdNumber(ordered) ?: return null
+    val idNumber = knownIdNumber?.takeIf(::isIdNumberValid)
+        ?: extractIdNumber(ordered)
+        ?: return null
     val texts = ordered.map { it.text.stripSpaces() }
     return IdCardPortrait(
         name = extractName(ordered),
