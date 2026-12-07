@@ -240,6 +240,8 @@ UA：%5$s
     <string name="card_scan_bank_citi">花旗銀行</string>
     <string name="develop_settings_ai_model_button">裝置端 AI 模型 (Gemma 4)</string>
     <string name="develop_settings_ai_model_summary">匯入並切換卡片辨識使用的端側 Gemma 模型。</string>
+    <string name="internal_tool_nfc_title">NFC 銀行卡</string>
+    <string name="internal_tool_nfc_summary">將感應式銀行卡讀取卡號與有效期限，支援一鍵複製。</string>
     <string name="camera_scan_back">返回</string>
     <string name="camera_scan_permission_hint">實時掃碼需要相機許可權。</string>
     <string name="camera_scan_grant">授予相機許可權</string>
@@ -308,6 +310,7 @@ UA：%5$s
     <string name="banner_details_source_label">來源</string>
     <string name="banner_details_source_local">本地資源</string>
     <string name="banner_details_source_network">網路圖片</string>
+    <string name="banner_details_source_generated">本機產生圖片</string>
     <string name="banner_details_filename_label">檔名</string>
     <string name="banner_details_save_success">圖片已儲存</string>
     <string name="banner_details_save_failed">無法儲存圖片</string>

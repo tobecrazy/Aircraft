@@ -51,8 +51,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -421,7 +425,8 @@ private fun ErrorCard(
             text = message,
             color = TextSubtle,
             fontSize = 13.sp,
-            fontFamily = FontFamily.Monospace
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         )
         Button(
             onClick = onPrimary,
@@ -463,7 +468,8 @@ private fun ResultCard(
                 color = AccentGreen,
                 fontSize = 14.sp,
                 lineHeight = 18.sp,
-                fontFamily = FontFamily.Monospace
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -494,5 +500,44 @@ private fun ResultCard(
                 Text(stringResource(R.string.camera_scan_rescan), fontSize = 13.sp)
             }
         }
+    }
+}
+@Preview(name = "Camera scan permission", showBackground = true, backgroundColor = 0xFF0F1118, widthDp = 400, heightDp = 860)
+@Composable
+private fun CameraScanPermissionPreview() {
+    AircraftTheme {
+        CameraScanScreen(
+            uiState = CameraScanUiState(),
+            hasCameraPermission = false,
+            onBarcodeDetected = {},
+            onCameraError = {},
+            onSwitchLens = {},
+            onLensUnavailable = {},
+            onGrantPermission = {},
+            onOpenAppSettings = {},
+            onCopy = {},
+            onRescan = {},
+            onBack = {}
+        )
+    }
+}
+
+@Preview(name = "Camera scan result", showBackground = true, backgroundColor = 0xFF0F1118, widthDp = 400, heightDp = 860)
+@Composable
+private fun CameraScanResultPreview() {
+    AircraftTheme {
+        CameraScanScreen(
+            uiState = CameraScanUiState(result = "https://example.com/a?b=1"),
+            hasCameraPermission = true,
+            onBarcodeDetected = {},
+            onCameraError = {},
+            onSwitchLens = {},
+            onLensUnavailable = {},
+            onGrantPermission = {},
+            onOpenAppSettings = {},
+            onCopy = {},
+            onRescan = {},
+            onBack = {}
+        )
     }
 }

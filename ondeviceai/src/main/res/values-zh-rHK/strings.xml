@@ -65,6 +65,7 @@
     <string name="ai_chat_attach">加入圖片</string>
     <string name="ai_chat_model_label">模型</string>
     <string name="ai_chat_qr_code">二維碼</string>
+    <string name="ai_chat_qr_open_details">查看圖片詳情</string>
     <string name="ai_chat_skill_no_vision">目前模型只處理文字，無法附加圖片。</string>
     <string name="ai_chat_remove_image">移除圖片</string>
     <string name="ai_chat_new_chat">新對話</string>

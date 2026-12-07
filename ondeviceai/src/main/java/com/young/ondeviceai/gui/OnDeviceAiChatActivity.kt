@@ -104,9 +104,12 @@ import com.young.ondeviceai.ui.theme.FlashCritical
 import com.young.ondeviceai.ui.theme.TextBody
 import com.young.ondeviceai.ui.theme.TextBright
 import com.young.ondeviceai.ui.theme.TextSubtle
-import com.young.ondeviceai.utils.OnDeviceAiGate
-import com.young.ondeviceai.viewmodel.ChatTurn
 import com.young.ondeviceai.skill.qrcode.ZxingQrCodeGenerator
+import com.young.ondeviceai.skill.qrcode.pngDataUri
+import com.young.ondeviceai.utils.GeneratedImage
+import com.young.ondeviceai.utils.OnDeviceAiGate
+import com.young.ondeviceai.utils.OnDeviceAiHost
+import com.young.ondeviceai.viewmodel.ChatTurn
 import com.young.ondeviceai.viewmodel.OnDeviceAiChatUiState
 import com.young.ondeviceai.viewmodel.OnDeviceAiChatViewModel
 import kotlinx.coroutines.launch
@@ -114,6 +117,7 @@ import kotlinx.coroutines.launch
 private val ComposerShape = RoundedCornerShape(26.dp)
 private val BubbleShape = RoundedCornerShape(18.dp)
 private val PreviewShape = RoundedCornerShape(12.dp)
+private val QrShape = RoundedCornerShape(10.dp)
 
 /**
  * Local AI chat page: sends prompts (and an optional image) to the installed
@@ -151,6 +155,18 @@ class OnDeviceAiChatActivity : BaseOnDeviceAiActivity() {
         if (::viewModel.isInitialized) viewModel.refreshModel()
     }
 
+    /**
+     * Hands a generated code to the shared image-details screen. The PNG travels
+     * as a data URI, so tapping the bubble never writes anything to disk.
+     */
+    private fun openQrDetails(content: String) {
+        val dataUri = qrRenderer.pngDataUri(content) ?: return
+        OnDeviceAiHost.openGeneratedImage?.invoke(
+            this,
+            GeneratedImage(name = QR_FILE_NAME, description = content, dataUri = dataUri),
+        )
+    }
+
     override fun initializeUI() {
         // Use SystemBarStyle.dark on both bars so the system always renders light icons,
         // even when the device is in light mode: this screen is always dark.
@@ -179,6 +195,7 @@ class OnDeviceAiChatActivity : BaseOnDeviceAiActivity() {
                     onDraftChange = viewModel::onDraftChange,
                     onPickImage = { imagePicker.launch("image/*") },
                     onRemoveImage = viewModel::removeAttachment,
+                    onOpenQrDetails = ::openQrDetails,
                     onSend = viewModel::send,
                     onStop = viewModel::stop,
                     onApplyConfig = viewModel::applyConfig,
@@ -201,6 +218,7 @@ internal fun OnDeviceAiChatScreen(
     onDraftChange: (String) -> Unit,
     onPickImage: () -> Unit,
     onRemoveImage: () -> Unit,
+    onOpenQrDetails: (String) -> Unit,
     onSend: () -> Unit,
     onStop: () -> Unit,
     onApplyConfig: (ChatConfig) -> Unit,
@@ -237,7 +255,7 @@ internal fun OnDeviceAiChatScreen(
             if (uiState.turns.isEmpty()) {
                 ChatEmptyState(uiState = uiState)
             } else {
-                ChatTurnList(turns = uiState.turns)
+                ChatTurnList(turns = uiState.turns, onOpenQrDetails = onOpenQrDetails)
             }
         }
         ChatComposer(
@@ -503,7 +521,7 @@ private fun ChatEmptyState(uiState: OnDeviceAiChatUiState) {
 }
 
 @Composable
-private fun ChatTurnList(turns: List<ChatTurn>) {
+private fun ChatTurnList(turns: List<ChatTurn>, onOpenQrDetails: (String) -> Unit) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     // A drag is the user reading back, so following the stream stops. Scrolling
@@ -541,7 +559,9 @@ private fun ChatTurnList(turns: List<ChatTurn>) {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 76.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(turns, key = { it.id }) { turn -> ChatBubble(turn = turn) }
+            items(turns, key = { it.id }) { turn ->
+                ChatBubble(turn = turn, onOpenQrDetails = onOpenQrDetails)
+            }
         }
         if (showJumpToLatest) {
             SmallFloatingActionButton(
@@ -576,12 +596,19 @@ private fun ChatTurnList(turns: List<ChatTurn>) {
  * the image is identical to the one the tool encoded.
  */
 @Composable
-private fun QrCodeImage(content: String) {
+private fun QrCodeImage(content: String, onClick: () -> Unit) {
     val bitmap = remember(content) { qrRenderer.encode(content) }
     Surface(
         color = Color.White,
-        shape = RoundedCornerShape(10.dp),
-        modifier = Modifier.testTag("img_chat_qr")
+        shape = QrShape,
+        modifier = Modifier
+            .testTag("img_chat_qr")
+            .clip(QrShape)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = stringResource(R.string.ai_chat_qr_open_details),
+                onClick = onClick
+            )
     ) {
         if (bitmap == null) {
             Text(
@@ -609,11 +636,14 @@ private val qrRenderer = ZxingQrCodeGenerator()
 /** File names read better without the format suffix in the model menu. */
 private const val MODEL_SUFFIX = ".litertlm"
 
+/** Name shown on the details screen; the extension is the download's. */
+private const val QR_FILE_NAME = "qrcode.png"
+
 /** Far past any list height: `scrollToItem` clamps it to the end. */
 private const val SCROLL_TO_END = 100_000
 
 @Composable
-private fun ChatBubble(turn: ChatTurn) {
+private fun ChatBubble(turn: ChatTurn, onOpenQrDetails: (String) -> Unit) {
     val fromUser = turn.fromUser
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -636,7 +666,9 @@ private fun ChatBubble(turn: ChatTurn) {
                 .testTag(if (fromUser) "bubble_user" else "bubble_model"),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            turn.qrContent?.let { content -> QrCodeImage(content) }
+            turn.qrContent?.let { content ->
+                QrCodeImage(content = content, onClick = { onOpenQrDetails(content) })
+            }
             turn.attachment?.let { attachment ->
                 Image(
                     bitmap = attachment.bitmap.asImageBitmap(),
@@ -876,6 +908,7 @@ private fun OnDeviceAiChatEmptyPreview() {
             onDraftChange = {},
             onPickImage = {},
             onRemoveImage = {},
+            onOpenQrDetails = {},
             onSend = {},
             onStop = {},
             onApplyConfig = {},
@@ -907,6 +940,7 @@ private fun OnDeviceAiChatConversationPreview() {
             onDraftChange = {},
             onPickImage = {},
             onRemoveImage = {},
+            onOpenQrDetails = {},
             onSend = {},
             onStop = {},
             onApplyConfig = {},

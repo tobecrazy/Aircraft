@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nfc_card_title">NFC bank card</string>
+    <string name="nfc_card_subtitle">Read the card number and expiry from a contactless bank card.</string>
+    <string name="nfc_state_unsupported_title">NFC is not available</string>
+    <string name="nfc_state_unsupported_message">This device has no NFC reader. Use the camera scanner instead.</string>
+    <string name="nfc_state_disabled_title">NFC is turned off</string>
+    <string name="nfc_state_disabled_message">Turn on NFC in system settings, then come back and hold the card against the phone.</string>
+    <string name="nfc_open_settings">Open NFC settings</string>
+    <string name="nfc_waiting_title">Hold the card against the phone</string>
+    <string name="nfc_waiting_hint">Place a contactless bank card on the NFC area on the back of the phone. UnionPay, Visa, Mastercard, JCB and American Express cards are supported.</string>
+    <string name="nfc_reading_title">Reading the card…</string>
+    <string name="nfc_success_title">Card read</string>
+    <string name="nfc_label_card_number">Card number</string>
+    <string name="nfc_label_expiry">Valid through</string>
+    <string name="nfc_show_number">Show</string>
+    <string name="nfc_hide_number">Hide</string>
+    <string name="nfc_copy_number">Copy number</string>
+    <string name="nfc_copy_expiry">Copy expiry</string>
+    <string name="nfc_copy_all">Copy all</string>
+    <string name="nfc_copied">Copied. The clipboard clears in 60 seconds.</string>
+    <string name="nfc_expiry_unknown">Not read</string>
+    <string name="nfc_fallback_ocr">Scan with the camera instead</string>
+    <string name="nfc_retry">Try again</string>
+    <string name="nfc_read_again">Read another card</string>
+    <string name="nfc_privacy_note">The number and expiry stay on this device. They are never uploaded or saved.</string>
+    <string name="nfc_failure_card_lost">The card moved away too early. Hold it still and try again.</string>
+    <string name="nfc_failure_timeout">The card did not respond in time. Try again.</string>
+    <string name="nfc_failure_not_supported">This card does not support contactless reading.</string>
+    <string name="nfc_failure_no_payment_app">No payment application was found. The card may not support contactless payments.</string>
+    <string name="nfc_failure_restricted">The issuing bank blocked reading the card details.</string>
+    <string name="nfc_failure_invalid_card">The card details were incomplete or failed validation. Try again.</string>
+    <string name="nfc_failure_read_error">The card could not be read. Hold it still and try again.</string>
+    <string name="nfc_back">Back</string>
+</resources>

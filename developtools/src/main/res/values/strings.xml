@@ -240,6 +240,8 @@ Installed browsers:
     <string name="card_scan_bank_citi">Citibank</string>
     <string name="develop_settings_ai_model_button">On-device AI model (Gemma 4)</string>
     <string name="develop_settings_ai_model_summary">Import and switch the on-device Gemma model used for card reading.</string>
+    <string name="internal_tool_nfc_title">NFC bank card</string>
+    <string name="internal_tool_nfc_summary">Read the number and expiry from a contactless card, then copy them.</string>
     <string name="camera_scan_back">Back</string>
     <string name="camera_scan_permission_hint">Camera access is required for live QR scanning.</string>
     <string name="camera_scan_grant">Grant Camera Access</string>
@@ -308,6 +310,7 @@ Installed browsers:
     <string name="banner_details_source_label">Source</string>
     <string name="banner_details_source_local">Local resource</string>
     <string name="banner_details_source_network">Network image</string>
+    <string name="banner_details_source_generated">Generated image</string>
     <string name="banner_details_filename_label">File name</string>
     <string name="banner_details_save_success">Image saved</string>
     <string name="banner_details_save_failed">Unable to save image</string>

@@ -153,6 +153,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -206,6 +207,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
+import kotlin.time.Duration.Companion.milliseconds
 import android.util.Size as CameraSize
 
 /** Keep most of the preview in either dimension so the card number stays inside the OCR crop. */
@@ -395,7 +397,7 @@ class CardScanActivity : BaseAircraftActivity() {
         )
         clearClipboardJob?.cancel()
         clearClipboardJob = lifecycleScope.launch {
-            delay(60_000)
+            delay(60_000.milliseconds)
             clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
         }
         ThemedMessage.makeText(this, R.string.qr_code_tool_copied, ThemedMessage.LENGTH_SHORT).show()
@@ -2205,5 +2207,32 @@ private fun ResultButtons(
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+@Preview(name = "Card scan permission", showBackground = true, backgroundColor = 0xFF0F1118, widthDp = 400, heightDp = 860)
+@Composable
+private fun CardScanPermissionPreview() {
+    AircraftTheme {
+        CardScanScreen(
+            uiState = CardScanUiState(),
+            hasCameraPermission = false,
+            onSelectType = {},
+            onFrame = {},
+            onStill = {},
+            onStillFailed = {},
+            onHint = {},
+            onCameraError = {},
+            onSwitchLens = {},
+            onLensUnavailable = {},
+            onGrantPermission = {},
+            onOpenAppSettings = {},
+            onPickImage = {},
+            onManageAiModel = {},
+            onCopy = {},
+            onCompletePartial = { false },
+            onRescan = {},
+            onBack = {}
+        )
     }
 }

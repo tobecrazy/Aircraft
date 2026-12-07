@@ -233,3 +233,25 @@ class QrCodeToolSet(
 2. **工具名会被转成 snake_case**（`generateQrCode` → `generate_qr_code`），库内部按同一 schema 匹配，业务代码不需要处理。
 3. **自动模式下看不到 tool-call 消息**，判断"模型是否调用"只能看 sink 是否收到内容；`ToolCallDiagnosticTest` 用 `AUTOMATIC_TOOL_CALLING = false` 保留了这个观测手段。
 4. `QrToolCallAcceptanceTest` 在真机上通过（1 test, 0 failed, 0 ignored），断言 sink 收到的内容与用户原文一致。
+
+### 如何在 release 包上验证工具调用
+
+R8 会重命名 `ChatSkill` 等类，而验收用例要按名字构造它们，所以跑 release 验证需要两步临时调整：
+
+1. `ondeviceai/consumer-rules.pro` 永久保留 `ToolSet` 实现、skill 公共 API、`GemmaOnDeviceReader`/`ChatToolset`/`ChatConfig`（前两项是反射契约，后三项让验收用例能按名构造）。
+2. 临时在 `app/build.gradle.kts` 的 `android {}` 里加 `testBuildType = "release"`，然后：
+
+```
+./gradlew :app:assembleRelease :app:assembleReleaseAndroidTest -x :app:uploadCrashlyticsMappingFileRelease
+adb uninstall com.young.aircraft && adb uninstall com.young.aircraft.test   # 签名不同，必须先卸
+adb install app/build/outputs/apk/release/app-release.apk
+adb install app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
+# 模型目录随卸载被清掉；release 包不可 run-as，用 adb push 或应用内导入恢复：
+adb shell mkdir -p /sdcard/Android/data/com.young.aircraft/files
+adb push ~/Downloads/gemma-4-E2B-it.litertlm /sdcard/Android/data/com.young.aircraft/files/
+adb shell am instrument -w -e class com.young.aircraft.QrToolCallAcceptanceTest \
+  com.young.aircraft.test/androidx.test.runner.AndroidJUnitRunner
+adb logcat -d | grep ACCEPT   # 期望 tool-chars=25 matched=true
+```
+
+跑完把 `testBuildType` 改回去并重新 `assembleRelease`，交付包才与常规配置一致。release 包关闭了 `AiLog`，只能用测试里的 `ACCEPT` 输出和 `OK (1 test)` 判断结果。

@@ -69,6 +69,15 @@ class ShowImageDetailsViewModel(
                                     }
                                 }
                             }
+                            is ImageDetailsSource.Generated -> {
+                                val bytes = DataUriUtils.decodeBytes(source.dataUri)
+                                if (bytes == null) {
+                                    false
+                                } else {
+                                    output.write(bytes)
+                                    true
+                                }
+                            }
                         }
                     } ?: false
                 }.getOrDefault(false)

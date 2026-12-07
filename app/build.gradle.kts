@@ -30,8 +30,8 @@ android {
 
     defaultConfig {
         applicationId = "com.young.aircraft"
-        versionCode = 37
-        versionName = "1.7.0"
+        versionCode = 38
+        versionName = "1.7.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         signingConfig = signingConfigs.getByName("release")
     }
@@ -150,6 +150,7 @@ dependencies {
     implementation(project(":richtexteditor"))
     implementation(project(":supperbanner"))
     implementation(project(":developtools"))
+    implementation(project(":ondeviceai"))
 
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)

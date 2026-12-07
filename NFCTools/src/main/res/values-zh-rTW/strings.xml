@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nfc_card_title">NFC 銀行卡</string>
+    <string name="nfc_card_subtitle">將感應式銀行卡貼近手機背面，讀取卡號與有效期限。</string>
+    <string name="nfc_state_unsupported_title">未偵測到 NFC</string>
+    <string name="nfc_state_unsupported_message">本裝置沒有 NFC 讀卡機，請改用相機掃描。</string>
+    <string name="nfc_state_disabled_title">NFC 未開啟</string>
+    <string name="nfc_state_disabled_message">請在系統設定中開啟 NFC，然後返回並將銀行卡貼近手機。</string>
+    <string name="nfc_open_settings">開啟 NFC 設定</string>
+    <string name="nfc_waiting_title">請將銀行卡貼在手機背面</string>
+    <string name="nfc_waiting_hint">將支援感應付款的銀行卡貼在手機背面的 NFC 區域。支援銀聯、Visa、Mastercard、JCB 與 American Express。</string>
+    <string name="nfc_reading_title">正在讀取卡片…</string>
+    <string name="nfc_success_title">讀取成功</string>
+    <string name="nfc_label_card_number">卡號</string>
+    <string name="nfc_label_expiry">有效期限</string>
+    <string name="nfc_show_number">顯示</string>
+    <string name="nfc_hide_number">隱藏</string>
+    <string name="nfc_copy_number">複製卡號</string>
+    <string name="nfc_copy_expiry">複製有效期限</string>
+    <string name="nfc_copy_all">複製全部</string>
+    <string name="nfc_copied">已複製，60 秒後自動清除剪貼簿。</string>
+    <string name="nfc_expiry_unknown">未讀取到</string>
+    <string name="nfc_fallback_ocr">改用相機掃描</string>
+    <string name="nfc_retry">重試</string>
+    <string name="nfc_read_again">讀取另一張卡</string>
+    <string name="nfc_privacy_note">卡號與有效期限只在本機顯示，不會上傳或儲存。</string>
+    <string name="nfc_failure_card_lost">卡片移開太早，請貼穩後重試。</string>
+    <string name="nfc_failure_timeout">讀取逾時，請重試。</string>
+    <string name="nfc_failure_not_supported">此卡不支援感應式讀取。</string>
+    <string name="nfc_failure_no_payment_app">找不到支付應用程式，此卡可能不支援感應付款。</string>
+    <string name="nfc_failure_restricted">發卡行限制了卡號資訊讀取。</string>
+    <string name="nfc_failure_invalid_card">卡片資訊不完整或驗證失敗，請重試。</string>
+    <string name="nfc_failure_read_error">讀取失敗，請貼穩後重試。</string>
+    <string name="nfc_back">返回</string>
+</resources>
