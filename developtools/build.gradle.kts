@@ -29,6 +29,7 @@ dependencies {
     implementation(project(":richtexteditor"))
     implementation(project(":supperbanner"))
     implementation(project(":ondeviceai"))
+    implementation(project(":NFCTools"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

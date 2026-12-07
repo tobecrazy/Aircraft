@@ -60,7 +60,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,6 +75,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.young.developtools.R
+import com.young.developtools.data.BannerDetails
 import com.young.developtools.data.BannerDetailsIntentContract
 import com.young.developtools.data.BannerDetailsSource
 import com.young.developtools.ui.maxContentWidth
@@ -338,7 +343,8 @@ private fun FullImagePanel(
                     Text(
                         text = stringResource(R.string.banner_details_image_failed),
                         color = TextSubtle,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
                 }
             }
@@ -475,7 +481,8 @@ private fun SavingPanel() {
                 color = TextBright,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.labelMedium
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
             LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth(),
@@ -483,5 +490,25 @@ private fun SavingPanel() {
                 trackColor = Color(0xFF24362F)
             )
         }
+    }
+}
+@Preview(name = "Banner details", showBackground = true, backgroundColor = 0xFF0F1118, widthDp = 400, heightDp = 900)
+@Composable
+private fun BannerDetailsScreenPreview() {
+    val context = LocalContext.current
+    val details = BannerDetails(
+        name = "background.jpg",
+        description = "Preview",
+        source = BannerDetailsSource.Local(R.drawable.background)
+    )
+    AircraftTheme {
+        BannerDetailsScreen(
+            uiState = BannerDetailsUiState(
+                details = details,
+                imageModel = details.toImageModel(context)
+            ),
+            onBack = {},
+            onDownload = {}
+        )
     }
 }

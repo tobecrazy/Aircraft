@@ -85,6 +85,7 @@ import com.young.developtools.ui.theme.TextBody
 import com.young.developtools.ui.theme.TextBright
 import com.young.developtools.ui.theme.TextSubtle
 import com.young.developtools.utils.DeveloperMode
+import com.young.nfctools.gui.NfcCardActivity
 import com.young.ondeviceai.gui.OnDeviceAiSettingsActivity
 import com.young.developtools.viewmodel.DevelopSettingsViewModel
 import com.young.supperbanner.SupperBannerConfig
@@ -125,6 +126,15 @@ class DevelopSettingsActivity : BaseAircraftActivity() {
     private var invincible by mutableStateOf(false)
     private var versionBadgeClickCount = 0
 
+    // NFC screen hands control back when the user prefers the camera scanner.
+    private val nfcLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (NfcCardActivity.fallbackRequested(result.resultCode, result.data)) {
+            startActivity(Intent(this, CardScanActivity::class.java))
+        }
+    }
+
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -160,6 +170,9 @@ class DevelopSettingsActivity : BaseAircraftActivity() {
                     onOpenCameraScan = { startActivity(Intent(this, CameraScanActivity::class.java)) },
                     onOpenCardScan = { startActivity(Intent(this, CardScanActivity::class.java)) },
                     onOpenAiModel = { startActivity(Intent(this, OnDeviceAiSettingsActivity::class.java)) },
+                    onOpenNfc = {
+                        nfcLauncher.launch(Intent(this, NfcCardActivity::class.java))
+                    },
                     onOpenApiDebug = { startActivity(Intent(this, ApiDebugToolActivity::class.java)) },
                     onOpenPdfReader = { startActivity(Intent(this, PdfReaderActivity::class.java)) },
                     onOpenBannerItem = { item ->
@@ -273,6 +286,7 @@ internal fun DevelopSettingsScreen(
     onOpenCameraScan: () -> Unit,
     onOpenCardScan: () -> Unit,
     onOpenAiModel: () -> Unit,
+    onOpenNfc: () -> Unit,
     onOpenApiDebug: () -> Unit,
     onOpenPdfReader: () -> Unit,
     onOpenBannerItem: (SupperBannerItem) -> Unit,
@@ -574,6 +588,13 @@ internal fun DevelopSettingsScreen(
                         summaryRes = R.string.develop_settings_ai_model_summary,
                         onClick = onOpenAiModel,
                         modifier = Modifier.testTag("btn_ai_model")
+                    )
+                    ToolRowDivider()
+                    InternalToolRow(
+                        titleRes = R.string.internal_tool_nfc_title,
+                        summaryRes = R.string.internal_tool_nfc_summary,
+                        onClick = onOpenNfc,
+                        modifier = Modifier.testTag("btn_nfc_card")
                     )
                     ToolRowDivider()
                     InternalToolRow(

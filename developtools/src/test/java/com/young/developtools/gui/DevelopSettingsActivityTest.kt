@@ -15,6 +15,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.young.developtools.R
 import com.young.developtools.DevTools
 import com.young.developtools.utils.DevPrefs
+import com.young.nfctools.gui.NfcCardActivity
 import com.young.ondeviceai.gui.OnDeviceAiSettingsActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -123,6 +124,17 @@ class DevelopSettingsActivityTest {
                 assertTrue(root(activity).clickOnTag("btn_ai_model"))
                 val started = shadowOf(activity).nextStartedActivity
                 assertEquals(OnDeviceAiSettingsActivity::class.java.name, started?.component?.className)
+            }
+        }
+    }
+
+    @Test
+    fun `internal tools entry opens the NFC card reader`() {
+        ActivityScenario.launch(DevelopSettingsActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                assertTrue(root(activity).clickOnTag("btn_nfc_card"))
+                val started = shadowOf(activity).nextStartedActivity
+                assertEquals(NfcCardActivity::class.java.name, started?.component?.className)
             }
         }
     }

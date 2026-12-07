@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.NFC" />
+
+    <!-- Optional so devices without an NFC reader can still install the app;
+         the screen falls back to camera scanning at runtime. -->
+    <uses-feature
+        android:name="android.hardware.nfc"
+        android:required="false" />
+
+    <!-- Theme.Aircraft.Common resolves from :app at merge time. -->
+    <application>
+        <activity
+            android:name=".gui.NfcCardActivity"
+            android:exported="false"
+            android:label="@string/nfc_card_title"
+            android:theme="@style/Theme.Aircraft.Common" />
+    </application>
+
+</manifest>

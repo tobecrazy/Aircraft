@@ -45,6 +45,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -217,7 +220,8 @@ internal fun AppListBody(apps: List<InstalledApp>?, loadFailed: Boolean) {
                     text = stringResource(R.string.develop_settings_assistant_unavailable),
                     color = colors.onSurface,
                     fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
 
                 apps == null -> CircularProgressIndicator(color = colors.primary)
@@ -226,7 +230,8 @@ internal fun AppListBody(apps: List<InstalledApp>?, loadFailed: Boolean) {
                     text = stringResource(R.string.develop_settings_assistant_apps_empty),
                     color = TextSubtle,
                     fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
 
                 else -> LazyColumn(

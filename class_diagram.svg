@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="6580" viewBox="0 0 1800 6580" font-family="'Segoe UI', Arial, sans-serif" font-size="11">
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="6960" viewBox="0 0 1800 6960" font-family="'Segoe UI', Arial, sans-serif" font-size="11">
   <defs>
     <marker id="arrow-inherit" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
       <path d="M0,0 L12,4 L0,8 Z" fill="none" stroke="#555" stroke-width="1.2"/>
@@ -55,7 +55,7 @@
 
   <!-- Title -->
   <text x="900" y="30" text-anchor="middle" font-size="22" font-weight="bold" fill="#333">Aircraft — Class Diagram</text>
-  <text x="900" y="46" text-anchor="middle" font-size="10" fill="#666">Modules: :app + :developtools + :ondeviceai + :richtexteditor AAR + :supperbanner AAR + build-logic (convention plugins) · Gradle Kotlin DSL + version catalog · FileProvider paths = Pictures/, Download/, cache</text>
+  <text x="900" y="46" text-anchor="middle" font-size="10" fill="#666">Modules: :app + :developtools + :ondeviceai + :NFCTools + :richtexteditor AAR + :supperbanner AAR + build-logic (convention plugins) · Gradle Kotlin DSL + version catalog · FileProvider paths = Pictures/, Download/, cache</text>
 
   <!-- Legend -->
   <g transform="translate(1380, 45)">
@@ -2908,5 +2908,153 @@
        assets/modelconfig.json, HttpModelDownloader with ranged resume and SHA-256 verification).
        GemmaOnDeviceReader implements both OnDeviceAiReader and OnDeviceAiChat under one Mutex.
        :developtools keeps only the card prompts/reply gates and now depends on :ondeviceai. -->
+
+
+  <!-- ==================== 2026-12-07 SYNC BAND ==================== -->
+  <!-- :NFCTools added as a self-contained NFC bank-card reader module. -->
+  <rect x="20" y="6545" width="1760" height="390" rx="10" fill="none" stroke="#00838f" stroke-width="1" stroke-dasharray="8,4" opacity="0.5"/>
+  <text x="35" y="6568" font-size="11" font-weight="bold" fill="#00838f" opacity="0.8">:NFCTools — NFC bank-card reader (2026-12-07 sync)</text>
+
+  <g transform="translate(30, 6582)" filter="url(#shadow)">
+    <rect width="330" height="212" rx="6" fill="#e0f2f1" stroke="#00897b" stroke-width="1.5"/>
+    <rect width="330" height="22" rx="6" fill="#00897b"/>
+    <rect y="16" width="330" height="6" fill="#00897b"/>
+    <text x="165" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">«module» :NFCTools</text>
+    <text x="10" y="38" font-size="10" fill="#555">com.young.nfctools — no :app / :developtools dependency</text>
+    <line x1="5" y1="44" x2="325" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#333">emv/ — Tlv, TlvParser, Apdu, ApduResponse,</text>
+    <text x="10" y="69" font-size="9" fill="#333">  PdolBuilder, TerminalProfile, Track2Parser,</text>
+    <text x="10" y="81" font-size="9" fill="#333">  Luhn, EmvCardReader, CardInfo</text>
+    <text x="10" y="93" font-size="9" fill="#333">nfc/ — NfcTagSource, IsoDepTransceiver,</text>
+    <text x="10" y="105" font-size="9" fill="#333">  NfcAvailabilityChecker, SecureClipboard</text>
+    <text x="10" y="117" font-size="9" fill="#333">ui/ — NfcCardScreen, NfcCardViewModel, theme</text>
+    <text x="10" y="129" font-size="9" fill="#333">gui/ — NfcCardActivity, BaseNfcActivity</text>
+    <line x1="5" y1="136" x2="325" y2="136" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="149" font-size="9" fill="#888">Own strings in 4 locales + Theme.Aircraft.Common</text>
+    <text x="10" y="161" font-size="9" fill="#888">fallback; checkNfcStringUsage guards unused keys.</text>
+    <text x="10" y="173" font-size="9" fill="#888">android.permission.NFC · uses-feature required=false</text>
+    <text x="10" y="191" font-size="9" fill="#888">Depends on no other project module; consumed by</text>
+    <text x="10" y="203" font-size="9" fill="#888">:developtools (row + fallback hand-back only).</text>
+  </g>
+
+  <g transform="translate(380, 6582)" filter="url(#shadow)">
+    <rect width="280" height="165" rx="6" fill="url(#grad-gui)" stroke="#9c27b0" stroke-width="1.2"/>
+    <rect width="280" height="22" rx="6" fill="#9c27b0"/>
+    <rect y="16" width="280" height="6" fill="#9c27b0"/>
+    <text x="140" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">NfcCardActivity</text>
+    <text x="10" y="38" font-size="10" fill="#555">gui/ — BaseNfcActivity (Compose)</text>
+    <line x1="5" y1="44" x2="275" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#333">- viewModel: NfcCardViewModel</text>
+    <text x="10" y="69" font-size="9" fill="#333">- FLAG_SECURE always on</text>
+    <line x1="5" y1="75" x2="275" y2="75" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="88" font-size="9" fill="#333">+ ReaderModeEffect (repeatOnLifecycle RESUMED)</text>
+    <text x="10" y="100" font-size="9" fill="#333">+ fallback result: EXTRA_FALLBACK_TO_OCR</text>
+    <text x="10" y="112" font-size="9" fill="#333">+ onCopy → SecureClipboard</text>
+    <text x="10" y="124" font-size="9" fill="#333">+ onPause → clearResult()</text>
+    <text x="10" y="143" font-size="9" fill="#888">Result leaves the screen when the user prefers</text>
+    <text x="10" y="155" font-size="9" fill="#888">the camera scanner; the host opens CardScanActivity.</text>
+  </g>
+
+  <g transform="translate(680, 6582)" filter="url(#shadow)">
+    <rect width="300" height="165" rx="6" fill="url(#grad-provider)" stroke="#00897b" stroke-width="1.2"/>
+    <rect width="300" height="22" rx="6" fill="#00897b"/>
+    <rect y="16" width="300" height="6" fill="#00897b"/>
+    <text x="150" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">NfcCardViewModel</text>
+    <text x="10" y="38" font-size="10" fill="#555">ui/ — AndroidViewModel</text>
+    <line x1="5" y1="44" x2="295" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#333">- state: StateFlow&lt;NfcReadState&gt;</text>
+    <text x="10" y="69" font-size="9" fill="#333">- failureCount · lastTagKey debounce</text>
+    <line x1="5" y1="75" x2="295" y2="75" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="88" font-size="9" fill="#333">+ refreshAvailability() / onTag(tag) / retry()</text>
+    <text x="10" y="100" font-size="9" fill="#333">+ clearResult() on pause</text>
+    <line x1="5" y1="106" x2="295" y2="106" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="119" font-size="9" fill="#888">NfcReadState: Unsupported · Disabled · Waiting ·</text>
+    <text x="10" y="131" font-size="9" fill="#888">Reading · Success(CardInfo) · Failure(reason, count)</text>
+    <text x="10" y="149" font-size="9" fill="#888">15 s read timeout; 3 s same-tag debounce; retry</text>
+    <text x="10" y="161" font-size="9" fill="#888">leaves Success before re-checking the adapter.</text>
+  </g>
+
+  <g transform="translate(1000, 6582)" filter="url(#shadow)">
+    <rect width="300" height="165" rx="6" fill="url(#grad-abstract)" stroke="#7986cb" stroke-width="1.2"/>
+    <rect width="300" height="22" rx="6" fill="#7986cb"/>
+    <rect y="16" width="300" height="6" fill="#7986cb"/>
+    <text x="150" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">EmvCardReader</text>
+    <text x="10" y="38" font-size="10" fill="#555">emv/ — suspend, pure Kotlin</text>
+    <line x1="5" y1="44" x2="295" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#333">+ read(): ReadResult</text>
+    <line x1="5" y1="63" x2="295" y2="63" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="76" font-size="9" fill="#888">SELECT PPSE → AID by 87 priority → GPO →</text>
+    <text x="10" y="88" font-size="9" fill="#888">READ RECORD by AFL; 61xx / 6Cxx handled.</text>
+    <text x="10" y="100" font-size="9" fill="#888">GPO rejected → re-select and retry the next</text>
+    <text x="10" y="112" font-size="9" fill="#888">CN/HK/TW/MO profile. PAN + expiry must both</text>
+    <text x="10" y="124" font-size="9" fill="#888">exist and PAN must pass Luhn; otherwise the</text>
+    <text x="10" y="136" font-size="9" fill="#888">read fails as restricted / invalid / no payment app.</text>
+    <text x="10" y="154" font-size="9" fill="#888">Brand from AID prefix, then IIN; CardInfo carries</text>
+    <text x="10" y="165" font-size="9" fill="#888">source=NFC, maskedPan, expiryMmYy.</text>
+  </g>
+
+  <g transform="translate(1320, 6582)" filter="url(#shadow)">
+    <rect width="430" height="165" rx="6" fill="url(#grad-util)" stroke="#689f38" stroke-width="1.2"/>
+    <rect width="430" height="22" rx="6" fill="#689f38"/>
+    <rect y="16" width="430" height="6" fill="#689f38"/>
+    <text x="215" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">emv/ protocol core</text>
+    <text x="10" y="38" font-size="10" fill="#555">TlvParser · Apdu · PdolBuilder · Track2Parser · Luhn</text>
+    <line x1="5" y1="44" x2="425" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#333">TlvParser — BER-TLV, 2/3-byte tags, nested templates</text>
+    <text x="10" y="69" font-size="9" fill="#333">Apdu — SELECT PPSE/AID, GPO (83 template), READ RECORD</text>
+    <text x="10" y="81" font-size="9" fill="#333">ApduResponse — data + SW, 61xx / 6Cxx follow-ups</text>
+    <text x="10" y="93" font-size="9" fill="#333">PdolBuilder — 9F66/9F1A/5F2A/9A/9F37 + zero padding</text>
+    <text x="10" y="105" font-size="9" fill="#333">TerminalProfile — CN · HK · TW · MO country/currency</text>
+    <text x="10" y="117" font-size="9" fill="#333">Track2Parser — BCD and ASCII, D separator, F padding</text>
+    <text x="10" y="129" font-size="9" fill="#333">CardInfo / CardBrand / Expiry — mask, label, MM/YY</text>
+    <text x="10" y="147" font-size="9" fill="#888">JVM unit tests use a scripted Transceiver: multi-AID,</text>
+    <text x="10" y="159" font-size="9" fill="#888">profile retry, missing expiry, bad Luhn, tag lost.</text>
+  </g>
+
+  <g transform="translate(1000, 6770)" filter="url(#shadow)">
+    <rect width="420" height="118" rx="6" fill="url(#grad-util)" stroke="#689f38" stroke-width="1.2"/>
+    <rect width="420" height="22" rx="6" fill="#689f38"/>
+    <rect y="16" width="420" height="6" fill="#689f38"/>
+    <text x="210" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">nfc/ transport</text>
+    <text x="10" y="38" font-size="9" fill="#333">NfcTagSource — enableReaderMode, NFC-A/B only,</text>
+    <text x="10" y="50" font-size="9" fill="#333">  FLAG_READER_SKIP_NDEF_CHECK, closed when adapter off</text>
+    <text x="10" y="62" font-size="9" fill="#333">IsoDepTransceiver — 5 s timeout, every APDU on IO,</text>
+    <text x="10" y="74" font-size="9" fill="#333">  TagLostException → CardLostException</text>
+    <text x="10" y="86" font-size="9" fill="#333">NfcAvailabilityChecker — UNSUPPORTED / DISABLED / ENABLED</text>
+    <text x="10" y="104" font-size="9" fill="#888">Reader mode is bound to RESUMED; no background reads.</text>
+  </g>
+
+  <g transform="translate(1440, 6770)" filter="url(#shadow)">
+    <rect width="310" height="118" rx="6" fill="url(#grad-util)" stroke="#689f38" stroke-width="1.2"/>
+    <rect width="310" height="22" rx="6" fill="#689f38"/>
+    <rect y="16" width="310" height="6" fill="#689f38"/>
+    <text x="155" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">SecureClipboard</text>
+    <text x="10" y="38" font-size="9" fill="#333">ClipData + EXTRA_IS_SENSITIVE so the preview hides it</text>
+    <text x="10" y="50" font-size="9" fill="#333">clearPrimaryClip after 60 s on the main-looper Handler</text>
+    <text x="10" y="62" font-size="9" fill="#333">Copies plain PAN / MM/YY; copy-all is two lines</text>
+    <text x="10" y="80" font-size="9" fill="#888">Called by NfcCardActivity.onCopy; the delay survives</text>
+    <text x="10" y="92" font-size="9" fill="#888">the screen being closed. No clipboard read-back.</text>
+  </g>
+
+  <text x="390" y="6796" font-size="9" fill="#888">DevelopSettingsActivity › Internal tools › NFC bank card</text>
+  <text x="390" y="6812" font-size="9" fill="#888">(btn_nfc_card) launches NfcCardActivity. A fallback result</text>
+  <text x="390" y="6828" font-size="9" fill="#888">opens CardScanActivity from the host. PAN stays masked</text>
+  <text x="390" y="6844" font-size="9" fill="#888">until revealed; card data is never logged or persisted.</text>
+  <text x="390" y="6860" font-size="9" fill="#888">The activity sets FLAG_SECURE and drops the result on pause.</text>
+
+  <line x1="660" y1="6664" x2="678" y2="6664" stroke="#555" stroke-width="1.2" marker-end="url(#arrow-assoc)"/>
+  <text x="656" y="6659" font-size="9" fill="#888">drives</text>
+  <line x1="980" y1="6664" x2="998" y2="6664" stroke="#555" stroke-width="1.2" marker-end="url(#arrow-assoc)"/>
+  <text x="986" y="6659" font-size="9" fill="#888">reads</text>
+  <line x1="1300" y1="6664" x2="1318" y2="6664" stroke="#555" stroke-width="1.2" marker-end="url(#arrow-assoc)"/>
+  <line x1="1150" y1="6747" x2="1150" y2="6768" stroke="#555" stroke-width="1.2" marker-end="url(#arrow-assoc)"/>
+  <text x="1155" y="6762" font-size="9" fill="#888">APDUs</text>
+
+  <!-- 2026-12-07 update: :NFCTools (com.young.nfctools) is a new self-contained library module:
+       pure-Kotlin EMV core (TLV, APDU, PDOL profiles, Track 2, Luhn, EmvCardReader), reader-mode
+       NFC transport (NfcTagSource, IsoDepTransceiver, availability, SecureClipboard), Compose screen
+       + ViewModel and NfcCardActivity, its own 4-locale strings and Theme.Aircraft.Common fallback.
+       :developtools depends on it and adds the Internal tools row; a fallback result opens
+       CardScanActivity, so :NFCTools never depends on :developtools or :app. -->
 
 </svg>

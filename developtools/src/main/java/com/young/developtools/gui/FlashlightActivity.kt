@@ -80,6 +80,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -882,4 +883,25 @@ private fun BatteryOptimizationDialog(
             }
         }
     )
+}
+@Preview(name = "Flashlight on", showBackground = true, backgroundColor = 0xFF0F1118, widthDp = 400, heightDp = 900)
+@Composable
+private fun FlashlightScreenPreview() {
+    AircraftTheme {
+        FlashlightScreen(
+            uiState = FlashlightUiState(
+                isOn = true,
+                sosUnitMs = 150f,
+                maxBrightnessLevel = 10,
+                isFlashAvailable = true
+            ),
+            hasCameraPermission = true,
+            onBack = {},
+            onToggleFlashlight = {},
+            onToggleSos = {},
+            onSosFrequencyChange = {},
+            onBrightnessChange = {},
+            onRequestPermission = {}
+        )
+    }
 }
