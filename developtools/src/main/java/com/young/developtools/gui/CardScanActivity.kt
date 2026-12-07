@@ -429,8 +429,14 @@ private fun CardScanScreen(
     val awaitingCompletion = uiState.partialBankCard != null
     // The preview stops once the still is in hand and is read; it resumes if that read fails.
     val recognizingStill = uiState.stillPhase == StillPhase.RECOGNIZING
+    // A pick request first takes the preview (and its camera) out of the
+    // composition, and only the frame after that opens the picker. Launching
+    // from the click handler races that disposal: the camera is still bound
+    // while the picked image is decoded and read, and CameraX reopens it when
+    // the picker closes.
+    var pickPending by remember { mutableStateOf(false) }
     val scanning = hasCameraPermission && uiState.errorRes == null && !uiState.hasResult &&
-        !awaitingCompletion && !recognizingStill && !uiState.isGalleryScan
+        !awaitingCompletion && !recognizingStill && !uiState.isGalleryScan && !pickPending
     val idle = !scanning && !uiState.hasResult && !awaitingCompletion && !recognizingStill
     val view = LocalView.current
     val successTone = remember { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }
@@ -447,6 +453,15 @@ private fun CardScanScreen(
             view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
             successTone.startTone(ToneGenerator.TONE_PROP_ACK, SUCCESS_TONE_DURATION_MS)
         }
+    }
+    // Runs after the preview has been disposed, so the camera is already off
+    // when the picker opens and stays off while the picked image is read.
+    LaunchedEffect(pickPending) {
+        if (pickPending) onPickImage()
+    }
+    // The picker was cancelled or the user went back to live scanning.
+    LaunchedEffect(uiState.isGalleryScan) {
+        if (!uiState.isGalleryScan) pickPending = false
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(BackgroundDark)) {
@@ -646,8 +661,8 @@ private fun CardScanScreen(
 
         // Fixed outside the content Column so it stays glued to the bottom.
         Button(
-            onClick = onPickImage,
-            enabled = !uiState.isImageRecognitionInProgress && !uiState.isStillProcessing,
+            onClick = { pickPending = true },
+            enabled = !uiState.isImageRecognitionInProgress && !uiState.isStillProcessing && !pickPending,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .maxContentWidth()
