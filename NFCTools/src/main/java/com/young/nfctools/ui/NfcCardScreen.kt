@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -283,7 +284,7 @@ private fun StatusPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 18.dp)
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("btn_open_nfc_settings"),
                 shape = ButtonShape,
                 colors = ButtonDefaults.buttonColors(
@@ -325,7 +326,7 @@ private fun FailurePanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 18.dp)
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .testTag("btn_nfc_retry"),
             shape = ButtonShape,
             colors = ButtonDefaults.buttonColors(
@@ -342,7 +343,7 @@ private fun FailurePanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 10.dp)
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("btn_fallback_ocr"),
                 shape = ButtonShape,
                 colors = ButtonDefaults.buttonColors(
@@ -462,7 +463,7 @@ private fun SuccessPanel(card: CardInfo, onCopy: (String) -> Unit, onRetry: () -
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 22.dp)
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .testTag("btn_copy_all"),
             shape = ButtonShape,
             colors = ButtonDefaults.buttonColors(
@@ -560,7 +561,7 @@ private fun FallbackButton(label: String, onClick: () -> Unit, modifier: Modifie
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .testTag("btn_fallback_ocr"),
         shape = ButtonShape,
         border = BorderStroke(1.dp, TextSubtle.copy(alpha = 0.45f))

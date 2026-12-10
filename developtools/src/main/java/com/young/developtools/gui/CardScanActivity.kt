@@ -670,7 +670,7 @@ private fun CardScanScreen(
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 16.dp)
                 .fillMaxWidth()
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .testTag("btn_pick_card_image"),
             shape = ButtonShape,
             border = BorderStroke(1.dp, AccentGreen.copy(alpha = 0.55f)),
@@ -1535,7 +1535,7 @@ private fun ErrorCard(
         }
         Button(
             onClick = onPrimary,
-            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("btn_scan_recovery"),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("btn_scan_recovery"),
             shape = ButtonShape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = AccentGreen,
@@ -2147,7 +2147,7 @@ private fun ResultButtons(
             onClick = onPrimary,
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .testTag(primaryTag),
             shape = ButtonShape,
             contentPadding = ButtonContentPadding,
@@ -2176,7 +2176,7 @@ private fun ResultButtons(
             onClick = onRescan,
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .testTag("btn_rescan"),
             shape = ButtonShape,
             contentPadding = ButtonContentPadding,

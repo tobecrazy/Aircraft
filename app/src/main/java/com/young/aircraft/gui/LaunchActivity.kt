@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -388,7 +389,7 @@ private fun TacticalButton(
         onClick = onClick,
         modifier = Modifier
             .width(220.dp)
-            .height(46.dp)
+            .heightIn(min = 46.dp)
             .testTag(testTag),
         shape = shape,
         color = if (isPrimary) AccentGreen else ButtonSecondaryBg,

@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -686,7 +687,7 @@ internal fun QrCodeToolScreen(
                     onClick = onGenerate,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                         .testTag("btn_generate_qr")
                 )
                 QrActionButton(
@@ -699,7 +700,7 @@ internal fun QrCodeToolScreen(
                     onClick = onPickFromGalleryIdle,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                         .testTag("btn_pick_gallery_idle")
                 )
             }
@@ -720,7 +721,7 @@ internal fun QrCodeToolScreen(
                 onClick = onScanToggle,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .heightIn(min = 52.dp)
                     .testTag("btn_scan_qr")
             )
         }
@@ -1187,7 +1188,7 @@ private fun ScanPane(
                     onClick = onPickFromGallery,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(40.dp)
+                        .heightIn(min = 40.dp)
                         .testTag("btn_pick_qr")
                 )
             }
@@ -1362,7 +1363,7 @@ private fun SheetButton(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .heightIn(min = 50.dp)
             .background(container, RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
             .semantics { role = Role.Button },

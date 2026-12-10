@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
@@ -810,7 +811,7 @@ private fun PuzzleActionRow(
             ),
             modifier = Modifier
                 .weight(1.6f)
-                .height(PuzzleActionButtonHeight)
+                .heightIn(min = PuzzleActionButtonHeight)
         ) {
             Text(
                 text = scanLabel,
