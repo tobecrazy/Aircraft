@@ -86,6 +86,7 @@ import com.young.developtools.ui.theme.TextBright
 import com.young.developtools.ui.theme.TextSubtle
 import com.young.developtools.utils.DeveloperMode
 import com.young.nfctools.gui.NfcCardActivity
+import com.young.nfctools.gui.NfcTagActivity
 import com.young.ondeviceai.gui.OnDeviceAiSettingsActivity
 import com.young.developtools.viewmodel.DevelopSettingsViewModel
 import com.young.supperbanner.SupperBannerConfig
@@ -173,6 +174,7 @@ class DevelopSettingsActivity : BaseAircraftActivity() {
                     onOpenNfc = {
                         nfcLauncher.launch(Intent(this, NfcCardActivity::class.java))
                     },
+                    onOpenNfcTag = { startActivity(Intent(this, NfcTagActivity::class.java)) },
                     onOpenApiDebug = { startActivity(Intent(this, ApiDebugToolActivity::class.java)) },
                     onOpenPdfReader = { startActivity(Intent(this, PdfReaderActivity::class.java)) },
                     onOpenBannerItem = { item ->
@@ -287,6 +289,7 @@ internal fun DevelopSettingsScreen(
     onOpenCardScan: () -> Unit,
     onOpenAiModel: () -> Unit,
     onOpenNfc: () -> Unit,
+    onOpenNfcTag: () -> Unit,
     onOpenApiDebug: () -> Unit,
     onOpenPdfReader: () -> Unit,
     onOpenBannerItem: (SupperBannerItem) -> Unit,
@@ -595,6 +598,13 @@ internal fun DevelopSettingsScreen(
                         summaryRes = R.string.internal_tool_nfc_summary,
                         onClick = onOpenNfc,
                         modifier = Modifier.testTag("btn_nfc_card")
+                    )
+                    ToolRowDivider()
+                    InternalToolRow(
+                        titleRes = R.string.internal_tool_nfc_tag_title,
+                        summaryRes = R.string.internal_tool_nfc_tag_summary,
+                        onClick = onOpenNfcTag,
+                        modifier = Modifier.testTag("btn_nfc_tag")
                     )
                     ToolRowDivider()
                     InternalToolRow(

@@ -241,6 +241,8 @@ UA：%5$s
     <string name="develop_settings_ai_model_summary">匯入並切換卡片辨識使用的端側 Gemma 模型。</string>
     <string name="internal_tool_nfc_title">NFC 銀行卡</string>
     <string name="internal_tool_nfc_summary">將感應式銀行卡讀取卡號與有效期限，支援一鍵複製。</string>
+    <string name="internal_tool_nfc_tag_title">NFC 標籤讀寫</string>
+    <string name="internal_tool_nfc_tag_summary">讀寫 NTAG 等標籤中的連結與文字記錄。</string>
     <string name="camera_scan_back">返回</string>
     <string name="camera_scan_permission_hint">實時掃碼需要相機許可權。</string>
     <string name="camera_scan_grant">授予相機許可權</string>

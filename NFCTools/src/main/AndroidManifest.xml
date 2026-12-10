@@ -16,6 +16,12 @@
             android:exported="false"
             android:label="@string/nfc_card_title"
             android:theme="@style/Theme.Aircraft.Common" />
+
+        <activity
+            android:name=".gui.NfcTagActivity"
+            android:exported="false"
+            android:label="@string/nfc_tag_title"
+            android:theme="@style/Theme.Aircraft.Common" />
     </application>
 
 </manifest>
