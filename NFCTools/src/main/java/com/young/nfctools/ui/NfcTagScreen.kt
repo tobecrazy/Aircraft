@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
@@ -46,6 +49,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -62,6 +66,7 @@ import com.young.nfctools.tag.TagMode
 import com.young.nfctools.tag.TagReadResult
 import com.young.nfctools.tag.TagRecord
 import com.young.nfctools.tag.TagScreenState
+import com.young.nfctools.tag.TAG_LANGUAGES
 import com.young.nfctools.tag.TagTnf
 import com.young.nfctools.tag.WriteResult
 import com.young.nfctools.tag.asDisplayText
@@ -815,42 +820,24 @@ private fun WriteEditor(
             colors = tagFieldColors()
         )
 
-        Row(
+        LanguagePicker(
+            selectedCode = draft.language,
+            onSelect = { code -> onDraftChange(draft.copy(language = code)) },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = draft.language,
-                onValueChange = { value ->
-                    onDraftChange(draft.copy(language = TagMessage.sanitizeLanguage(value)))
-                },
-                modifier = Modifier
-                    .width(126.dp)
-                    .testTag("field_language"),
-                label = { Text(stringResource(R.string.nfc_tag_language_label)) },
-                placeholder = { Text(stringResource(R.string.nfc_tag_language_hint)) },
-                singleLine = true,
-                textStyle = TextStyle(
-                    color = TextBright,
-                    fontSize = 13.sp,
-                    fontFamily = FontFamily.Monospace
-                ),
-                colors = tagFieldColors()
-            )
-            Text(
-                text = stringResource(R.string.nfc_tag_size_preview, size),
-                color = if (draft.canWrite) AccentGreen else TextSubtle,
-                fontSize = 11.sp,
-                fontFamily = FontFamily.Monospace,
-                textAlign = TextAlign.End,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp)
-                    .testTag("txt_nfc_tag_size")
-            )
-        }
+                .padding(top = 12.dp)
+        )
+
+        Text(
+            text = stringResource(R.string.nfc_tag_size_preview, size),
+            color = if (draft.canWrite) AccentGreen else TextSubtle,
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .testTag("txt_nfc_tag_size")
+        )
 
         if (uriInvalid) {
             Text(
@@ -897,6 +884,88 @@ private fun WriteEditor(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             )
+        }
+    }
+}
+
+/**
+ * Language of the text record. The list mirrors the app's language setting (four languages);
+ * a tag cannot follow the system, so the current app locale is preselected instead.
+ */
+@Composable
+private fun LanguagePicker(
+    selectedCode: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selected = TAG_LANGUAGES.firstOrNull { it.code.equals(selectedCode, ignoreCase = true) }
+        ?: TAG_LANGUAGES.first()
+
+    BoxWithConstraints(modifier) {
+        Surface(
+            onClick = { expanded = true },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .testTag("btn_language"),
+            shape = RoundedCornerShape(4.dp),
+            color = HeaderBackground,
+            border = BorderStroke(
+                1.dp,
+                if (expanded) AccentGreen else AccentGreen.copy(alpha = 0.3f)
+            )
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.nfc_tag_language_label),
+                    color = TextSubtle,
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = stringResource(selected.labelRes),
+                    color = AccentGreen,
+                    fontSize = 13.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text(
+                    text = "\u25BE",
+                    color = AccentGreen,
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier
+                        .padding(start = 6.dp)
+                        .clearAndSetSemantics {}
+                )
+            }
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.width(maxWidth)
+        ) {
+            TAG_LANGUAGES.forEach { language ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(language.labelRes),
+                            color = if (language.code == selected.code) AccentGreen else Color.White,
+                            fontSize = 13.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    },
+                    onClick = {
+                        onSelect(language.code)
+                        expanded = false
+                    },
+                    modifier = Modifier.testTag("language_option_" + language.code)
+                )
+            }
         }
     }
 }

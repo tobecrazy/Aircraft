@@ -41,13 +41,10 @@ object TagMessage {
     fun sizeOf(draft: TagDraft): Int =
         if (!draft.canWrite) 0 else runCatching { build(draft).toByteArray().size }.getOrDefault(0)
 
-    /** Keeps only the characters an NDEF language code may contain. */
-    fun sanitizeLanguage(value: String): String = value
-        .filter { it in 'a'..'z' || it in 'A'..'Z' || it == '-' }
-        .take(TagDraft.MAX_LANGUAGE_CHARS)
-        .lowercase()
-
-    /** NDEF language codes are ASCII subtags; an empty or exotic value falls back to the default. */
-    fun normalizeLanguage(value: String): String =
-        sanitizeLanguage(value).ifBlank { TagDraft.DEFAULT_LANGUAGE }
+    /** Only the offered codes are written; anything else falls back to the default language. */
+    fun normalizeLanguage(value: String): String {
+        val code = value.trim()
+        return TAG_LANGUAGES.firstOrNull { it.code.equals(code, ignoreCase = true) }?.code
+            ?: TagDraft.DEFAULT_LANGUAGE
+    }
 }

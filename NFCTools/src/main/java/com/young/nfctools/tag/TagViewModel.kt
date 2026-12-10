@@ -57,7 +57,7 @@ class TagViewModel(
     private val _mode = MutableStateFlow(TagMode.READ)
     val mode: StateFlow<TagMode> = _mode.asStateFlow()
 
-    private val _draft = MutableStateFlow(TagDraft())
+    private val _draft = MutableStateFlow(TagDraft(language = currentTagLanguage()))
     val draft: StateFlow<TagDraft> = _draft.asStateFlow()
 
     private var job: Job? = null

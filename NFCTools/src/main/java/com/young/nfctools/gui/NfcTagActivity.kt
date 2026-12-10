@@ -8,6 +8,7 @@ import android.provider.Settings
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +38,13 @@ class NfcTagActivity : BaseNfcActivity() {
 
     override fun initializeUI() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        enableEdgeToEdge()
+        // Edge-to-edge with permanently dark system bars to match the tactical theme.
+        // SystemBarStyle.dark keeps the system icons light regardless of the device's
+        // day/night setting; the auto style would paint dark icons on our dark background.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         setContent {
             AircraftTheme {
                 val state by viewModel.state.collectAsStateWithLifecycle()

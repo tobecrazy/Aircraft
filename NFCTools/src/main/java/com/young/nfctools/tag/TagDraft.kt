@@ -14,9 +14,8 @@ data class TagDraft(
     val canWrite: Boolean get() = (hasUri || hasText) && (!hasUri || TagMessage.isValidUri(uri))
 
     companion object {
-        const val DEFAULT_LANGUAGE = "zh"
+        const val DEFAULT_LANGUAGE = "en"
         const val MAX_TEXT_CHARS = 1000
         const val MAX_URI_CHARS = 2048
-        const val MAX_LANGUAGE_CHARS = 8
     }
 }

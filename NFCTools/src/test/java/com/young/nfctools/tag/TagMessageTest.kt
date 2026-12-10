@@ -54,10 +54,11 @@ class TagMessageTest {
     }
 
     @Test
-    fun languageIsReducedToAsciiSubtags() {
-        assertEquals("zh-cn", TagMessage.normalizeLanguage("ZH-CN"))
-        assertEquals("zh", TagMessage.normalizeLanguage(""))
-        assertEquals("zh", TagMessage.normalizeLanguage("中文"))
-        assertEquals("en", TagMessage.sanitizeLanguage(" en "))
+    fun languageIsRestrictedToTheOfferedCodes() {
+        assertEquals("zh-CN", TagMessage.normalizeLanguage("ZH-CN"))
+        assertEquals("zh-HK", TagMessage.normalizeLanguage(" zh-HK "))
+        assertEquals("en", TagMessage.normalizeLanguage(""))
+        assertEquals("en", TagMessage.normalizeLanguage("中文"))
+        assertEquals("en", TagMessage.normalizeLanguage("fr"))
     }
 }

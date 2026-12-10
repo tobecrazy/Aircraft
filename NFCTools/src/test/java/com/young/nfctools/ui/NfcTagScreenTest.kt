@@ -1,12 +1,14 @@
 package com.young.nfctools.ui
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import com.young.nfctools.R
 import com.young.nfctools.gui.NfcTagActivity
 import com.young.nfctools.tag.TagDraft
@@ -17,6 +19,7 @@ import com.young.nfctools.tag.TagScreenState
 import com.young.nfctools.tag.TagTnf
 import com.young.nfctools.tag.WriteResult
 import com.young.nfctools.ui.theme.AircraftTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -108,6 +111,39 @@ class NfcTagScreenTest {
         )
 
         composeRule.onNodeWithTag("btn_start_write").assertIsEnabled()
+    }
+
+    @Test
+    fun writeEditorOffersTheAppLanguagesAndAppliesTheChoice() {
+        val draft = mutableStateOf(TagDraft())
+        composeRule.activity.setContent {
+            AircraftTheme {
+                NfcTagScreen(
+                    state = TagScreenState.Waiting,
+                    mode = TagMode.WRITE,
+                    draft = draft.value,
+                    onBack = {},
+                    onModeChange = {},
+                    onDraftChange = { draft.value = it },
+                    onStartWrite = {},
+                    onConfirmOverwrite = {},
+                    onCancelOverwrite = {},
+                    onRetry = {},
+                    onOpenNfcSettings = {},
+                    onOpenLink = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("btn_language").performClick()
+        composeRule.onNodeWithTag("language_option_zh-CN").assertExists()
+        composeRule.onNodeWithTag("language_option_zh-TW").assertExists()
+        composeRule.onNodeWithTag("language_option_zh-HK").assertExists()
+        composeRule.onNodeWithTag("language_option_en").assertExists()
+
+        composeRule.onNodeWithTag("language_option_en").performClick()
+
+        assertEquals("en", draft.value.language)
     }
 
     @Test

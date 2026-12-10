@@ -67,7 +67,10 @@
     <string name="nfc_tag_uri_label">Link (http / https)</string>
     <string name="nfc_tag_text_label">Text</string>
     <string name="nfc_tag_language_label">Language</string>
-    <string name="nfc_tag_language_hint">zh</string>
+    <string name="nfc_tag_language_zh_cn">简体中文</string>
+    <string name="nfc_tag_language_zh_tw">繁體中文 (台灣)</string>
+    <string name="nfc_tag_language_zh_hk">繁體中文 (香港)</string>
+    <string name="nfc_tag_language_en">English</string>
     <string name="nfc_tag_size_preview">%1$d bytes once written</string>
     <string name="nfc_tag_write_note">Writing replaces anything already stored on the tag.</string>
     <string name="nfc_tag_write_start">Start writing</string>
