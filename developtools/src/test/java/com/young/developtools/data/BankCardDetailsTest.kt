@@ -23,6 +23,21 @@ class BankCardDetailsTest {
     }
 
     @Test
+    fun `year-first expiry from Chinese cards is read`() {
+        assertEquals(CardExpiry(12, 2024), expiry("有效期 2024/12"))
+        // Full-width slash, as the Chinese recognizer emits it.
+        assertEquals(CardExpiry(12, 2024), parseBankCardDetails("有效期 2024／12", today).expiry)
+        // Embossed digit confusions are mapped in the year too.
+        assertEquals(CardExpiry(9, 2024), expiry("有效期 2O24/O9"))
+        // Unlabelled, and never misread as month 20.
+        assertEquals(CardExpiry(12, 2024), expiry("2024/12"))
+        assertNull(expiry("有效期 2024/13"))
+        assertNull(expiry("有效期 1999/12"))
+        // An issue date stays an issue date in this form as well.
+        assertNull(expiry("VALID FROM 2019/08"))
+    }
+
+    @Test
     fun `valid-from and member-since dates are not the expiry`() {
         assertEquals(CardExpiry(12, 2028), expiry("VALID FROM 01/20 VALID THRU 12/28"))
         assertEquals(CardExpiry(9, 2027), expiry("MEMBER SINCE 05/15\n4242 4242 4242 4242\n09/27"))

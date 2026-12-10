@@ -339,7 +339,9 @@ internal object ImagePreprocessor {
 
     /**
      * Finds the largest card-like quadrilateral in [source]. Coordinates are in
-     * source pixels; null when no candidate passes the shape checks.
+     * source pixels; null when no candidate passes the shape checks. The quad is
+     * then completed to the card's real outline when the mask stopped inside it
+     * (see [completedToCard]), so callers crop the whole card.
      */
     /**
      * Redacted outcome of the last [detectCardQuad] call: which detector
@@ -422,7 +424,11 @@ internal object ImagePreprocessor {
             }
             lastDetectionStage = stage
             lastDetectionTrace = trace.append(" -> ").append(stage.name.lowercase()).toString()
-            val quad = maskQuad ?: edgeQuad ?: return null
+            // The blob is the card only when it is card-shaped; a mask that lost
+            // the half of the card which matched the background leaves a
+            // rectangle over the rest, and the crop is rebuilt from the card's
+            // own geometry rather than from that last edge.
+            val quad = (maskQuad ?: edgeQuad ?: return null).completedToCard(width, height)
             return quad.scaled(
                 source.width.toFloat() / width,
                 source.height.toFloat() / height,
@@ -430,6 +436,57 @@ internal object ImagePreprocessor {
         } finally {
             if (analysis !== source) analysis.recycle()
         }
+    }
+
+    /**
+     * The card's outline, rebuilt from its own localization when the colour mask
+     * stopped inside the card.
+     *
+     * The mask marks a pixel as card by its distance from the background, so it
+     * ends where the card's own colour comes close to the background's: this
+     * card's navy ocean is within the mask distance of a dark desk, and the blob
+     * that survives is a clean rectangle over the card's upper part. Its long
+     * sides are still the card's real left and right edges, and they carry the
+     * card's width and direction; the short side is therefore rebuilt as
+     * `width / CARD_ASPECT_RATIO` instead of trusting the edge the blob happened
+     * to stop at.
+     *
+     * The long side farther from the frame centre is kept as the anchor: the
+     * card is aimed at the middle of the frame, so the part the mask lost is the
+     * one nearer to it. A quad already inside the card-like aspect band is
+     * returned unchanged, so a complete card that is merely foreshortened still
+     * goes through [rectifyCard]'s perspective correction untouched.
+     */
+    internal fun CardQuad.completedToCard(frameWidth: Int, frameHeight: Int): CardQuad {
+        if (aspect() <= MAX_CARD_LIKE_ASPECT) return this
+        val corners = listOf(topLeft, topRight, bottomRight, bottomLeft)
+        val horizontal = distance(topLeft, topRight) + distance(bottomLeft, bottomRight)
+        val vertical = distance(topLeft, bottomLeft) + distance(topRight, bottomRight)
+        // Side indices: 0 = top, 1 = right, 2 = bottom, 3 = left.
+        val longSides = if (horizontal >= vertical) listOf(0 to 1, 2 to 3) else listOf(1 to 2, 3 to 0)
+        fun midpoint(side: Pair<Int, Int>) = PointF(
+            (corners[side.first].x + corners[side.second].x) / 2f,
+            (corners[side.first].y + corners[side.second].y) / 2f,
+        )
+        val width = longSides.map { (start, end) -> distance(corners[start], corners[end]) }.average().toFloat()
+        val target = width / CARD_ASPECT_RATIO
+        val firstMid = midpoint(longSides[0])
+        val secondMid = midpoint(longSides[1])
+        val current = distance(firstMid, secondMid)
+        if (current <= 0f || target <= current) return this
+        val frameCentre = PointF(frameWidth / 2f, frameHeight / 2f)
+        val anchor = if (distance(firstMid, frameCentre) >= distance(secondMid, frameCentre)) 0 else 1
+        val anchorMid = midpoint(longSides[anchor])
+        val movedSide = longSides[1 - anchor]
+        val movedMid = midpoint(movedSide)
+        val dx = (movedMid.x - anchorMid.x) / current
+        val dy = (movedMid.y - anchorMid.y) / current
+        val shift = target - current
+        val moved = corners.toMutableList()
+        for (index in listOf(movedSide.first, movedSide.second)) {
+            moved[index] = PointF(corners[index].x + dx * shift, corners[index].y + dy * shift)
+        }
+        return CardQuad(moved[0], moved[1], moved[2], moved[3])
     }
 
     /**

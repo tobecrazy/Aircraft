@@ -985,7 +985,9 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             DevLog.d(TRACE_TAG) {
                 "still source=${source.width}x${source.height} " +
                     "quad=${region?.quad?.normalizedTrace(source.width, source.height) ?: "none"} " +
-                    "card=${region?.bitmap?.let { "${it.width}x${it.height}" } ?: "-"}"
+                    "card=${region?.bitmap?.let { "${it.width}x${it.height}" } ?: "-"} " +
+                    "detect=${ImagePreprocessor.lastDetectionStage.name.lowercase()} " +
+                    ImagePreprocessor.lastDetectionTrace
             }
         }
         if (region == null) return GalleryBankOutcome(null, emptyList())

@@ -210,6 +210,27 @@ class ImagePreprocessorTest {
     }
 
     @Test
+    fun `a card whose dark half matches the desk is cropped to the whole card`() {
+        val photo = splitToneCard()
+
+        // The mask stops at the card's own sky/ocean boundary, so the blob is a
+        // clean rectangle over the upper part. The returned quad is rebuilt from
+        // that localization: the card's width, plus ID-1's aspect.
+        val quad = checkNotNull(ImagePreprocessor.detectCardQuad(photo))
+        assertEquals(1.586f, quad.aspect(), 0.08f)
+        assertEquals(412f, quad.bottomLeft.y, 14f)
+
+        val region = checkNotNull(ImagePreprocessor.rectifyStillCard(photo, maxLongSide = 1600))
+        val crop = region.bitmap
+        // The number row sits in the dark half; a crop of the upper blob loses it.
+        val row = (crop.height * 0.75f).toInt()
+        assertTrue("row colour ${Integer.toHexString(crop.getPixel(crop.width / 2, row))}",
+            luminance(crop.getPixel(crop.width / 2, row)) > 150)
+        crop.recycle()
+        photo.recycle()
+    }
+
+    @Test
     fun `number band binary pass isolates local embossed edges`() {
         val source = solidBitmap(Color.rgb(100, 100, 100), width = 96, height = 96)
         for (y in 30..70) for (x in 40..43) source.setPixel(x, y, Color.WHITE)
@@ -363,6 +384,25 @@ class ImagePreprocessorTest {
         assertEquals(128, maxOf(rotated.width, rotated.height))
         source.recycle()
         rotated.recycle()
+    }
+
+    /**
+     * A card whose lower half is close to the desk colour: a light blue upper
+     * part, a navy lower part within the mask distance of the dark desk, and the
+     * number row inside that navy half.
+     */
+    private fun splitToneCard(): Bitmap {
+        val photo = solidBitmap(Color.rgb(20, 20, 24), width = 800, height = 600)
+        val card = Bitmap.createBitmap(420, 265, Bitmap.Config.ARGB_8888)
+        Canvas(card).apply {
+            drawRect(0f, 0f, 420f, 170f, Paint().apply { color = Color.rgb(121, 191, 220) })
+            drawRect(0f, 170f, 420f, 265f, Paint().apply { color = Color.rgb(10, 25, 45) })
+            drawRect(120f, 80f, 300f, 160f, Paint().apply { color = Color.rgb(214, 220, 224) })
+            drawRect(40f, 185f, 380f, 210f, Paint().apply { color = Color.rgb(210, 210, 210) })
+        }
+        Canvas(photo).drawBitmap(card, 170f, 150f, Paint(Paint.FILTER_BITMAP_FLAG))
+        card.recycle()
+        return photo
     }
 
     /**
