@@ -63,7 +63,10 @@ class GalleryCardRecognitionTest {
             model.startImagePick()
             model.recognizeImage(InputImage.fromBitmap(bitmap, 0), bitmap)
 
-            val result = withTimeout(60_000) {
+            // A picked image with no card is read by the whole rotation sweep,
+            // and each ML Kit pass costs about two seconds on the CI emulator;
+            // the sweep takes 30 passes, so the fast-path limit above is too tight.
+            val result = withTimeout(180_000) {
                 model.uiState.first { !it.isImageRecognitionInProgress }
             }
             assertFalse("the preview must return to the camera", result.isGalleryScan)
