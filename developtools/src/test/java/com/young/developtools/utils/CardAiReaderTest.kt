@@ -88,3 +88,85 @@ class CardAiReaderTest {
         }
     }
 }
+
+/**
+ * The id-card vision prompt asks for one JSON line, so its reply gate is a
+ * schema check rather than the card reader's checksum: the document side must
+ * exist, the name must be a plain CJK string, and the number must be 18
+ * characters that pass the same area-code validation as a scan.
+ */
+class IdCardReaderTest {
+    @Test
+    fun `prompt asks for one JSON line with name and document`() = runTest {
+        val prompt = IdCardReader.buildPrompt()
+        assertTrue(prompt.contains("\"name\""))
+        assertTrue(prompt.contains("\"document\""))
+        assertTrue(prompt.contains("front"))
+        assertTrue(prompt.contains("back"))
+        assertTrue(prompt.contains("18-character identity number"))
+    }
+
+    @Test
+    fun `schema check accepts a well formed answer`() {
+        val reply = """{"name":"林雨桐","document":"front 王小明 male 汉 110101199003074916"}"""
+        assertEquals("林雨桐", IdCardReader.checkIdCardReply(reply)?.name)
+        assertTrue(requireNotNull(IdCardReader.checkIdCardReply(reply)).document.contains("110101199003074916"))
+    }
+
+    @Test
+    fun `schema check rejects an empty name`() {
+        val reply = """{"name":"","document":"front 王小明 male"}"""
+        assertNull(IdCardReader.checkIdCardReply(reply))
+    }
+
+    @Test
+    fun `schema check rejects a number failing the area code`() {
+        val reply = """{"name":"林雨桐","document":"front 999999199003074916"}"""
+        assertNull(IdCardReader.checkIdCardReply(reply))
+    }
+}
+
+/**
+ * The driver's licence gate is a shape check on one JSON line: the side, a
+ * 18-character number passing the same area-code validation as a scan, a
+ * class letter and the two validity windows. Nothing here touches a Bitmap.
+ */
+class DriverLicenceReaderTest {
+    private val valid = """{"side":"front","number":"110101199003074916","class":"C1","from":"2010-05-12","to":"2016-05-12"}"""
+
+    @Test
+    fun `schema check reads the licence fields`() {
+        val reading = requireNotNull(DriverLicenceReader.checkDriverLicenceReply(valid))
+        assertEquals("front", reading.side)
+        assertEquals("110101199003074916", reading.number)
+        assertEquals("C1", reading.classLetter)
+        assertEquals("2010-05-12", reading.validFrom)
+        assertEquals("2016-05-12", reading.validTo)
+    }
+
+    @Test
+    fun `schema check rejects an unknown side`() {
+        assertNull(DriverLicenceReader.checkDriverLicenceReply(valid.replace("front", "middle")))
+    }
+
+    @Test
+    fun `schema check rejects a number failing the area code`() {
+        assertNull(DriverLicenceReader.checkDriverLicenceReply(valid.replace("110101", "999999")))
+    }
+
+    @Test
+    fun `schema check rejects a missing class`() {
+        val reply = valid.replace(""class":"C1",", "")
+        assertNull(DriverLicenceReader.checkDriverLicenceReply(reply))
+    }
+
+    @Test
+    fun `schema check rejects a missing validity window`() {
+        assertNull(DriverLicenceReader.checkDriverLicenceReply(valid.replace(""from":"2010-05-12",", "")))
+    }
+
+    @Test
+    fun `schema check rejects prose around the line`() {
+        assertNull(DriverLicenceReader.checkDriverLicenceReply("Here you are: " + valid))
+    }
+}

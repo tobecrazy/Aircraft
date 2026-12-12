@@ -201,7 +201,10 @@ class IdCardParserTest {
     }
 
     @Test
-    fun `back side without readable fields yields null`() {
-        assertNull(parseIdCardEmblem(listOf(OcrLine("随便一些文字"))))
+    fun `back side without readable fields yields a stub`() {
+        val stub = requireNotNull(parseIdCardEmblem(listOf(OcrLine("随便一些文字"))))
+        assertEquals("背面", stub.frontBack)
+        assertNull(stub.name)
+        assertNull(stub.idNumber)
     }
 }
