@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.7.3] - 2026-12-12
+
+### Added
+- Qwen3.5-2B vision build (`Qwen3.5-2B-VL_int8.litertlm`, `litert-community/Qwen3.5-2B`) in the `modelconfig.json` catalog, downloadable from hf-mirror with its size and SHA-256 pinned, and a `qwen3.5-vl` note in all four locales
+
+### Changed
+- Version bump `1.7.2` → `1.7.3` (`versionCode` 39 → 40)
+
 ## [1.7.2] - 2026-12-11
 
 ### Added

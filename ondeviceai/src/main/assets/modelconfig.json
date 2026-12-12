@@ -27,6 +27,13 @@
       "sizeBytes": 4214021104,
       "sha256": "d45ef0cd8141597d731d002b72a152ab1a0f8b9cda8d9a0f5e1bc3a4689dcbd0",
       "note": "minicpm-v4"
+    },
+    {
+      "fileName": "Qwen3.5-2B-VL_int8.litertlm",
+      "repo": "litert-community/Qwen3.5-2B",
+      "sizeBytes": 3152429056,
+      "sha256": "90ece8de37537b757ef21075a7d17c14bc11ac29793dada058a5be7c3fe03ccc",
+      "note": "qwen3.5-vl"
     }
   ]
 }

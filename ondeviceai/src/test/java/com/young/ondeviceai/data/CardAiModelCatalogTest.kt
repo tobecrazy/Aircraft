@@ -30,6 +30,7 @@ class CardAiModelCatalogTest {
                 "gemma-4-E2B-it.litertlm",
                 "LFM3-VL-2B_int4.litertlm",
                 "MiniCPM-V-4-int8.litertlm",
+                "Qwen3.5-2B-VL_int8.litertlm",
             ),
             catalog.fileNames,
         )
@@ -39,7 +40,8 @@ class CardAiModelCatalogTest {
         )
         assertEquals(3_659_530_240, catalog.models.first().sizeBytes)
         assertEquals(CardAiModelNote.E4B, catalog.models.first().note)
-        assertEquals(CardAiModelNote.MINICPM_V4, catalog.models.last().note)
+        assertEquals(CardAiModelNote.MINICPM_V4, catalog.source("MiniCPM-V-4-int8.litertlm")?.note)
+        assertEquals(CardAiModelNote.QWEN35_VL, catalog.models.last().note)
         assertTrue(catalog.models.all { it.sizeBytes > 0 && isModelFileName(it.fileName) })
     }
 
@@ -119,6 +121,7 @@ class CardAiModelCatalogTest {
     fun `note keys map to their translations and unknown keys fall back to other`() {
         assertEquals(CardAiModelNote.E4B, CardAiModelNote.fromKey("e4b"))
         assertEquals(CardAiModelNote.MINICPM_V4, CardAiModelNote.fromKey("minicpm-v4"))
+        assertEquals(CardAiModelNote.QWEN35_VL, CardAiModelNote.fromKey("qwen3.5-vl"))
         assertEquals(CardAiModelNote.OTHER, CardAiModelNote.fromKey("unknown"))
         assertEquals(CardAiModelNote.OTHER, CardAiModelNote.fromKey(null))
     }

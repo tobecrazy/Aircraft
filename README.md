@@ -10,7 +10,7 @@ Latest published release APK (V1.7.1):
 
 All releases: <https://github.com/tobecrazy/Aircraft/releases>
 
-> The app currently builds as `1.7.2` (`versionCode` 39); `V1.7.1` is the latest published release.
+> The app currently builds as `1.7.3` (`versionCode` 40); `V1.7.1` is the latest published release.
 
 ## Demo
 
@@ -457,7 +457,7 @@ app/
 
 ## Requirements
 
-- **Version**: `1.7.2` (`versionCode` 39)
+- **Version**: `1.7.3` (`versionCode` 40)
 - **Android Studio**: Meerkat (`2024.3.1`) or later
 - **Compile SDK**: `37`
 - **Min SDK**: `33`
