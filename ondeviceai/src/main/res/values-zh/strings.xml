@@ -36,6 +36,7 @@
     <string name="ai_model_settings_note_e2b">推荐：体积更小，加载更快。</string>
     <string name="ai_model_settings_note_lfm3">备选：LFM3-VL 视觉模型，识别提示词针对 Gemma 4 调优。</string>
     <string name="ai_model_settings_note_minicpm_v4">备选：MiniCPM-V 4 视觉模型，识别提示词针对 Gemma 4 调优。</string>
+    <string name="ai_model_settings_note_qwen35_vl">备选：Qwen3.5-2B 视觉模型，识别提示词针对 Gemma 4 调优。</string>
     <string name="ai_model_settings_delete">删除</string>
     <string name="ai_model_settings_delete_title">删除模型？</string>
     <string name="ai_model_settings_delete_message">将从本机删除 %1$s，之后可以重新导入。</string>

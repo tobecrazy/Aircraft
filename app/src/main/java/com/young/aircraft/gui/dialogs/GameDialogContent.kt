@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -247,7 +248,7 @@ private fun DialogButton(
 ) {
     Box(
         modifier = modifier
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .background(container, RoundedCornerShape(12.dp))
             .then(if (border == Color.Transparent) Modifier else Modifier.border(1.dp, border, RoundedCornerShape(12.dp)))
             .clickable(onClick = onClick),

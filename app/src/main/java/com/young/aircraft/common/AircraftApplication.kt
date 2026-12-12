@@ -17,6 +17,7 @@ import com.young.developtools.data.LogSettings
 import com.young.aircraft.gui.HistoryActivity
 import com.young.developtools.DevTools
 import com.young.developtools.gui.ShowImageDetailsActivity
+import com.young.developtools.utils.DeveloperMode
 import com.young.developtools.utils.DevLog
 import com.young.ondeviceai.utils.OnDeviceAiHost
 import com.young.aircraft.data.GameState
@@ -35,6 +36,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import java.lang.ref.WeakReference
+import java.util.WeakHashMap
 
 /**
  * Create by Young
@@ -44,6 +46,8 @@ class AircraftApplication : Application() {
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mainHandler = Handler(Looper.getMainLooper())
     private var foregroundActivity = WeakReference<Activity>(null)
+    // Windows this class made secure, so the policy can lift it once developer options unlock.
+    private val securedActivities = WeakHashMap<Activity, Unit>()
     private var optionalPromptedVersion: String? = null
     private var optionalUpdateDialog: AlertDialog? = null
     private var welcomedConfigId: Long? = null
@@ -90,16 +94,12 @@ class AircraftApplication : Application() {
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
                 applyOrientation(activity)
-                if (!BuildConfig.DEBUG) {
-                    activity.window.setFlags(
-                        WindowManager.LayoutParams.FLAG_SECURE,
-                        WindowManager.LayoutParams.FLAG_SECURE
-                    )
-                }
+                applyScreenCapturePolicy(activity)
             }
             override fun onActivityStarted(activity: Activity) {}
             override fun onActivityResumed(activity: Activity) {
                 applyOrientation(activity)
+                applyScreenCapturePolicy(activity)
                 foregroundActivity = WeakReference(activity)
                 enforceMinimumVersion(activity)
             }
@@ -110,6 +110,25 @@ class AircraftApplication : Application() {
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
             override fun onActivityDestroyed(activity: Activity) {}
         })
+    }
+
+    /**
+     * Release builds hide content from screenshots unless developer options are
+     * unlocked (debug builds always count as unlocked). Re-checked on resume so the
+     * unlock takes effect without recreating the activity; only flags this class set
+     * are cleared, leaving screens such as the bank-card reader secure on their own.
+     */
+    private fun applyScreenCapturePolicy(activity: Activity) {
+        val keepLive = !BuildConfig.DEBUG && !DeveloperMode.isEnabled(this)
+        if (keepLive) {
+            activity.window.setFlags(
+                WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE
+            )
+            securedActivities[activity] = Unit
+        } else if (securedActivities.remove(activity) != null) {
+            activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
     }
 
     @SuppressLint("SourceLockedOrientationActivity")

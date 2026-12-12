@@ -1,19 +1,18 @@
 package com.young.nfctools.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -25,9 +24,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,16 +36,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -65,14 +59,13 @@ import com.young.nfctools.ui.theme.AircraftTheme
 import com.young.nfctools.ui.theme.BackgroundDark
 import com.young.nfctools.ui.theme.HeaderBackground
 import com.young.nfctools.ui.theme.NeonDivider
-import com.young.nfctools.ui.theme.PanelBg
 import com.young.nfctools.ui.theme.TextBright
 import com.young.nfctools.ui.theme.TextSubtle
 import com.young.nfctools.ui.theme.WarningAmber
 
-private val PanelShape = RoundedCornerShape(18.dp)
 private val ButtonShape = RoundedCornerShape(14.dp)
-private val DarkText = Color(0xFF061317)
+private val DarkText: Color
+    @Composable get() = MaterialTheme.colorScheme.onPrimary
 
 /**
  * NFC card reader screen. Card data is only shown while this screen is in the
@@ -283,7 +276,7 @@ private fun StatusPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 18.dp)
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("btn_open_nfc_settings"),
                 shape = ButtonShape,
                 colors = ButtonDefaults.buttonColors(
@@ -325,7 +318,7 @@ private fun FailurePanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 18.dp)
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .testTag("btn_nfc_retry"),
             shape = ButtonShape,
             colors = ButtonDefaults.buttonColors(
@@ -342,7 +335,7 @@ private fun FailurePanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 10.dp)
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("btn_fallback_ocr"),
                 shape = ButtonShape,
                 colors = ButtonDefaults.buttonColors(
@@ -462,7 +455,7 @@ private fun SuccessPanel(card: CardInfo, onCopy: (String) -> Unit, onRetry: () -
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 22.dp)
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .testTag("btn_copy_all"),
             shape = ButtonShape,
             colors = ButtonDefaults.buttonColors(
@@ -560,50 +553,12 @@ private fun FallbackButton(label: String, onClick: () -> Unit, modifier: Modifie
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .testTag("btn_fallback_ocr"),
         shape = ButtonShape,
         border = BorderStroke(1.dp, TextSubtle.copy(alpha = 0.45f))
     ) {
         Text(text = label, color = TextSubtle, fontSize = 13.sp)
-    }
-}
-
-@Composable
-private fun PanelCard(content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = PanelShape,
-        color = PanelBg,
-        border = BorderStroke(1.dp, AccentGreen.copy(alpha = 0.22f))
-    ) {
-        Column(modifier = Modifier.padding(20.dp), content = content)
-    }
-}
-
-/** Decorative contactless glyph; kept static so screen tests always idle. */
-@Composable
-private fun NfcGlyph(tint: Color, modifier: Modifier = Modifier) {
-    Canvas(
-        modifier = modifier
-            .size(92.dp)
-            .clearAndSetSemantics {}
-    ) {
-        val stroke = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
-        val origin = Offset(size.width * 0.16f, size.height / 2f)
-        drawCircle(color = tint, radius = 6.dp.toPx(), center = origin)
-        for (index in 0..2) {
-            val radius = size.minDimension * (0.2f + index * 0.15f)
-            drawArc(
-                color = tint.copy(alpha = 1f - index * 0.22f),
-                startAngle = -55f,
-                sweepAngle = 110f,
-                useCenter = false,
-                topLeft = Offset(origin.x - radius, origin.y - radius),
-                size = Size(radius * 2f, radius * 2f),
-                style = stroke
-            )
-        }
     }
 }
 

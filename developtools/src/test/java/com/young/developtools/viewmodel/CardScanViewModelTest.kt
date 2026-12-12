@@ -189,6 +189,36 @@ class CardScanViewModelTest {
     }
 
     @Test
+    fun `bank card mode never reads id card lines as a card`() {
+        val viewModel = CardScanViewModel()
+
+        repeat(5) { viewModel.onTextRecognized("", portraitLines()) }
+
+        assertNull(viewModel.uiState.value.bankCard)
+        // The ID parser is not consulted in bank mode.
+        assertNull(viewModel.uiState.value.idPortrait)
+        assertNull(viewModel.uiState.value.idEmblem)
+    }
+
+    @Test
+    fun `id card mode never reads a bank card number`() {
+        val viewModel = CardScanViewModel()
+        viewModel.selectCardType(CardType.ID_CARD)
+
+        repeat(5) { viewModel.onTextRecognized("4242 4242 4242 4242") }
+
+        assertNull(viewModel.uiState.value.idPortrait)
+        assertNull(viewModel.uiState.value.idEmblem)
+        assertNull(viewModel.uiState.value.bankCard)
+    }
+
+    @Test
+    fun `bank marks are searched for bank cards only`() {
+        assertTrue(shouldSearchBankMarks(CardType.BANK_CARD))
+        assertFalse(shouldSearchBankMarks(CardType.ID_CARD))
+    }
+
+    @Test
     fun `live lock shows details only when frames agree on them`() {
         val viewModel = CardScanViewModel()
         val expiry = CardExpiry(12, YearMonth.now().year + 2)
@@ -355,6 +385,35 @@ class CardScanViewModelTest {
         viewModel.startImagePick()
         viewModel.selectCardType(CardType.ID_CARD)
         assertFalse(viewModel.uiState.value.isGalleryScan)
+    }
+
+    @Test
+    fun `an empty picked image restores the live camera`() {
+        val viewModel = CardScanViewModel()
+        viewModel.startImagePick()
+        viewModel.setImageRecognitionInProgress(true)
+
+        viewModel.resumeLiveAfterImageRead(R.string.card_scan_no_card)
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isGalleryScan)
+        assertFalse(state.isImageRecognitionInProgress)
+        assertNull(state.errorRes)
+        assertEquals(R.string.card_scan_no_card, state.messageRes)
+    }
+
+    @Test
+    fun `a picked image with a result keeps the preview stopped`() {
+        val viewModel = CardScanViewModel()
+        viewModel.startImagePick()
+        repeat(3) { viewModel.onTextRecognized("4242424242424242") }
+
+        viewModel.resumeLiveAfterImageRead(R.string.card_scan_no_card)
+
+        val state = viewModel.uiState.value
+        assertNotNull(state.bankCard)
+        assertTrue("a result keeps the gallery view", state.isGalleryScan)
+        assertNull("no failure message over a result", state.messageRes)
     }
 
     @Test

@@ -187,7 +187,6 @@ Installed browsers:
     <string name="card_scan_copy_id">Copy ID number</string>
     <string name="card_scan_copy_details">Copy details</string>
     <string name="card_scan_rescan">Rescan</string>
-    <string name="card_scan_privacy_note">On-device only: card numbers are never stored or uploaded.</string>
     <string name="card_scan_mode_bank">Bank</string>
     <string name="card_scan_mode_id">ID card</string>
     <string name="card_scan_field_name">NAME</string>
@@ -242,6 +241,8 @@ Installed browsers:
     <string name="develop_settings_ai_model_summary">Import and switch the on-device Gemma model used for card reading.</string>
     <string name="internal_tool_nfc_title">NFC bank card</string>
     <string name="internal_tool_nfc_summary">Read the number and expiry from a contactless card, then copy them.</string>
+    <string name="internal_tool_nfc_tag_title">NFC tag read/write</string>
+    <string name="internal_tool_nfc_tag_summary">Read and write link or text records on NTAG-style tags.</string>
     <string name="camera_scan_back">Back</string>
     <string name="camera_scan_permission_hint">Camera access is required for live QR scanning.</string>
     <string name="camera_scan_grant">Grant Camera Access</string>

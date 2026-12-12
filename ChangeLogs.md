@@ -2,6 +2,42 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.7.3] - 2026-12-12
+
+### Added
+- Qwen3.5-2B vision build (`Qwen3.5-2B-VL_int8.litertlm`, `litert-community/Qwen3.5-2B`) in the `modelconfig.json` catalog, downloadable from hf-mirror with its size and SHA-256 pinned, and a `qwen3.5-vl` note in all four locales
+
+### Changed
+- Version bump `1.7.2` → `1.7.3` (`versionCode` 39 → 40)
+
+## [1.7.2] - 2026-12-11
+
+### Added
+- NFC tag read/write screen (`NfcTagActivity`, `:NFCTools`): reader mode parses NDEF records into link and text payloads (`NdefRecordParser`), shows any other record as type plus size, and opens `http`/`https` links only; write mode composes one link or text record in the app's language, formats a blank tag in one step, and verifies an already formatted tag by reading the bytes back (`TagWriter`). `TagWritePolicy` reports a read-only tag before its size and asks before replacing an existing message. The screen keeps the display on and is opened from Developer Settings › Internal tools, below the NFC bank-card row
+- `IdCardPreprocessor`: the portrait side is destriped (light blue guilloche pattern and lighting flattened, black glyphs kept) before Chinese OCR, with a pure-Kotlin fallback; OCR runs on the destriped card, the raw one and a binary copy, and a number that fails the checksum is re-read from its printed number band instead of rotating the whole card
+- Low-contrast card-detection profile for pale ID cards, so live detection does not pay for the bank-card scene in ID mode
+- Tests: `NdefRecordParserTest`, `TagMessageTest`, `TagLanguagesTest`, `TagWritePolicyTest`, `TagViewModelTest`, `NfcTagScreenTest`, `AircraftThemeTest`, `IdCardPreprocessorTest`, plus card-scan expiry, gallery and still-capture cases
+- Docs: `docs/nfc-tag-ndef.workflow.*` (NDEF read/write flow)
+
+### Changed
+- Bank-card expiry parsing also accepts the mainland `YYYY/MM` form (`有效期 2024/12`) alongside `MM/YY` and `MM/YYYY`
+- ID-card stills are rectified to ID-1 at 300 dpi (`1011 x 638`), bank marks are skipped in ID mode, and one full-card pass now reads the name and address instead of rotating the card first
+- Accessibility: 48dp touch targets and content descriptions across the gate, onboarding, dialog and tool screens
+- Version bump `1.7.1` → `1.7.2` (`versionCode` 38 → 39)
+
+### Fixed
+- Gallery picking no longer races the camera: the preview (and its camera) is disposed before the picker opens, so CameraX cannot rebind the camera while the picked image is decoded
+
+## [1.7.1] - 2026-12-07
+
+### Added
+- `:NFCTools` module: an NFC bank-card reader for PAN and expiry using Reader Mode and read-only EMV (SELECT PPSE → AID by priority → GPO → READ RECORD over AFL, with CN/HK/TW/MO PDOL profile fallback), masked/reveal display, a sensitive clipboard that clears after 60 seconds, and a camera-scan fallback. Self-contained, consumed by `:developtools` from Developer Settings › Internal tools
+- The chat screen's QR bubble opens the full image viewer through `OnDeviceAiHost`
+
+### Changed
+- LiteRT-LM `0.20.0` → `0.20.1`
+- Version bump `1.7.0` → `1.7.1` (`versionCode` 37 → 38)
+
 ## [1.7.0] - 2026-12-06
 
 ### Added

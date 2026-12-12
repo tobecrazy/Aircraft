@@ -27,7 +27,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -430,7 +430,7 @@ private fun ErrorCard(
         )
         Button(
             onClick = onPrimary,
-            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("btn_scan_recovery"),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("btn_scan_recovery"),
             colors = ButtonDefaults.buttonColors(
                 containerColor = AccentGreen,
                 contentColor = BackgroundDark
@@ -477,7 +477,7 @@ private fun ResultCard(
                 onClick = onCopy,
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("btn_copy_scan_result"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AccentGreen,
@@ -490,7 +490,7 @@ private fun ResultCard(
                 onClick = onRescan,
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("btn_rescan"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AccentGreen.copy(alpha = 0.18f),

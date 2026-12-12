@@ -24,6 +24,7 @@ enum class CardAiModelNote(val key: String) {
     E2B("e2b"),
     LFM3("lfm3"),
     MINICPM_V4("minicpm-v4"),
+    QWEN35_VL("qwen3.5-vl"),
     OTHER("other");
 
     companion object {

@@ -210,6 +210,27 @@ class ImagePreprocessorTest {
     }
 
     @Test
+    fun `a card whose dark half matches the desk is cropped to the whole card`() {
+        val photo = splitToneCard()
+
+        // The mask stops at the card's own sky/ocean boundary, so the blob is a
+        // clean rectangle over the upper part. The returned quad is rebuilt from
+        // that localization: the card's width, plus ID-1's aspect.
+        val quad = checkNotNull(ImagePreprocessor.detectCardQuad(photo))
+        assertEquals(1.586f, quad.aspect(), 0.08f)
+        assertEquals(412f, quad.bottomLeft.y, 14f)
+
+        val region = checkNotNull(ImagePreprocessor.rectifyStillCard(photo, maxLongSide = 1600))
+        val crop = region.bitmap
+        // The number row sits in the dark half; a crop of the upper blob loses it.
+        val row = (crop.height * 0.75f).toInt()
+        assertTrue("row colour ${Integer.toHexString(crop.getPixel(crop.width / 2, row))}",
+            luminance(crop.getPixel(crop.width / 2, row)) > 150)
+        crop.recycle()
+        photo.recycle()
+    }
+
+    @Test
     fun `number band binary pass isolates local embossed edges`() {
         val source = solidBitmap(Color.rgb(100, 100, 100), width = 96, height = 96)
         for (y in 30..70) for (x in 40..43) source.setPixel(x, y, Color.WHITE)
@@ -366,6 +387,25 @@ class ImagePreprocessorTest {
     }
 
     /**
+     * A card whose lower half is close to the desk colour: a light blue upper
+     * part, a navy lower part within the mask distance of the dark desk, and the
+     * number row inside that navy half.
+     */
+    private fun splitToneCard(): Bitmap {
+        val photo = solidBitmap(Color.rgb(20, 20, 24), width = 800, height = 600)
+        val card = Bitmap.createBitmap(420, 265, Bitmap.Config.ARGB_8888)
+        Canvas(card).apply {
+            drawRect(0f, 0f, 420f, 170f, Paint().apply { color = Color.rgb(121, 191, 220) })
+            drawRect(0f, 170f, 420f, 265f, Paint().apply { color = Color.rgb(10, 25, 45) })
+            drawRect(120f, 80f, 300f, 160f, Paint().apply { color = Color.rgb(214, 220, 224) })
+            drawRect(40f, 185f, 380f, 210f, Paint().apply { color = Color.rgb(210, 210, 210) })
+        }
+        Canvas(photo).drawBitmap(card, 170f, 150f, Paint(Paint.FILTER_BITMAP_FLAG))
+        card.recycle()
+        return photo
+    }
+
+    /**
      * Blue card with a small gold chip, a printed light graphic over the right
      * third, and narrow embossed strokes crossing both.
      */
@@ -471,6 +511,62 @@ class ImagePreprocessorTest {
         assertEquals(line.getPixel(200, 50), anchored.getPixel(200, 150))
         line.recycle()
         anchored.recycle()
+    }
+
+    @Test
+    fun `adaptive threshold keeps dark strokes and clears the light card face`() {
+        val width = 64
+        val height = 64
+        // A dark horizontal band (a printed stroke) over a light card face.
+        val gray = IntArray(width * height) { index ->
+            val y = index / width
+            if (y in 24..39) 30 else 235
+        }
+
+        val binary = ImagePreprocessor.adaptiveThresholdGray(
+            gray = gray,
+            width = width,
+            height = height,
+            radius = 10,
+            bias = 12,
+        )
+
+        assertEquals(Color.BLACK, binary.getPixel(32, 32))
+        assertEquals(Color.WHITE, binary.getPixel(4, 4))
+        binary.recycle()
+    }
+
+    @Test
+    fun `a pale card on a light desk is found only by the low-contrast profile`() {
+        val photo = lowContrastFramedCard()
+
+        // The bank-card defaults treat the ~21-level step as background noise.
+        assertNull(ImagePreprocessor.detectCardQuad(photo))
+
+        val quad = checkNotNull(ImagePreprocessor.detectCardQuad(photo, LOW_CONTRAST_CARD_DETECTION))
+        assertEquals(1.586f, quad.aspect(), 0.05f)
+
+        val region = checkNotNull(
+            ImagePreprocessor.rectifyStillCard(photo, maxLongSide = 1011, LOW_CONTRAST_CARD_DETECTION)
+        )
+        assertTrue(region.bitmap.width > region.bitmap.height)
+        assertEquals(1.586f, region.bitmap.width.toFloat() / region.bitmap.height, 0.02f)
+        region.bitmap.recycle()
+        photo.recycle()
+    }
+
+    /** Same layout as [framedCard] but only ~21 RGB levels above the desk colour. */
+    private fun lowContrastFramedCard(): Bitmap {
+        val photo = Bitmap.createBitmap(800, 600, Bitmap.Config.ARGB_8888)
+        photo.eraseColor(Color.rgb(210, 210, 210))
+        Canvas(photo).drawRect(
+            CARD_LEFT.toFloat(),
+            CARD_TOP.toFloat(),
+            (CARD_LEFT + CARD_WIDTH).toFloat(),
+            (CARD_TOP + CARD_HEIGHT).toFloat(),
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(218, 222, 226) },
+        )
+        return photo
     }
 
     private fun luminance(pixel: Int): Int =

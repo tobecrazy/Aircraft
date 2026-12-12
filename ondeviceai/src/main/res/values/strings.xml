@@ -36,6 +36,7 @@
     <string name="ai_model_settings_note_e2b">Recommended: smaller and faster to load.</string>
     <string name="ai_model_settings_note_lfm3">Alternative: LFM3-VL vision build; card prompts are tuned for Gemma 4.</string>
     <string name="ai_model_settings_note_minicpm_v4">Alternative: MiniCPM-V 4 vision build; card prompts are tuned for Gemma 4.</string>
+    <string name="ai_model_settings_note_qwen35_vl">Alternative: Qwen3.5-2B vision build; card prompts are tuned for Gemma 4.</string>
     <string name="ai_model_settings_delete">Delete</string>
     <string name="ai_model_settings_delete_title">Delete model?</string>
     <string name="ai_model_settings_delete_message">%1$s will be removed from this device. You can import it again later.</string>

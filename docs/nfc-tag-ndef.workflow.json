@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "NFC 标签读写流程",
+    "output": "docs/nfc-tag-ndef.workflow.html",
+    "viewBox": [
+      1000,
+      540
+    ],
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "read-path",
+        "label": "读取回路",
+        "focus": [
+          "idle",
+          "reading",
+          "read_done"
+        ],
+        "note": "贴上标签即读，记录留在屏上直到用户再扫一次。"
+      },
+      {
+        "id": "write-path",
+        "label": "写入与覆盖保护",
+        "focus": [
+          "editor",
+          "armed",
+          "writing",
+          "overwrite",
+          "written"
+        ],
+        "note": "手动开始写入才等待标签；已有内容先确认；写后回读一致才算成功。"
+      },
+      {
+        "id": "failure-path",
+        "label": "失败返回",
+        "focus": [
+          "writing",
+          "write_failed",
+          "armed"
+        ],
+        "note": "掉卡、超容、只读、校验失败都回到待写状态，不显示成功。"
+      }
+    ]
+  },
+  "lanes": [
+    {
+      "id": "read",
+      "label": "读取流程"
+    },
+    {
+      "id": "write",
+      "label": "写入流程"
+    },
+    {
+      "id": "guard",
+      "label": "安全与失败",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "editor",
+    "armed",
+    "writing",
+    "written"
+  ],
+  "nodes": [
+    {
+      "id": "idle",
+      "lane": "read",
+      "col": 0,
+      "type": "frontend",
+      "label": "等待标签",
+      "sublabel": "reader mode 已开启"
+    },
+    {
+      "id": "reading",
+      "lane": "read",
+      "col": 2,
+      "type": "backend",
+      "label": "读取 NDEF",
+      "sublabel": "connect / parse"
+    },
+    {
+      "id": "read_done",
+      "lane": "read",
+      "col": 3,
+      "type": "frontend",
+      "label": "显示记录",
+      "sublabel": "链接 / 文本 / 其它"
+    },
+    {
+      "id": "editor",
+      "lane": "write",
+      "col": 0,
+      "type": "frontend",
+      "label": "编辑内容",
+      "sublabel": "URL / 文本 / 语言"
+    },
+    {
+      "id": "armed",
+      "lane": "write",
+      "col": 1,
+      "type": "frontend",
+      "label": "等待贴标签",
+      "sublabel": "按下开始写入"
+    },
+    {
+      "id": "writing",
+      "lane": "write",
+      "col": 3,
+      "type": "backend",
+      "label": "写入并回读",
+      "sublabel": "write / verify"
+    },
+    {
+      "id": "written",
+      "lane": "write",
+      "col": 5,
+      "type": "frontend",
+      "label": "写入成功",
+      "sublabel": "回读逐字节一致"
+    },
+    {
+      "id": "overwrite",
+      "lane": "guard",
+      "col": 2,
+      "type": "security",
+      "label": "覆盖确认",
+      "sublabel": "标签已有记录"
+    },
+    {
+      "id": "write_failed",
+      "lane": "guard",
+      "col": 4,
+      "type": "security",
+      "label": "写入失败",
+      "sublabel": "掉卡 / 超容 / 校验"
+    }
+  ],
+  "edges": [
+    {
+      "id": "tag-arrives",
+      "from": "idle",
+      "to": "reading",
+      "label": "贴上标签",
+      "role": "main",
+      "route": "straight"
+    },
+    {
+      "id": "parse-done",
+      "from": "reading",
+      "to": "read_done",
+      "role": "main",
+      "route": "straight"
+    },
+    {
+      "id": "scan-next",
+      "from": "read_done",
+      "to": "idle",
+      "label": "再扫一个",
+      "role": "return",
+      "route": "up-channel"
+    },
+    {
+      "id": "arm-writer",
+      "from": "editor",
+      "to": "armed",
+      "role": "main",
+      "route": "straight"
+    },
+    {
+      "id": "tag-while-armed",
+      "from": "armed",
+      "to": "writing",
+      "role": "main",
+      "route": "straight"
+    },
+    {
+      "id": "needs-consent",
+      "from": "writing",
+      "to": "overwrite",
+      "variant": "security",
+      "role": "branch"
+    },
+    {
+      "id": "consented",
+      "from": "overwrite",
+      "to": "writing",
+      "variant": "emphasis",
+      "role": "return"
+    },
+    {
+      "id": "verified",
+      "from": "writing",
+      "to": "written",
+      "variant": "emphasis",
+      "role": "main",
+      "route": "straight"
+    },
+    {
+      "id": "write-broke",
+      "from": "writing",
+      "to": "write_failed",
+      "label": "掉卡 / 超限 / 不一致",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "retry-write",
+      "from": "write_failed",
+      "to": "armed",
+      "role": "return",
+      "route": "bottom-channel",
+      "fromSide": "bottom",
+      "toSide": "bottom"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "读取回路",
+      "items": [
+        "reader mode 只在页面前台时开启，离开即关闭",
+        "贴上即读，结果留在屏上直到“再扫一个”",
+        "已格式化的空标签也属于读取成功"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "写入保护",
+      "items": [
+        "必须点“开始写入”后才进入等待贴标签，贴上不会误写",
+        "标签已有记录先弹确认，取消即回到编辑",
+        "写后逐字节回读，不一致按失败处理"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "安全边界",
+      "items": [
+        "掉卡、超容、只读、校验失败都回到重试，不显示成功",
+        "只解释链接与文本，外部类型仅显示类型与大小",
+        "链接仅 http / https，且需用户确认后才离开应用"
+      ]
+    }
+  ]
+}

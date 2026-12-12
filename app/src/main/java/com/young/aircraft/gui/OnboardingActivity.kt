@@ -459,7 +459,7 @@ private fun OnboardingBottomBar(
             .fillMaxWidth()
             .background(HeaderBackground)
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -490,7 +490,7 @@ private fun OnboardingBottomBar(
         Box(
             modifier = Modifier
                 .width(160.dp)
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(4.dp))
                 .background(AccentGreen)
                 .clickable {

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -331,7 +332,7 @@ internal fun BottomActions(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
+                .heightIn(min = 56.dp)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -422,7 +423,7 @@ private fun TacticalActionButton(
         enabled = enabled,
         interactionSource = interactionSource,
         modifier = modifier
-            .height(38.dp)
+            .heightIn(min = 38.dp)
             .alpha(alpha)
             .testTag(testTag),
         shape = RoundedCornerShape(4.dp),

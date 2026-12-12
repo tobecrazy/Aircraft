@@ -122,6 +122,52 @@ class OpenCvSupportTest {
     }
 
     /**
+     * A card whose lower half is within the mask distance of the desk: on device
+     * the colour mask is OpenCV's contour path, and it stops at the card's own
+     * sky/ocean boundary. The crop must still cover the whole card, because it
+     * is rebuilt from the localized width and ID-1's aspect.
+     */
+    @Test
+    fun cropCoversTheWholeCardWhenTheMaskLosesItsDarkHalf() {
+        val photo = splitToneCard()
+        val quad = checkNotNull(ImagePreprocessor.detectCardQuad(photo)) { "no card localized" }
+        val trace = ImagePreprocessor.lastDetectionTrace
+
+        // The detected blob is the upper part only; the completed quad reaches
+        // the card's bottom edge (150 + 265) and keeps ID-1's aspect.
+        assertEquals("quad aspect ($trace)", 1.586f, quad.aspect(), 0.08f)
+        assertEquals("quad bottom ($trace)", 412f, quad.bottomLeft.y, 14f)
+
+        val region = checkNotNull(ImagePreprocessor.rectifyStillCard(photo, maxLongSide = 1600))
+        val crop = region.bitmap
+        val row = (crop.height * 0.75f).toInt()
+        val level = luminance(crop.getPixel(crop.width / 2, row))
+        assertTrue("number row lost, level=$level trace=$trace", level > 150)
+
+        crop.recycle()
+        photo.recycle()
+    }
+
+    /**
+     * A light blue card whose navy lower half is within the mask distance of the
+     * dark desk, with the number row inside that navy half.
+     */
+    private fun splitToneCard(): Bitmap {
+        val photo = Bitmap.createBitmap(800, 600, Bitmap.Config.ARGB_8888)
+        photo.eraseColor(Color.rgb(20, 20, 24))
+        val card = Bitmap.createBitmap(420, 265, Bitmap.Config.ARGB_8888)
+        Canvas(card).apply {
+            drawRect(0f, 0f, 420f, 170f, Paint().apply { color = Color.rgb(121, 191, 220) })
+            drawRect(0f, 170f, 420f, 265f, Paint().apply { color = Color.rgb(10, 25, 45) })
+            drawRect(120f, 80f, 300f, 160f, Paint().apply { color = Color.rgb(214, 220, 224) })
+            drawRect(40f, 185f, 380f, 210f, Paint().apply { color = Color.rgb(210, 210, 210) })
+        }
+        Canvas(photo).drawBitmap(card, 170f, 150f, Paint(Paint.FILTER_BITMAP_FLAG))
+        card.recycle()
+        return photo
+    }
+
+    /**
      * Blue card with a small gold chip, a printed light graphic over the right
      * third, and narrow embossed strokes crossing both.
      */

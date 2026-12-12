@@ -16,6 +16,7 @@ import com.young.developtools.R
 import com.young.developtools.DevTools
 import com.young.developtools.utils.DevPrefs
 import com.young.nfctools.gui.NfcCardActivity
+import com.young.nfctools.gui.NfcTagActivity
 import com.young.ondeviceai.gui.OnDeviceAiSettingsActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -135,6 +136,17 @@ class DevelopSettingsActivityTest {
                 assertTrue(root(activity).clickOnTag("btn_nfc_card"))
                 val started = shadowOf(activity).nextStartedActivity
                 assertEquals(NfcCardActivity::class.java.name, started?.component?.className)
+            }
+        }
+    }
+
+    @Test
+    fun `internal tools entry opens the NFC tag screen`() {
+        ActivityScenario.launch(DevelopSettingsActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                assertTrue(root(activity).clickOnTag("btn_nfc_tag"))
+                val started = shadowOf(activity).nextStartedActivity
+                assertEquals(NfcTagActivity::class.java.name, started?.component?.className)
             }
         }
     }

@@ -281,8 +281,8 @@ class CardScanActivity : BaseAircraftActivity() {
             if (landscape !== bitmap) bitmap.recycle()
             viewModel.recognizeImage(InputImage.fromBitmap(prepared, 0), prepared)
         }.onFailure {
-            viewModel.setImageRecognitionInProgress(false)
-            viewModel.setError(R.string.card_scan_error)
+            // A file that cannot even be decoded must not leave the preview off.
+            viewModel.resumeLiveAfterImageRead(R.string.card_scan_error)
         }
     }
 
@@ -429,8 +429,14 @@ private fun CardScanScreen(
     val awaitingCompletion = uiState.partialBankCard != null
     // The preview stops once the still is in hand and is read; it resumes if that read fails.
     val recognizingStill = uiState.stillPhase == StillPhase.RECOGNIZING
+    // A pick request first takes the preview (and its camera) out of the
+    // composition, and only the frame after that opens the picker. Launching
+    // from the click handler races that disposal: the camera is still bound
+    // while the picked image is decoded and read, and CameraX reopens it when
+    // the picker closes.
+    var pickPending by remember { mutableStateOf(false) }
     val scanning = hasCameraPermission && uiState.errorRes == null && !uiState.hasResult &&
-        !awaitingCompletion && !recognizingStill && !uiState.isGalleryScan
+        !awaitingCompletion && !recognizingStill && !uiState.isGalleryScan && !pickPending
     val idle = !scanning && !uiState.hasResult && !awaitingCompletion && !recognizingStill
     val view = LocalView.current
     val successTone = remember { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }
@@ -447,6 +453,15 @@ private fun CardScanScreen(
             view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
             successTone.startTone(ToneGenerator.TONE_PROP_ACK, SUCCESS_TONE_DURATION_MS)
         }
+    }
+    // Runs after the preview has been disposed, so the camera is already off
+    // when the picker opens and stays off while the picked image is read.
+    LaunchedEffect(pickPending) {
+        if (pickPending) onPickImage()
+    }
+    // The picker was cancelled or the user went back to live scanning.
+    LaunchedEffect(uiState.isGalleryScan) {
+        if (!uiState.isGalleryScan) pickPending = false
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(BackgroundDark)) {
@@ -495,9 +510,12 @@ private fun CardScanScreen(
                         )
                     )
                 )
+                // Measure the whole bar: with the callback after the padding
+                // modifiers it reported the content height only, so the scroll
+                // area below started above the bar and its content covered it.
+                .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } }
                 .statusBarsPadding()
                 .padding(bottom = 16.dp)
-                .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } }
         ) {
             CardScanHeader(
                 onBack = onBack,
@@ -554,8 +572,6 @@ private fun CardScanScreen(
                     cardInView = uiState.cardInView
                 )
             }
-
-            PrivacyNote()
 
             AiFallbackStatus(
                 status = uiState.aiModel,
@@ -646,15 +662,15 @@ private fun CardScanScreen(
 
         // Fixed outside the content Column so it stays glued to the bottom.
         Button(
-            onClick = onPickImage,
-            enabled = !uiState.isImageRecognitionInProgress && !uiState.isStillProcessing,
+            onClick = { pickPending = true },
+            enabled = !uiState.isImageRecognitionInProgress && !uiState.isStillProcessing && !pickPending,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .maxContentWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 16.dp)
                 .fillMaxWidth()
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .testTag("btn_pick_card_image"),
             shape = ButtonShape,
             border = BorderStroke(1.dp, AccentGreen.copy(alpha = 0.55f)),
@@ -834,32 +850,6 @@ private fun ScanStatusPanel(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun PrivacyNote() {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(BackgroundDark.copy(alpha = 0.72f))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_card_scan_lock),
-            contentDescription = null,
-            tint = AccentGreen.copy(alpha = 0.8f),
-            modifier = Modifier.size(14.dp)
-        )
-        Text(
-            text = stringResource(R.string.card_scan_privacy_note),
-            color = TextSubtle,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
-            fontFamily = FontFamily.Monospace
-        )
     }
 }
 
@@ -1545,7 +1535,7 @@ private fun ErrorCard(
         }
         Button(
             onClick = onPrimary,
-            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("btn_scan_recovery"),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("btn_scan_recovery"),
             shape = ButtonShape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = AccentGreen,
@@ -2157,7 +2147,7 @@ private fun ResultButtons(
             onClick = onPrimary,
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .testTag(primaryTag),
             shape = ButtonShape,
             contentPadding = ButtonContentPadding,
@@ -2186,7 +2176,7 @@ private fun ResultButtons(
             onClick = onRescan,
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .testTag("btn_rescan"),
             shape = ButtonShape,
             contentPadding = ButtonContentPadding,

@@ -118,6 +118,41 @@ class IdCardParserTest {
     }
 
     @Test
+    fun `a band-read number completes a full-card pass that misread one digit`() {
+        val front = parseIdCardPortrait(
+            frontLines(idLine = "公民身份号码 110105194912310021"),
+            knownIdNumber = validId,
+        )
+        assertEquals(validId, front?.idNumber)
+        assertEquals("张三", front?.name)
+        assertEquals("北京市朝阳区某某路1号", front?.address)
+    }
+
+    @Test
+    fun `the number band parser accepts only a checksum-valid run`() {
+        assertEquals(validId, parseIdCardNumber(listOf(OcrLine("公民身份号码 11010519491231002X"))))
+        assertNull(parseIdCardNumber(listOf(OcrLine("110105194912310021"))))
+    }
+
+    @Test
+    fun `an invalid band number falls back to the number on the card`() {
+        val front = parseIdCardPortrait(frontLines(), knownIdNumber = "110105194912310021")
+
+        assertEquals(validId, front?.idNumber)
+        assertEquals("张三", front?.name)
+    }
+
+    @Test
+    fun `no readable number and an invalid band number yield nothing`() {
+        assertNull(
+            parseIdCardPortrait(
+                frontLines(idLine = "公民身份号码 110105194912310021"),
+                knownIdNumber = "110105194912310021",
+            )
+        )
+    }
+
+    @Test
     fun `portrait column text never leaks into the address`() {
         val portrait = OcrLine("张三", top = 95, bottom = 115, left = 820, right = 1000)
         val front = parseIdCardPortrait(frontLines(extra = listOf(portrait)))

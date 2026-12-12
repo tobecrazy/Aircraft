@@ -86,8 +86,8 @@ class OnDeviceAiModelStoreTest {
 
         val models = store().models()
 
-        assertEquals(listOf(E4B, E2B, LFM3, MINICPM_V4, QWEN), models.map { it.fileName })
-        assertEquals(listOf(false, true, false, false, true), models.map { it.installed })
+        assertEquals(listOf(E4B, E2B, LFM3, MINICPM_V4, QWEN35_VL, QWEN), models.map { it.fileName })
+        assertEquals(listOf(false, true, false, false, false, true), models.map { it.installed })
     }
 
     @Test
@@ -329,7 +329,7 @@ class OnDeviceAiModelStoreTest {
             catalog.source(MINICPM_V4)?.downloadUrl,
         )
         assertEquals(null, catalog.source("other.litertlm"))
-        assertEquals(listOf(E4B, E2B, LFM3, MINICPM_V4), catalog.fileNames)
+        assertEquals(listOf(E4B, E2B, LFM3, MINICPM_V4, QWEN35_VL), catalog.fileNames)
         assertTrue(catalog.models.all { it.sizeBytes > 0 })
         assertEquals(
             listOf(
@@ -337,6 +337,7 @@ class OnDeviceAiModelStoreTest {
                 CardAiModelNote.E2B,
                 CardAiModelNote.LFM3,
                 CardAiModelNote.MINICPM_V4,
+                CardAiModelNote.QWEN35_VL,
             ),
             catalog.models.map { it.note },
         )
@@ -621,6 +622,7 @@ class OnDeviceAiModelStoreTest {
         const val OTHER = "gemma-3n-E2B-it.litertlm"
         const val LFM3 = "LFM3-VL-2B_int4.litertlm"
         const val MINICPM_V4 = "MiniCPM-V-4-int8.litertlm"
+        const val QWEN35_VL = "Qwen3.5-2B-VL_int8.litertlm"
     }
 
     @Test

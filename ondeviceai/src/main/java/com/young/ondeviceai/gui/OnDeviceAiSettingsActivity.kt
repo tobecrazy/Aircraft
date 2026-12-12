@@ -575,6 +575,7 @@ private fun ModelRow(
         CardAiModelNote.E2B -> R.string.ai_model_settings_note_e2b
         CardAiModelNote.LFM3 -> R.string.ai_model_settings_note_lfm3
         CardAiModelNote.MINICPM_V4 -> R.string.ai_model_settings_note_minicpm_v4
+        CardAiModelNote.QWEN35_VL -> R.string.ai_model_settings_note_qwen35_vl
         CardAiModelNote.OTHER -> R.string.ai_model_settings_note_other.takeIf { model.problem == null }
     }
     val hasProblem = model.installed && (model.problem != null || model.unusable)

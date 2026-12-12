@@ -1,5 +1,6 @@
 package com.young.developtools.gui
 
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -134,6 +136,7 @@ internal data class BrowserEngineInfo(
  * Native APIs only: WebView.getCurrentWebViewPackage (API 26+) already reads the provider
  * package, so androidx.webkit is not needed just for that.
  */
+@SuppressLint("QueryPermissionsNeeded")
 internal fun readBrowserEngineInfo(context: Context): BrowserEngineInfo {
     val webViewPkg = runCatching { WebView.getCurrentWebViewPackage() }.getOrNull()
     val userAgent = runCatching { WebSettings.getDefaultUserAgent(context) }.getOrNull().orEmpty()
@@ -625,7 +628,9 @@ private fun ActionButton(
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
-            .height(38.dp),
+            // A minimum, not a fixed height: at large font scales the label needs
+            // more than 38dp and a fixed height would clip it.
+            .heightIn(min = 38.dp),
         shape = RoundedCornerShape(4.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = ButtonBg,

@@ -146,11 +146,18 @@ const val LIVE_DETAIL_VOTES = 2
 private const val EXPIRY_DIGIT = "[0-9OoIlBS]"
 
 /**
- * `MM/YY` or `MM/YYYY`. Only a slash separates: dashes also join issue dates
- * (`2019-08-15`) and card-number groups.
+ * `MM/YY`, `MM/YYYY` and `YYYY/MM` — mainland Chinese cards print
+ * `有效期 2024/12`. Only a slash separates: dashes also join issue dates
+ * (`2019-08-15`) and card-number groups. The boolean marks the form that
+ * prints the year before the slash.
  */
-private val expiryPattern = Regex(
-    """(?<![0-9])($EXPIRY_DIGIT{2})\s?[/\\]\s?($EXPIRY_DIGIT{2}(?:$EXPIRY_DIGIT{2})?)(?![0-9A-Za-z])"""
+private val expiryPatterns = listOf(
+    Regex(
+        """(?<![0-9])($EXPIRY_DIGIT{2})\s?[/\\]\s?($EXPIRY_DIGIT{2}(?:$EXPIRY_DIGIT{2})?)(?![0-9A-Za-z])"""
+    ) to false,
+    Regex(
+        """(?<![0-9])($EXPIRY_DIGIT{4})\s?[/\\]\s?($EXPIRY_DIGIT{2})(?![0-9A-Za-z])"""
+    ) to true,
 )
 
 private val expiryLabel = Regex("""THRU|THROUGH|EXP|GOOD|VALID|有效|到期""", RegexOption.IGNORE_CASE)
@@ -172,20 +179,24 @@ private data class ExpiryMatch(val expiry: CardExpiry, val labelled: Boolean)
 internal fun parseCardExpiry(text: String, today: YearMonth = YearMonth.now()): CardExpiry? {
     val matches = mutableListOf<ExpiryMatch>()
     for (line in text.lines()) {
-        for (match in expiryPattern.findAll(line)) {
-            val month = match.groupValues[1].mapExpiryDigits()?.toIntOrNull() ?: continue
-            val yearText = match.groupValues[2].mapExpiryDigits() ?: continue
-            if (month !in 1..12) continue
-            val year = when (yearText.length) {
-                2 -> 2000 + yearText.toInt()
-                else -> yearText.toInt().takeIf { yearText.startsWith("20") } ?: continue
+        for ((pattern, yearFirst) in expiryPatterns) {
+            for (match in pattern.findAll(line)) {
+                val first = match.groupValues[1].mapExpiryDigits() ?: continue
+                val second = match.groupValues[2].mapExpiryDigits() ?: continue
+                val yearText = if (yearFirst) first else second
+                val month = (if (yearFirst) second else first).toIntOrNull() ?: continue
+                if (month !in 1..12) continue
+                val year = when (yearText.length) {
+                    2 -> 2000 + yearText.toInt()
+                    else -> yearText.toInt().takeIf { yearText.startsWith("20") } ?: continue
+                }
+                if (year !in (today.year - EXPIRY_YEAR_RANGE)..(today.year + EXPIRY_YEAR_RANGE)) continue
+                val before = line.substring(maxOf(0, match.range.first - EXPIRY_LABEL_WINDOW), match.range.first)
+                val expiryAt = expiryLabel.findAll(before).lastOrNull()?.range?.first ?: -1
+                val startAt = startLabel.findAll(before).lastOrNull()?.range?.first ?: -1
+                if (startAt > expiryAt) continue
+                matches += ExpiryMatch(CardExpiry(month, year), labelled = expiryAt >= 0)
             }
-            if (year !in (today.year - EXPIRY_YEAR_RANGE)..(today.year + EXPIRY_YEAR_RANGE)) continue
-            val before = line.substring(maxOf(0, match.range.first - EXPIRY_LABEL_WINDOW), match.range.first)
-            val expiryAt = expiryLabel.findAll(before).lastOrNull()?.range?.first ?: -1
-            val startAt = startLabel.findAll(before).lastOrNull()?.range?.first ?: -1
-            if (startAt > expiryAt) continue
-            matches += ExpiryMatch(CardExpiry(month, year), labelled = expiryAt >= 0)
         }
     }
     return matches

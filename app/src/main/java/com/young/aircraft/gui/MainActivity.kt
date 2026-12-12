@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -611,7 +612,7 @@ private fun HallOfHeroesContent(hint: String, onRecord: (String) -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 18.dp)
-                .height(50.dp)
+                .heightIn(min = 50.dp)
                 .background(RecordButtonContainer, RoundedCornerShape(12.dp))
                 .clickable { onRecord(heroName) },
             contentAlignment = Alignment.Center

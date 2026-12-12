@@ -98,7 +98,7 @@ fun InfoDialogContent(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag(InfoCopyButtonTag)
                     .background(palette.statCardContainer, RoundedCornerShape(12.dp))
                     .border(1.dp, palette.badgeBorder, RoundedCornerShape(12.dp))
@@ -121,7 +121,7 @@ fun InfoDialogContent(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .background(colors.primary, RoundedCornerShape(12.dp))
                     .clickable { dismiss?.invoke() },
                 contentAlignment = Alignment.Center
