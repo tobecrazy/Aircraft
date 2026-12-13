@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 - Version bump `1.7.2` → `1.7.3` (`versionCode` 39 → 40)
+- Docs: README `## Download` names `V1.7.3`; `class_diagram.svg` and `project_diagram.svg` gained a 2026-12-12 sync band covering 1.7.0–1.7.3 (chat skills, NFC tag read/write, ID-card preprocessing, Qwen model) and the ViewModel counts are now 27 (`:app` 9 / `:developtools` 14 / `:ondeviceai` 2 / `:NFCTools` 2)
 
 ## [1.7.2] - 2026-12-11
 
