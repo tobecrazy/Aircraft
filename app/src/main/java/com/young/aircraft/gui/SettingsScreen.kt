@@ -70,6 +70,7 @@ enum class SettingsDestination {
     GAME_SETTINGS,
     DEVICE_INFO,
     QR_CODE_TOOL,
+    ON_DEVICE_AI_MODEL,
     FLASHLIGHT,
     PUZZLE,
     LANGUAGE,
@@ -178,6 +179,11 @@ fun SettingsScreen(
                     title = stringResource(R.string.qr_code_tool_title),
                     summary = stringResource(R.string.qr_code_tool_summary),
                     onClick = { onNavigate(SettingsDestination.QR_CODE_TOOL) }
+                )
+                NavRow(
+                    title = stringResource(R.string.on_device_ai_model_title),
+                    summary = stringResource(R.string.on_device_ai_model_summary),
+                    onClick = { onNavigate(SettingsDestination.ON_DEVICE_AI_MODEL) }
                 )
                 NavRow(
                     title = stringResource(R.string.flashlight_title),

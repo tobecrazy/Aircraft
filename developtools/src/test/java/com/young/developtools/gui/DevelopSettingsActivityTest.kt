@@ -17,7 +17,6 @@ import com.young.developtools.DevTools
 import com.young.developtools.utils.DevPrefs
 import com.young.nfctools.gui.NfcCardActivity
 import com.young.nfctools.gui.NfcTagActivity
-import com.young.ondeviceai.gui.OnDeviceAiSettingsActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -114,17 +113,6 @@ class DevelopSettingsActivityTest {
             scenario.onActivity { activity ->
                 assertTrue(root(activity).clickOnTag("btn_back"))
                 assertTrue(activity.isFinishing)
-            }
-        }
-    }
-
-    @Test
-    fun `internal tools entry opens the on-device AI model settings`() {
-        ActivityScenario.launch(DevelopSettingsActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                assertTrue(root(activity).clickOnTag("btn_ai_model"))
-                val started = shadowOf(activity).nextStartedActivity
-                assertEquals(OnDeviceAiSettingsActivity::class.java.name, started?.component?.className)
             }
         }
     }

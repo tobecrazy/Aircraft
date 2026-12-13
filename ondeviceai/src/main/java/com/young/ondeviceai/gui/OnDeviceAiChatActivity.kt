@@ -107,7 +107,6 @@ import com.young.ondeviceai.ui.theme.TextSubtle
 import com.young.ondeviceai.skill.qrcode.ZxingQrCodeGenerator
 import com.young.ondeviceai.skill.qrcode.pngDataUri
 import com.young.ondeviceai.utils.GeneratedImage
-import com.young.ondeviceai.utils.OnDeviceAiGate
 import com.young.ondeviceai.utils.OnDeviceAiHost
 import com.young.ondeviceai.viewmodel.ChatTurn
 import com.young.ondeviceai.viewmodel.OnDeviceAiChatUiState
@@ -142,10 +141,6 @@ class OnDeviceAiChatActivity : BaseOnDeviceAiActivity() {
     }
 
     override fun initializeViewModel(savedInstanceState: Bundle?) {
-        if (!OnDeviceAiGate.isEnabled(this)) {
-            finish()
-            return
-        }
         viewModel = ViewModelProvider(this, OnDeviceAiChatViewModel.Factory(this))[OnDeviceAiChatViewModel::class.java]
     }
 

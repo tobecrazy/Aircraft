@@ -144,9 +144,13 @@ internal fun HistoryScreen(
         HistoryHeader(onBack = onBack)
         NeonDivider()
 
+        // The whole body scrolls as one column, header text included: the summary hero
+        // card alone can fill the window at a large system font scale, and scrolling only
+        // the record list then strands it in a sliver at the bottom.
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp)
         ) {
             SummaryCard(
@@ -160,37 +164,35 @@ internal fun HistoryScreen(
 
             ColumnHeadersRow()
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            ) {
-                if (state.records.isEmpty() && !state.isLoading) {
-                    EmptyState(modifier = Modifier.align(Alignment.Center))
-                } else {
-                    // ponytail: plain scrollable column, not LazyVerticalGrid — Robolectric never
-                    // composes lazy-grid items and leaderboards are small; switch to lazy when
-                    // record counts grow past a screenful in profiling.
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(top = 8.dp, bottom = 24.dp, start = 12.dp, end = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        val columns = spanCount.coerceAtLeast(1)
-                        state.records.chunked(columns).forEachIndexed { rowIdx, row ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                                row.forEachIndexed { colIdx, item ->
-                                    RecordCard(
-                                        item = item,
-                                        index = rowIdx * columns + colIdx,
-                                        scoreFormatter = scoreFormatter,
-                                        anonymousLabel = anonymousLabel,
-                                        onDelete = { onDelete(item) },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
+            if (state.records.isEmpty() && !state.isLoading) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    EmptyState()
+                }
+            } else {
+                // ponytail: plain column, not LazyVerticalGrid — Robolectric never
+                // composes lazy-grid items and leaderboards are small; switch to lazy when
+                // record counts grow past a screenful in profiling.
+                Column(
+                    modifier = Modifier.padding(top = 8.dp, bottom = 24.dp, start = 12.dp, end = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    val columns = spanCount.coerceAtLeast(1)
+                    state.records.chunked(columns).forEachIndexed { rowIdx, row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                            row.forEachIndexed { colIdx, item ->
+                                RecordCard(
+                                    item = item,
+                                    index = rowIdx * columns + colIdx,
+                                    scoreFormatter = scoreFormatter,
+                                    anonymousLabel = anonymousLabel,
+                                    onDelete = { onDelete(item) },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
                     }

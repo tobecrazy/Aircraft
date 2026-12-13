@@ -87,7 +87,6 @@ import com.young.ondeviceai.ui.theme.NeonDivider
 import com.young.ondeviceai.ui.theme.TextBody
 import com.young.ondeviceai.ui.theme.TextBright
 import com.young.ondeviceai.ui.theme.TextSubtle
-import com.young.ondeviceai.utils.OnDeviceAiGate
 import com.young.ondeviceai.data.CardAiModelNote
 import com.young.ondeviceai.data.ModelChecksumState
 import com.young.ondeviceai.data.ModelProblem
@@ -101,11 +100,12 @@ private val InnerShape = RoundedCornerShape(10.dp)
 private val ButtonShape = RoundedCornerShape(14.dp)
 
 /**
- * Developer screen for the models the card scanner falls back to: device
+ * Screen for the models the card scanner and the local chat fall back to: device
  * support, the model folder, every model file with its status, import with
  * progress, delete, and switching to any valid model after a confirmation.
  * Imported models stay in the folder until deleted here. Reached from
- * Developer Settings › Internal tools and from the card scanner's AI status line.
+ * Settings › Support & Tools and from the card scanner's AI status line, so it
+ * stays open to every user regardless of the developer unlock.
  */
 class OnDeviceAiSettingsActivity : BaseOnDeviceAiActivity() {
 
@@ -120,10 +120,6 @@ class OnDeviceAiSettingsActivity : BaseOnDeviceAiActivity() {
     }
 
     override fun initializeViewModel(savedInstanceState: Bundle?) {
-        if (!OnDeviceAiGate.isEnabled(this)) {
-            finish()
-            return
-        }
         viewModel = ViewModelProvider(
             this,
             OnDeviceAiSettingsViewModel.Factory(this)

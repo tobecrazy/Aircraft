@@ -15,7 +15,7 @@ android {
     }
 
     buildFeatures {
-        // Used by OnDeviceAiGate: debug builds skip the developer unlock check.
+        // Used by AiLog: debug builds default the log switch on.
         buildConfig = true
     }
 }

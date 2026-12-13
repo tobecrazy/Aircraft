@@ -237,8 +237,6 @@ Installed browsers:
     <string name="card_scan_bank_hsbc">HSBC</string>
     <string name="card_scan_bank_scb">Standard Chartered</string>
     <string name="card_scan_bank_citi">Citibank</string>
-    <string name="develop_settings_ai_model_button">On-device AI model (Gemma 4)</string>
-    <string name="develop_settings_ai_model_summary">Import and switch the on-device Gemma model used for card reading.</string>
     <string name="internal_tool_nfc_title">NFC bank card</string>
     <string name="internal_tool_nfc_summary">Read the number and expiry from a contactless card, then copy them.</string>
     <string name="internal_tool_nfc_tag_title">NFC tag read/write</string>

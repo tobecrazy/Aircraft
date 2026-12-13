@@ -21,6 +21,7 @@ import com.young.developtools.gui.DeviceInfoActivity
 import com.young.developtools.gui.DevelopSettingsActivity
 import com.young.developtools.gui.FlashlightActivity
 import com.young.developtools.gui.QRCodeToolActivity
+import com.young.ondeviceai.gui.OnDeviceAiSettingsActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -120,6 +121,7 @@ class SettingsActivityTest {
             activity.getString(R.string.device_info_title) to DeviceInfoActivity::class.java,
             activity.getString(R.string.flashlight_title) to FlashlightActivity::class.java,
             activity.getString(R.string.qr_code_tool_title) to QRCodeToolActivity::class.java,
+            activity.getString(R.string.on_device_ai_model_title) to OnDeviceAiSettingsActivity::class.java,
             activity.getString(R.string.develop_settings_title) to DevelopSettingsActivity::class.java,
             activity.getString(R.string.puzzle_game_title) to PuzzleActivity::class.java,
             activity.getString(R.string.about_aircraft_title) to AboutAircraftActivity::class.java,

@@ -3,6 +3,7 @@ package com.young.aircraft.gui
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import com.young.aircraft.R
+import com.young.ondeviceai.gui.OnDeviceAiSettingsActivity
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,6 +33,18 @@ class SettingsAndAboutScreensTest {
 
             val next = awaitResumed(GameSettingsActivity::class.java, timeoutMs = 60_000)
             assertNotNull("GameSettingsActivity must resume after the row tap", next)
+            next?.closeScreen()
+        }
+    }
+
+    @Test
+    fun settingsRowOpensOnDeviceAiModel() {
+        withScreen(SettingsActivity::class.java) { screen ->
+            assertTrue("model entry", screen.waitForText(R.string.on_device_ai_model_title))
+            assertTrue("entry must be clickable", screen.clickText(R.string.on_device_ai_model_title))
+
+            val next = awaitResumed(OnDeviceAiSettingsActivity::class.java, timeoutMs = 60_000)
+            assertNotNull("OnDeviceAiSettingsActivity must resume after the row tap", next)
             next?.closeScreen()
         }
     }

@@ -4,9 +4,10 @@ Aircraft is a Kotlin Android vertical-scrolling shooter built on a custom `Surfa
 
 ## Download
 
-Latest published release APK (V1.7.3):
 
-- [app-release.apk](https://github.com/tobecrazy/Aircraft/releases/download/V1.7.3/app-release.apk)
+Latest published release APK (V1.7.4):
+
+- [app-release.apk](https://github.com/tobecrazy/Aircraft/releases/download/V1.7.4/app-release.apk)
 
 All releases: <https://github.com/tobecrazy/Aircraft/releases>
 
@@ -34,7 +35,7 @@ The demo above walks through the end-to-end player experience on a real device:
 
 The demo above walks through the on-device AI feature, with no request leaving the phone:
 
-- **Model management** — the On-device AI model screen (`:ondeviceai`, under Developer Settings › Internal tools): import or download a `.litertlm` model from the `modelconfig.json` catalog, resume an interrupted download, switch models with confirmation, and delete one in a tap.
+- **Model management** — the On-device AI model screen (`:ondeviceai`, in Settings › Support & Tools, below the QR Code Tool): import or download a `.litertlm` model from the `modelconfig.json` catalog, resume an interrupted download, switch models with confirmation, and delete one in a tap.
 - **Local chat** — streamed replies from the installed model, image attachments, a stop action, and adjustable sampling (max tokens, top-k, top-p, temperature, CPU/GPU accelerator) plus a system prompt, with saved sessions kept on the device.
 - **Scanner fallback** — a bank-card or ID-card still that OCR cannot read is handed to the on-device vision model, whose reply must still pass the same checksum gates before any card result is merged.
 
@@ -139,7 +140,7 @@ Shared Compose screens, game/clear-cache dialogs, native confirmation dialogs, a
   - Shields grant temporary invincibility with a blink indicator
   - Time freezes can freeze enemies or the player for 5 seconds depending on who collects them
 - **Progress persistence**: combat continuation restores the saved level, cumulative kills, and aircraft, then starts a fresh level scene; puzzle progress is saved separately for the Settings puzzle
-- **Debug flow**: debug builds expose the `:developtools` module — Developer Settings, test-crash tooling, hidden invincible-mode toggle, an Android Dev Assistant tools hub (`AndroidDevAssistantToolsActivity`) with an app-browser module (a full-screen installed-app browser, `AppListActivity`, that replaced the former modal dialog), an activity-monitor module, a device-contacts browser/editor (`ContactsActivity`, runtime `READ_CONTACTS`/`WRITE_CONTACTS` grant), an NFC bank-card reader (`NfcCardActivity`, `:NFCTools`), an NFC tag read/write screen (`NfcTagActivity`, `:NFCTools`), an on-device card scanner (`CardScanActivity`: bank cards plus either side of a mainland ID card, detected automatically, with an on-device vision-model fallback and a model screen (`:ondeviceai` `OnDeviceAiSettingsActivity`) at Developer Settings › Internal tools), plus a QR Tool notification navigation test; release builds unlock the same screens via the About-page 8-tap gate
+- **Debug flow**: debug builds expose the `:developtools` module — Developer Settings, test-crash tooling, hidden invincible-mode toggle, an Android Dev Assistant tools hub (`AndroidDevAssistantToolsActivity`) with an app-browser module (a full-screen installed-app browser, `AppListActivity`, that replaced the former modal dialog), an activity-monitor module, a device-contacts browser/editor (`ContactsActivity`, runtime `READ_CONTACTS`/`WRITE_CONTACTS` grant), an NFC bank-card reader (`NfcCardActivity`, `:NFCTools`), an NFC tag read/write screen (`NfcTagActivity`, `:NFCTools`), an on-device card scanner (`CardScanActivity`: bank cards plus either side of a mainland ID card, detected automatically, with an on-device vision-model fallback and a model screen (`:ondeviceai` `OnDeviceAiSettingsActivity`) opened from Settings › Support & Tools), plus a QR Tool notification navigation test; release builds unlock the same screens via the About-page 8-tap gate
 
 ## Features
 
@@ -151,9 +152,9 @@ Shared Compose screens, game/clear-cache dialogs, native confirmation dialogs, a
 - Jet selection with 4 playable plane sprites and saved `jet_plane_index`
 - QR code utility with live camera scan, gallery image import, rich-text encoding input, framed preview output, and long-press save to device
 - Bank-card and ID-card scanner (`CardScanActivity`): on-device ML Kit text recognition (Latin for bank cards, bundled Chinese for ID cards), Luhn / GB 11643 validation, and three-frame confirmation. Live scanning is sequential: preview frames only detect the card outline (colour mask, OpenCV edge fallback, edge support required); a card that holds still and sharp, confirmed by its UnionPay logo or EMV chip, triggers one focused full-resolution still, the preview pauses while the in-memory crop is rectified and read, and a failed read resumes the preview. A card result also carries its expiry, printed networks and issuing bank, read from the full-card text only. Gallery images switch live scanning off and run through the same parsers with EXIF rotation and contrast enhancement; the ID mode accepts either side and detects it from the content (checksum-valid number = portrait side, printed emblem markers = national-emblem side)
-- NFC bank-card reader (`:NFCTools`): `NfcCardActivity` uses Reader Mode and read-only EMV (SELECT PPSE → AID by priority → GPO → READ RECORD over AFL, with CN/HK/TW/MO PDOL profile fallback), requires both PAN and expiry plus a Luhn-valid PAN, shows the number masked until revealed, copies through a sensitive clipboard that clears after 60 seconds, keeps `FLAG_SECURE` on, and hands a camera-scan fallback back to `:developtools`. Opened from Developer Settings › Internal tools, below the on-device model row
+- NFC bank-card reader (`:NFCTools`): `NfcCardActivity` uses Reader Mode and read-only EMV (SELECT PPSE → AID by priority → GPO → READ RECORD over AFL, with CN/HK/TW/MO PDOL profile fallback), requires both PAN and expiry plus a Luhn-valid PAN, shows the number masked until revealed, copies through a sensitive clipboard that clears after 60 seconds, keeps `FLAG_SECURE` on, and hands a camera-scan fallback back to `:developtools`. Opened from Developer Settings › Internal tools, below the card-scan row
 - NFC tag read/write (`:NFCTools`): `NfcTagActivity` keeps the screen on and reads NDEF records in reader mode, interpreting link and text payloads (other records show only type and size) and opening `http`/`https` links only. Write mode composes one link or text record (language picked from the app locale), formats a blank tag in one step, refuses a locked tag or one too small, asks before replacing an existing message, and verifies an already formatted tag by reading the bytes back. Opened from Developer Settings › Internal tools, below the NFC bank-card row
-- On-device AI fallback for the scanner: a gallery or still image that OCR cannot read, or reads only by stitching fragments, is read by an on-device vision model (LiteRT-LM `.litertlm`). Its reply is parsed by `CardAiReply` and must pass the same checksum gates, and only redacted counts and timings reach the `CardScanAi` trace. Models are imported or downloaded (the models listed in `modelconfig.json`, downloaded from hf-mirror's `litert-community`; an interrupted download resumes and can be cleared in one tap; each entry pins a SHA-256 and a changed build is flagged for update), kept, switched (with confirmation) and deleted on the On-device AI model screen (`:ondeviceai`) under Developer Settings › Internal tools; a model no LiteRT backend can load on this device is remembered in `AiPrefs` until the file changes or the app updates, so it is not retried on every scan
+- On-device AI fallback for the scanner: a gallery or still image that OCR cannot read, or reads only by stitching fragments, is read by an on-device vision model (LiteRT-LM `.litertlm`). Its reply is parsed by `CardAiReply` and must pass the same checksum gates, and only redacted counts and timings reach the `CardScanAi` trace. Models are imported or downloaded (the models listed in `modelconfig.json`, downloaded from hf-mirror's `litert-community`; an interrupted download resumes and can be cleared in one tap; each entry pins a SHA-256 and a changed build is flagged for update), kept, switched (with confirmation) and deleted on the On-device AI model screen (`:ondeviceai`), opened from Settings › Support & Tools; a model no LiteRT backend can load on this device is remembered in `AiPrefs` until the file changes or the app updates, so it is not retried on every scan
 - Local on-device AI chat (`OnDeviceAiChatActivity`, `:ondeviceai`), opened from the model screen: streamed replies over the installed `.litertlm` model with image attachments, a stop action, adjustable sampling (max tokens, top-k, top-p, temperature, CPU/GPU accelerator) and a system prompt, saved sessions kept on this device, and a Material 3 tactical UI built on the module's own theme; nothing typed there leaves the phone
 - Chat skills with tool calling: each `assets/*SKILL.md` becomes a chip that injects its instruction into the system prompt and hands the model a LiteRT-LM `ToolSet`. The shipped QR skill encodes whatever the user wrote into a 512 px QR code (ZXing, 900 UTF-8 bytes max) and the bubble rebuilds it from the payload, so the code survives history reloads; a model that answers in prose instead is covered by an explicit "QR code: <content>" fallback. The chat screen also picks its own model (`AiPrefs` chat key) independently of the scanner, so a text-only tool model and a vision model can coexist; metadata is not a gate, because Gemma 4 E2B reports no function calling and still calls the tool
 - Flashlight utility backed by a camera-type foreground service (`FlashlightService`): Camera2 torch on/off, SOS blink mode with `PARTIAL_WAKE_LOCK` for accurate pacing when the screen is off, Android 13+ brightness levels, persistent notification with a "Turn off" action, and a one-shot battery-optimization whitelist prompt that fires after the first successful torch-on
@@ -263,14 +264,14 @@ NFCTools/
 └── src/test/java/com/young/nfctools/   # EMV parser/reader tests (scripted transceiver), ViewModel retry, screen previews/state, string parity
 
 ondeviceai/
-├── build.gradle.kts                    # aircraft.android.library + compose; LiteRT-LM dependency, buildConfig for the gate, log/string checks
+├── build.gradle.kts                    # aircraft.android.library + compose; LiteRT-LM dependency, buildConfig for AiLog, log/string checks
 ├── consumer-rules.pro                  # Keeps com.google.ai.edge.litertlm.** for its JNI callbacks
 ├── src/main/AndroidManifest.xml        # OnDeviceAiSettingsActivity + OnDeviceAiChatActivity + optional OpenCL/vndksupport hints
 ├── src/main/java/com/young/ondeviceai/
 │   ├── data/                           # OnDeviceAiModelStore + model types/inspector (export/import/delete/switch, unloadable records)
-│   ├── gui/                            # OnDeviceAiSettingsActivity + OnDeviceAiChatActivity + BaseOnDeviceAiActivity + ThemedMessage + dialogs/showThemed copies
+│   ├── gui/                            # OnDeviceAiSettingsActivity + OnDeviceAiChatActivity (opened from Settings › Support & Tools, no developer gate) + BaseOnDeviceAiActivity + ThemedMessage + dialogs/showThemed copies
 │   ├── ui/                             # WideScreen + theme/AircraftTheme copies (read AiPrefs, same prefs file)
-│   ├── utils/                          # GemmaOnDeviceReader (LiteRT-LM), OnDeviceAiReader/OnDeviceAiChat, AiPrefs, AiLog, OnDeviceAiGate
+│   ├── utils/                          # GemmaOnDeviceReader (LiteRT-LM), OnDeviceAiReader/OnDeviceAiChat, AiPrefs, AiLog
 │   └── viewmodel/                      # OnDeviceAiSettingsViewModel + OnDeviceAiChatViewModel + UiStates
 ├── src/main/res/                       # AI model strings (4 locales), drawables, Theme.Aircraft.Common + color fallback
 └── src/test/java/com/young/ondeviceai/ # Model store, settings/chat ViewModel+Activity and StringResource suites
@@ -320,7 +321,7 @@ app/
 │   │   ├── PuzzleActivity.kt               # Independent ten-level Compose puzzle game, opened from Settings
 │   │   ├── HistoryActivity.kt              # Compose leaderboard with top-record styling and deletion
 │   │   ├── SettingsActivity.kt             # Navigation hub over SettingsScreen's SettingsDestination list
-│   │   ├── SettingsScreen.kt               # Compose settings presentation + SettingsDestination enum
+│   │   ├── SettingsScreen.kt               # Compose settings presentation + SettingsDestination enum (on-device AI model row sits below QR Code Tool, outside the developer gate)
 │   │   ├── GameSettingsActivity.kt         # Difficulty / audio / color-theme screen (Settings → Game settings)
 │   │   ├── LanguageSettingsActivity.kt     # Per-app locale picker: follow system, zh-CN, zh-TW, zh-HK, en
 │   │   ├── AboutAircraftActivity.kt        # Project overview, GitHub link, manual check-for-updates card, and clickable project image viewer
@@ -455,7 +456,7 @@ app/
 
 ## Requirements
 
-- **Version**: `1.7.3` (`versionCode` 40)
+- **Version**: `1.7.4` (`versionCode` 41)
 - **Android Studio**: Meerkat (`2024.3.1`) or later
 - **Compile SDK**: `37`
 - **Min SDK**: `33`
