@@ -16,6 +16,9 @@ interface ObjectDetector {
      */
     fun detect(rgb: Mat): List<Detection>
 
+    /** Updates the score cutoff applied by the next [detect] call. */
+    fun setConfidenceThreshold(value: Float)
+
     /** Releases native resources. Safe to call once, on the inference thread. */
     fun close()
 }

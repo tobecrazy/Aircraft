@@ -1,13 +1,16 @@
-YOLOv8n COCO detection model
-===========================
+YOLOv8n Open Images V7 detection model
+====================================
 
-File:     yolov8n.onnx (12,823,589 bytes)
-Source:   https://huggingface.co/cabelo/yolov8 (yolov8n.onnx)
-SHA-256:  c03e8dc50385b49f150a8de1b3fa6f3f8a0ba0ce2a458a353179c084f8012f35
+File:     yolov8n-oiv7.onnx (13.6 MB)
+Weights:  Ultralytics yolov8n-oiv7.pt (v8.4.0 assets), exported locally with
+          yolo export model=yolov8n-oiv7.pt format=onnx imgsz=640 opset=17 simplify=True
+SHA-256:  897aeb480e9637a0c60afb2db476215deddd60df47ca07a4080928721e1e9cd0
 Input:    1 x 3 x 640 x 640, RGB, values scaled to 0..1
-Output:   1 x 84 x 8400 (4 box values + 80 COCO class scores, channel-major)
-Labels:   labels_coco.txt, the standard 80 COCO class names in class-id order
+Output:   1 x 605 x 8400 (4 box values + 601 Open Images V7 class scores, channel-major)
+Labels:   labels_oiv7.txt, the checkpoint's exact class order (601 entries)
+
+Localization: ObjectLabels.kt translates the common classes into the app's four
+locales; the long tail keeps its English name from the label asset.
 
 License:  Ultralytics YOLOv8 weights are distributed under AGPL-3.0. Review the
-          license before shipping this application commercially; replacing the
-          model is enough to change the terms, the detector code is unaffected.
+          license before shipping this application commercially.

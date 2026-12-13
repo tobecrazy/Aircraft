@@ -2,7 +2,10 @@ package com.young.developtools.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.young.developtools.objectdetect.DEFAULT_CONFIDENCE_THRESHOLD
 import com.young.developtools.objectdetect.Detection
+import com.young.developtools.objectdetect.MAX_CONFIDENCE_THRESHOLD
+import com.young.developtools.objectdetect.MIN_CONFIDENCE_THRESHOLD
 import com.young.developtools.objectdetect.ObjectScanFrame
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +30,9 @@ data class ObjectScanUiState(
     val frameAspect: Float = 3f / 4f,
     val loading: Boolean = false,
     val errorRes: Int? = null,
-    val paused: Boolean = false
+    val paused: Boolean = false,
+    /** Score cutoff applied by the detector; the overlay slider drives it. */
+    val confidenceThreshold: Float = DEFAULT_CONFIDENCE_THRESHOLD
 )
 
 /**
@@ -69,7 +74,11 @@ class CameraScanViewModel : ViewModel() {
                 mode = mode,
                 result = null,
                 // Start in the loading state: the analyzer reports frames shortly.
-                objectScan = ObjectScanUiState(loading = mode == ScanMode.OBJECT)
+                // Keep the tuned threshold so the analyzer and the slider stay in sync.
+                objectScan = ObjectScanUiState(
+                    loading = mode == ScanMode.OBJECT,
+                    confidenceThreshold = it.objectScan.confidenceThreshold
+                )
             )
         }
     }
@@ -113,6 +122,11 @@ class CameraScanViewModel : ViewModel() {
 
     fun toggleObjectPause() {
         _uiState.update { it.copy(objectScan = it.objectScan.copy(paused = !it.objectScan.paused)) }
+    }
+
+    fun setObjectConfidence(value: Float) {
+        val clamped = value.coerceIn(MIN_CONFIDENCE_THRESHOLD, MAX_CONFIDENCE_THRESHOLD)
+        _uiState.update { it.copy(objectScan = it.objectScan.copy(confidenceThreshold = clamped)) }
     }
 
     fun toggleLens() {

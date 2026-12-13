@@ -42,6 +42,8 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -85,7 +87,9 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.young.developtools.R
 import com.young.developtools.objectdetect.Detection
-import com.young.developtools.objectdetect.cocoLabelRes
+import com.young.developtools.objectdetect.MAX_CONFIDENCE_THRESHOLD
+import com.young.developtools.objectdetect.MIN_CONFIDENCE_THRESHOLD
+import com.young.developtools.objectdetect.objectLabelRes
 import com.young.developtools.objectdetect.ObjectFrameAnalyzer
 import com.young.developtools.ui.maxContentWidth
 import com.young.developtools.ui.theme.AccentGreen
@@ -178,6 +182,10 @@ class CameraScanActivity : BaseAircraftActivity() {
                     onRescan = { viewModel.resetScan() },
                     onModeChange = viewModel::setMode,
                     onTogglePause = viewModel::toggleObjectPause,
+                    onObjectConfidenceChange = { value ->
+                        viewModel.setObjectConfidence(value)
+                        objectAnalyzer.setConfidenceThreshold(value)
+                    },
                     onObjectRetry = {
                         objectAnalyzer.retry()
                         viewModel.onObjectRetry()
@@ -217,6 +225,7 @@ private fun CameraScanScreen(
     onRescan: () -> Unit,
     onModeChange: (ScanMode) -> Unit,
     onTogglePause: () -> Unit,
+    onObjectConfidenceChange: (Float) -> Unit,
     onObjectRetry: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -328,6 +337,7 @@ private fun CameraScanScreen(
                     ObjectStatusCard(
                         state = uiState.objectScan,
                         onTogglePause = onTogglePause,
+                        onConfidenceChange = onObjectConfidenceChange,
                         onRetry = onObjectRetry
                     )
                 }
@@ -620,7 +630,7 @@ private fun DetectionOverlay(
     // Resolve localized names outside the draw lambda: stringResource is composable.
     val localizedLabels = ArrayList<String>(detections.size)
     for (detection in detections) {
-        val nameRes = cocoLabelRes(detection.classId)
+        val nameRes = objectLabelRes(detection.label)
         localizedLabels += if (nameRes != null) stringResource(nameRes) else detection.label
     }
     Canvas(modifier = modifier) {
@@ -671,6 +681,7 @@ private fun detectionColor(classId: Int): Color =
 private fun ObjectStatusCard(
     state: ObjectScanUiState,
     onTogglePause: () -> Unit,
+    onConfidenceChange: (Float) -> Unit,
     onRetry: () -> Unit
 ) {
     state.errorRes?.let { res ->
@@ -741,6 +752,26 @@ private fun ObjectStatusCard(
                 )
             }
         }
+        Text(
+            text = stringResource(R.string.camera_scan_object_threshold, state.confidenceThreshold),
+            color = TextSubtle,
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace
+        )
+        Slider(
+            value = state.confidenceThreshold,
+            onValueChange = onConfidenceChange,
+            valueRange = MIN_CONFIDENCE_THRESHOLD..MAX_CONFIDENCE_THRESHOLD,
+            steps = 11,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("slider_object_threshold"),
+            colors = SliderDefaults.colors(
+                thumbColor = AccentGreen,
+                activeTrackColor = AccentGreen,
+                inactiveTrackColor = AccentGreen.copy(alpha = 0.24f)
+            )
+        )
         Text(
             text = stringResource(R.string.camera_scan_object_hint),
             color = TextSubtle,
@@ -879,6 +910,7 @@ private fun CameraScanPermissionPreview() {
             onRescan = {},
             onModeChange = {},
             onTogglePause = {},
+            onObjectConfidenceChange = {},
             onObjectRetry = {},
             onBack = {}
         )
@@ -903,6 +935,7 @@ private fun CameraScanResultPreview() {
             onRescan = {},
             onModeChange = {},
             onTogglePause = {},
+            onObjectConfidenceChange = {},
             onObjectRetry = {},
             onBack = {}
         )
@@ -937,6 +970,7 @@ private fun CameraScanObjectsPreview() {
             onRescan = {},
             onModeChange = {},
             onTogglePause = {},
+            onObjectConfidenceChange = {},
             onObjectRetry = {},
             onBack = {}
         )

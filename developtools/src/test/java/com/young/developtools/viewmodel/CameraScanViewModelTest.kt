@@ -185,4 +185,19 @@ class CameraScanViewModelTest {
         assertEquals("https://example.com", viewModel.uiState.value.result)
     }
 
+    @Test
+    fun `confidence threshold updates and clamps to the supported range`() {
+        val viewModel = CameraScanViewModel()
+        assertEquals(0.45f, viewModel.uiState.value.objectScan.confidenceThreshold, 0.0001f)
+
+        viewModel.setObjectConfidence(0.60f)
+        assertEquals(0.60f, viewModel.uiState.value.objectScan.confidenceThreshold, 0.0001f)
+
+        viewModel.setObjectConfidence(1.5f)
+        assertEquals(0.80f, viewModel.uiState.value.objectScan.confidenceThreshold, 0.0001f)
+
+        viewModel.setObjectConfidence(0f)
+        assertEquals(0.20f, viewModel.uiState.value.objectScan.confidenceThreshold, 0.0001f)
+    }
+
 }

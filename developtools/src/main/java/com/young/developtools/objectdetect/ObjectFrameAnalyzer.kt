@@ -54,6 +54,9 @@ internal class ObjectFrameAnalyzer(
     private var fps = 0f
     private var lastMirror = false
 
+    @Volatile
+    private var confidenceThreshold = DEFAULT_CONFIDENCE_THRESHOLD
+
     override fun analyze(image: ImageProxy) {
         try {
             if (closed || isPaused()) return
@@ -93,6 +96,12 @@ internal class ObjectFrameAnalyzer(
         }
     }
 
+    /** Applies the slider value immediately, or on the next load if none is loaded. */
+    fun setConfidenceThreshold(value: Float) {
+        confidenceThreshold = value
+        detector?.setConfidenceThreshold(value)
+    }
+
     /** Clears a failed load so the next bound frame retries. */
     fun retry() {
         retryRequested = true
@@ -121,7 +130,7 @@ internal class ObjectFrameAnalyzer(
         loadAttempted = true
         onLoading()
         return try {
-            YoloV8Detector.load(context).also { detector = it }
+            YoloV8Detector.load(context, confidenceThreshold = confidenceThreshold).also { detector = it }
         } catch (e: ObjectDetectionException) {
             DevLog.e(TAG, "Cannot start object detection: ${e.reason}", e)
             onError(

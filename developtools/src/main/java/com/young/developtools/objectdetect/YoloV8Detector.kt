@@ -22,7 +22,7 @@ class ObjectDetectionException(
 ) : Exception(reason.name, cause)
 
 /**
- * YOLOv8n (COCO 80 classes) through OpenCV DNN on the CPU.
+ * YOLOv8n trained on Open Images V7 (601 classes) through OpenCV DNN on the CPU.
  *
  * The model is exported at a fixed 640x640 input, so every frame is letterboxed
  * to that size; the inverse transform maps boxes back to frame coordinates.
@@ -32,9 +32,14 @@ class YoloV8Detector private constructor(
     private val net: Net,
     private val labels: List<String>,
     private val inputSize: Int,
-    private val confidenceThreshold: Float,
+    confidenceThreshold: Float,
     private val nmsThreshold: Float
 ) : ObjectDetector {
+
+    /** Read from the analyzer thread every frame; written by the UI slider. */
+    @Volatile
+    private var confidenceThreshold: Float =
+        confidenceThreshold.coerceIn(MIN_CONFIDENCE_THRESHOLD, MAX_CONFIDENCE_THRESHOLD)
 
     private var resized: Mat? = null
     private var padded: Mat? = null
@@ -102,6 +107,10 @@ class YoloV8Detector private constructor(
         return candidates.mapNotNull { it.toDetection(letterbox, frameWidth, frameHeight, labels) }
     }
 
+    override fun setConfidenceThreshold(value: Float) {
+        confidenceThreshold = value.coerceIn(MIN_CONFIDENCE_THRESHOLD, MAX_CONFIDENCE_THRESHOLD)
+    }
+
     override fun close() {
         resized?.release()
         padded?.release()
@@ -113,9 +122,10 @@ class YoloV8Detector private constructor(
 
         const val INPUT_SIZE = 640
 
-        private const val MODEL_ASSET = "object_detection/yolov8n.onnx"
-        private const val LABELS_ASSET = "object_detection/labels_coco.txt"
-        private const val MODEL_ASSET_VERSION = 1
+        private const val MODEL_ASSET = "object_detection/yolov8n-oiv7.onnx"
+        private const val LABELS_ASSET = "object_detection/labels_oiv7.txt"
+        // Bumped when the bundled asset changes: installed copies are re-extracted.
+        private const val MODEL_ASSET_VERSION = 2
         private const val PREFS_NAME = "object_detection"
         private val PADDING = Scalar(114.0, 114.0, 114.0)
 
@@ -128,7 +138,7 @@ class YoloV8Detector private constructor(
         fun load(
             context: Context,
             inputSize: Int = INPUT_SIZE,
-            confidenceThreshold: Float = 0.45f,
+            confidenceThreshold: Float = DEFAULT_CONFIDENCE_THRESHOLD,
             nmsThreshold: Float = 0.5f
         ): YoloV8Detector {
             if (!OpenCvSupport.isAvailable()) {
@@ -160,7 +170,7 @@ class YoloV8Detector private constructor(
                 lines.map { it.trim() }.filter { it.isNotEmpty() }.toList()
             }
         } catch (e: IOException) {
-            DevLog.w(TAG, "Missing COCO labels asset: ${e.message}")
+            DevLog.w(TAG, "Missing Open Images labels asset: ${e.message}")
             emptyList()
         }
 
