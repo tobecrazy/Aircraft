@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [ "main" ]
 
+# Least privilege: both jobs only read the repo (checkout) and talk to the
+# Gradle/Maven registries. Without this block the token falls back to the
+# repository default, which on older repos is read-write.
+permissions:
+  contents: read
+
 jobs:
   build:
 
