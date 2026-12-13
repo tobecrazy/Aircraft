@@ -263,12 +263,12 @@ NFCTools/
 └── src/test/java/com/young/nfctools/   # EMV parser/reader tests (scripted transceiver), ViewModel retry, screen previews/state, string parity
 
 ondeviceai/
-├── build.gradle.kts                    # aircraft.android.library + compose; LiteRT-LM dependency, buildConfig for the gate, log/string checks
+├── build.gradle.kts                    # aircraft.android.library + compose; LiteRT-LM dependency, buildConfig for AiLog, log/string checks
 ├── consumer-rules.pro                  # Keeps com.google.ai.edge.litertlm.** for its JNI callbacks
 ├── src/main/AndroidManifest.xml        # OnDeviceAiSettingsActivity + OnDeviceAiChatActivity + optional OpenCL/vndksupport hints
 ├── src/main/java/com/young/ondeviceai/
 │   ├── data/                           # OnDeviceAiModelStore + model types/inspector (export/import/delete/switch, unloadable records)
-│   ├── gui/                            # OnDeviceAiSettingsActivity + OnDeviceAiChatActivity + BaseOnDeviceAiActivity + ThemedMessage + dialogs/showThemed copies
+│   ├── gui/                            # OnDeviceAiSettingsActivity + OnDeviceAiChatActivity (opened from Settings › Support & Tools, no developer gate) + BaseOnDeviceAiActivity + ThemedMessage + dialogs/showThemed copies
 │   ├── ui/                             # WideScreen + theme/AircraftTheme copies (read AiPrefs, same prefs file)
 │   ├── utils/                          # GemmaOnDeviceReader (LiteRT-LM), OnDeviceAiReader/OnDeviceAiChat, AiPrefs, AiLog
 │   └── viewmodel/                      # OnDeviceAiSettingsViewModel + OnDeviceAiChatViewModel + UiStates
@@ -320,7 +320,7 @@ app/
 │   │   ├── PuzzleActivity.kt               # Independent ten-level Compose puzzle game, opened from Settings
 │   │   ├── HistoryActivity.kt              # Compose leaderboard with top-record styling and deletion
 │   │   ├── SettingsActivity.kt             # Navigation hub over SettingsScreen's SettingsDestination list
-│   │   ├── SettingsScreen.kt               # Compose settings presentation + SettingsDestination enum
+│   │   ├── SettingsScreen.kt               # Compose settings presentation + SettingsDestination enum (on-device AI model row sits below QR Code Tool, outside the developer gate)
 │   │   ├── GameSettingsActivity.kt         # Difficulty / audio / color-theme screen (Settings → Game settings)
 │   │   ├── LanguageSettingsActivity.kt     # Per-app locale picker: follow system, zh-CN, zh-TW, zh-HK, en
 │   │   ├── AboutAircraftActivity.kt        # Project overview, GitHub link, manual check-for-updates card, and clickable project image viewer
