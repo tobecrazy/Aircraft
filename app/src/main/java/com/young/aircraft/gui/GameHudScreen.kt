@@ -103,7 +103,7 @@ fun GameHudOverlay(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
-                    .defaultMinSize(minHeight = 44.dp)
+                    .defaultMinSize(minHeight = 48.dp)
                     // MaterialButton ignored android:background here, so the original
                     // rendered as plain green text on the TextButton's transparent chip.
                     .clickable(onClick = onPause)

@@ -15,18 +15,23 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -235,7 +240,7 @@ class PrivacyPolicyActivity : BaseAircraftActivity() {
     }
 
     private companion object {
-        val ASSET_PREFIX = AircraftConstants.PrivacyPolicy.ASSET_PREFIX
+        const val ASSET_PREFIX = AircraftConstants.PrivacyPolicy.ASSET_PREFIX
     }
 }
 
@@ -253,7 +258,14 @@ private val DocumentCardBg = Color(0x20252A3A)
 private val DocumentCardBorder = Color(0x2200FF88)
 private val LoadingScrim = Color(0xCC0F1118)
 private val ErrorScrim = Color(0xE60F1118)
-private val SectionLabel = Color(0x66FFFFFF)
+private val SectionLabel = Color(0x88FFFFFF)
+
+// Smallest document area kept before the scrollable hero pane gets any smaller.
+// Includes the card's 10 dp top and 20 dp bottom padding so the WebView keeps ~280 dp.
+private val DocumentMinHeight = 310.dp
+
+// The scrollable hero pane never shrinks below this on very short viewports.
+private val HeaderPaneMinHeight = 140.dp
 
 @Composable
 internal fun PrivacyPolicyScreen(
@@ -301,40 +313,65 @@ internal fun PrivacyPolicyScreen(
         }
         NeonDivider()
 
-        Column(modifier = Modifier.padding(horizontal = 14.dp)) {
-            HeroPanel(currentPage = currentPage, onLanguageSelected = onLanguageSelected)
-
-            Row(
+        // Enlarged text can make the hero taller than the screen. The hero lives in
+        // its own pane that scrolls once it stops fitting, while the document keeps
+        // the rest of the height. The WebView stays outside that scroll container so
+        // its own scrolling is never stolen by a Compose parent.
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) {
+            val headerMaxHeight =
+                (maxHeight - DocumentMinHeight).coerceAtLeast(HeaderPaneMinHeight)
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 22.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxSize()
+                    .padding(horizontal = 14.dp)
             ) {
-                Box(
+                Column(
                     modifier = Modifier
-                        .size(width = 3.dp, height = 14.dp)
-                        .background(AccentGreen)
-                )
-                Text(
-                    text = stringResource(R.string.privacy_policy_document_header),
-                    color = SectionLabel,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                    letterSpacing = 0.2.sp,
-                    modifier = Modifier.padding(start = 8.dp)
+                        .fillMaxWidth()
+                        .heightIn(max = headerMaxHeight)
+                        .verticalScroll(rememberScrollState())
+                        .testTag("privacy_header_scroll")
+                ) {
+                    HeroPanel(currentPage = currentPage, onLanguageSelected = onLanguageSelected)
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 22.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 3.dp, height = 14.dp)
+                                .background(AccentGreen)
+                        )
+                        Text(
+                            text = stringResource(R.string.privacy_policy_document_header),
+                            color = SectionLabel,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            letterSpacing = 0.2.sp,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
+                }
+
+                DocumentCard(
+                    loadingVisible = loadingVisible,
+                    errorVisible = errorVisible,
+                    onRetry = onRetry,
+                    onWebViewCreated = onWebViewCreated,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(top = 10.dp, bottom = 20.dp)
                 )
             }
-
-            DocumentCard(
-                loadingVisible = loadingVisible,
-                errorVisible = errorVisible,
-                onRetry = onRetry,
-                onWebViewCreated = onWebViewCreated,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(top = 10.dp, bottom = 20.dp)
-            )
         }
     }
 }
@@ -369,12 +406,14 @@ private fun HeroPanel(currentPage: String, onLanguageSelected: (String) -> Unit)
             modifier = Modifier.padding(top = 8.dp)
         )
 
-        Row(
-            modifier = Modifier.padding(top = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
+        FlowRow(
+            modifier = Modifier
+                .padding(top = 14.dp)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             LanguageSelector(currentPage = currentPage, onLanguageSelected = onLanguageSelected)
-            Spacer(modifier = Modifier.width(8.dp))
             ChipPill(text = stringResource(R.string.privacy_policy_source_chip), tint = TextBright)
         }
     }
@@ -392,12 +431,17 @@ private fun LanguageSelector(currentPage: String, onLanguageSelected: (String) -
         AircraftConstants.PrivacyPolicy.ASSET_ZH_HANT to stringResource(R.string.policy_lang_hant),
         AircraftConstants.PrivacyPolicy.ASSET_EN to stringResource(R.string.policy_lang_en)
     )
-    Row(
+    // FlowRow keeps every segment on one line: at large font scales the row
+    // wraps the last language instead of squeezing it into stacked characters.
+    FlowRow(
         modifier = Modifier
             .background(ChipBg, RoundedCornerShape(999.dp))
             .border(1.dp, ChipBorder, RoundedCornerShape(999.dp))
             .padding(2.dp)
-            .testTag("policy_language_selector")
+            .selectableGroup()
+            .testTag("policy_language_selector"),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         options.forEach { (asset, label) ->
             val selected = asset == currentPage
@@ -407,14 +451,17 @@ private fun LanguageSelector(currentPage: String, onLanguageSelected: (String) -
                 fontSize = 11.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                softWrap = false,
                 modifier = Modifier
                     .background(
                         if (selected) ChipActiveBg else Color.Transparent,
                         RoundedCornerShape(999.dp)
                     )
-                    .clickable(
+                    .selectable(
+                        selected = selected,
                         onClick = { if (!selected) onLanguageSelected(asset) },
-                        role = Role.Button
+                        role = Role.RadioButton
                     )
                     .padding(horizontal = 10.dp, vertical = 4.dp)
                     .testTag("policy_lang_${asset.substringAfter("_")}")
@@ -431,6 +478,8 @@ private fun ChipPill(text: String, tint: Color) {
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         fontFamily = FontFamily.Monospace,
+        maxLines = 1,
+        softWrap = false,
         modifier = Modifier
             .background(ChipBg, RoundedCornerShape(999.dp))
             .border(1.dp, ChipBorder, RoundedCornerShape(999.dp))
@@ -447,7 +496,7 @@ private fun DocumentCard(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.testTag("privacy_document"),
         shape = RoundedCornerShape(12.dp),
         color = DocumentCardBg,
         border = androidx.compose.foundation.BorderStroke(1.dp, DocumentCardBorder)

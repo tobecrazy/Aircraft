@@ -41,6 +41,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.young.developtools.ui.FormFactorPreviews
@@ -515,11 +518,14 @@ private fun ModeButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // 48dp minimum: the 36dp bar was below the touch-target floor. The active mode is
+    // conveyed by colour alone, so expose it as the selection state too.
     Box(
         modifier = modifier
-            .heightIn(min = 36.dp)
+            .heightIn(min = 48.dp)
             .background(Color(0x18FFFFFF), RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { if (active) selected = true },
         contentAlignment = Alignment.Center
     ) {
         Text(

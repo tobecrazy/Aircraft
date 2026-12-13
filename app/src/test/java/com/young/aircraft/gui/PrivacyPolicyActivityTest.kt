@@ -6,6 +6,9 @@ import android.view.ViewGroup
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.core.net.toUri
 import androidx.test.core.app.ActivityScenario
 import com.young.aircraft.R
@@ -67,6 +70,12 @@ class PrivacyPolicyActivityTest {
                 assertNotNull(webView)
                 assertTrue(webView!!.settings.javaScriptEnabled)
                 assertTrue(webView.settings.loadsImagesAutomatically)
+                // The document keeps the height the hero leaves at normal scale.
+                val document = findAllNodes(root(activity)).firstOrNull {
+                    it.config.getOrNull(SemanticsProperties.TestTag) == "privacy_document"
+                }
+                assertNotNull("document card must render", document)
+                assertTrue("document must fill the leftover height", document!!.size.height > 200)
             }
         }
     }
@@ -94,6 +103,31 @@ class PrivacyPolicyActivityTest {
                     R.string.policy_lang_hans
                 }
                 assertTrue(activity.getString(expected) in selectorTexts)
+            }
+        }
+    }
+
+    @Test
+    fun `language selector exposes the active segment as a selected radio button`() {
+        ActivityScenario.launch(PrivacyPolicyActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val labels = listOf(
+                    R.string.policy_lang_hans,
+                    R.string.policy_lang_hant,
+                    R.string.policy_lang_en
+                ).map { activity.getString(it) }
+                val segments = findAllNodes(root(activity)).filter { it.displayText() in labels }
+
+                assertEquals(3, segments.size)
+                assertTrue(
+                    segments.all {
+                        it.config.getOrNull(SemanticsProperties.Role) == Role.RadioButton
+                    }
+                )
+                val selected = segments.filter {
+                    it.config.getOrNull(SemanticsProperties.Selected) == true
+                }
+                assertEquals(1, selected.size)
             }
         }
     }

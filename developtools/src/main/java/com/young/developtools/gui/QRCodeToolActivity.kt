@@ -41,6 +41,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -79,12 +80,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -657,12 +660,10 @@ internal fun QrCodeToolScreen(
                     onScanSurfaceCreated = onScanSurfaceCreated,
                     modifier = Modifier
                         .fillMaxSize()
-                        // Consume taps on bare panel areas so the occluded content
-                        // pane underneath cannot be touched while scanning.
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) { }
+                        // Consume taps on bare panel areas so the occluded content pane
+                        // underneath cannot be touched while scanning. pointerInput rather
+                        // than clickable: a scrim must not surface as an unlabeled button.
+                        .pointerInput(Unit) { detectTapGestures { } }
                 )
             }
         }
@@ -980,7 +981,12 @@ private fun PreviewCard(
                         .align(Alignment.Center)
                         .size(220.dp)
                         .padding(16.dp)
-                        .combinedClickable(onClick = {}, onLongClick = onSave)
+                        .combinedClickable(
+                            role = Role.Button,
+                            onLongClickLabel = stringResource(R.string.qr_code_tool_save_button),
+                            onClick = {},
+                            onLongClick = onSave
+                        )
                         .testTag("iv_qr_code")
                 )
 
@@ -1016,10 +1022,11 @@ private fun QrIconOverlay(
     Box(
         modifier = modifier
             .padding(8.dp)
-            .size(44.dp)
+            // 48dp, not 44: the icon-only overlay has to meet the touch-target floor.
+            .size(48.dp)
             .background(accent.copy(alpha = 0x18 / 255f), RoundedCornerShape(999.dp))
             .border(1.dp, accent.copy(alpha = 0x44 / 255f), RoundedCornerShape(999.dp))
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -1052,7 +1059,9 @@ private fun GenerateSectionHeader(topPadding: androidx.compose.ui.unit.Dp = 22.d
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
             letterSpacing = 0.2.sp,
-            modifier = Modifier.padding(start = 8.dp)
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .semantics { heading() }
         )
     }
 }

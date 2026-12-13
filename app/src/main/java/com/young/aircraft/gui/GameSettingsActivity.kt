@@ -90,7 +90,7 @@ fun GameSettingsScreen(
                     label = stringResource(R.string.sound_settings_header),
                     topMargin = 22,
                     endContent = {
-                        SoundCountChip(
+                        StatusChip(
                             text = stringResource(
                                 R.string.settings_sound_active_count,
                                 state.enabledSoundCount,

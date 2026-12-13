@@ -1,5 +1,12 @@
 {
   "skills": {
+    "android-compose-accessibility": {
+      "commit": "c5bf6731b8441019418784484cca1578413e6ad3",
+      "computedHash": "3dff48bae5b1671921d57d140c404317edc9fc23190c7f459a9a0ae547750144",
+      "skillPath": "skills/android-compose-accessibility/SKILL.md",
+      "source": "krutikJain/android-agent-skills",
+      "sourceType": "github"
+    },
     "firebase-crashlytics": {
       "computedHash": "aab9f77d1491750d7a6bb8ab1893c537dceb972f6302cf9d1b6c72eca376aaa3",
       "skillPath": "skills/firebase-crashlytics/SKILL.md",

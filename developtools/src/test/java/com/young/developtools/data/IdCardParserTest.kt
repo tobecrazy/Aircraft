@@ -201,7 +201,7 @@ class IdCardParserTest {
     }
 
     @Test
-    fun `back side without readable fields yields null`() {
+    fun `back side without emblem markers yields no reading`() {
         assertNull(parseIdCardEmblem(listOf(OcrLine("随便一些文字"))))
     }
 }

@@ -72,7 +72,7 @@ private val TopGold = Color(0xFFFFD45A)
 private val ScoreYellow = Color(0xFFFFFF00)
 private val RankOnAccent = Color(0xFF1B1F2B)
 private val ColumnHeader = Color(0xFF7F8AA3)
-private val SectionLabel = Color(0x66FFFFFF)
+private val SectionLabel = Color(0x88FFFFFF)
 private val DeleteIconTint = Color(0xFFFF7B7B)
 
 // 7-color rainbow cycle: red, orange, yellow, green, cyan, blue, purple

@@ -47,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -269,41 +270,49 @@ private fun AppRow(app: InstalledApp, onLaunch: () -> Unit, onDetails: () -> Uni
     }
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onLaunch)
-            .padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (icon != null) {
-            Image(
-                bitmap = requireNotNull(icon),
-                contentDescription = null,
-                modifier = Modifier.size(36.dp)
-            )
-        } else {
-            Box(modifier = Modifier.size(36.dp))
-        }
+        // The launch target wraps only the label block: with the shortcut nested inside
+        // the row's clickable, TalkBack merges it into the parent and the details action
+        // becomes unreachable.
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clickable(role = Role.Button, onClick = onLaunch)
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icon != null) {
+                Image(
+                    bitmap = requireNotNull(icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(36.dp)
+                )
+            } else {
+                Box(modifier = Modifier.size(36.dp))
+            }
 
-        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(
-                text = app.label,
-                color = colors.onSurface,
-                fontSize = 13.sp,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = app.packageName +
-                    if (app.versionName.isBlank()) "" else
-                        "  " + stringResource(R.string.develop_settings_assistant_apps_version_fmt, app.versionName),
-                color = TextSubtle,
-                fontSize = 10.sp,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(
+                    text = app.label,
+                    color = colors.onSurface,
+                    fontSize = 13.sp,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = app.packageName +
+                        if (app.versionName.isBlank()) "" else
+                            "  " + stringResource(R.string.develop_settings_assistant_apps_version_fmt, app.versionName),
+                    color = TextSubtle,
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
 
         // 48dp tall so the shortcut meets the minimum touch target even though the label is 10sp.
@@ -312,7 +321,7 @@ private fun AppRow(app: InstalledApp, onLaunch: () -> Unit, onDetails: () -> Uni
                 .padding(start = 8.dp)
                 .defaultMinSize(minHeight = 48.dp)
                 .background(colors.primary.copy(alpha = 0.14f), RoundedCornerShape(6.dp))
-                .clickable(onClick = onDetails)
+                .clickable(role = Role.Button, onClick = onDetails)
                 .padding(horizontal = 10.dp),
             contentAlignment = Alignment.Center
         ) {

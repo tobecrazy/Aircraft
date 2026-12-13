@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -91,16 +92,21 @@ fun LanguageSettingsScreen(
             title = stringResource(R.string.language_settings_title),
             onBack = onBack,
             endContent = {
-                Text(
-                    text = stringResource(R.string.language_save),
-                    color = AccentGreen,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
+                Box(
                     modifier = Modifier
-                        .clickable(onClick = { onSave(selected) }, role = Role.Button)
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                )
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .clickable(onClick = { onSave(selected) }, role = Role.Button),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.language_save),
+                        color = AccentGreen,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
             }
         )
         Box(Modifier.fillMaxWidth().height(1.dp).background(DividerGreen))

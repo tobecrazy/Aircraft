@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -92,7 +93,7 @@ private val CtaBg: Color
 private val CtaBorder: Color
     @Composable get() = AccentGreen.copy(alpha = 0x66 / 255f)
 private val SpecLabel = Color(0x88FFFFFF)
-private val SectionLabel = Color(0x66FFFFFF)
+private val SectionLabel = Color(0x88FFFFFF)
 private val SpecDivider = Color(0x10FFFFFF)
 
 class AboutAircraftActivity : BaseAircraftActivity() {
@@ -362,9 +363,12 @@ private fun HeroPanel(state: AboutAircraftUiState, onOpenRepo: () -> Unit, onVer
                 modifier = Modifier.padding(top = 8.dp)
             )
 
-            Row(
-                modifier = Modifier.padding(top = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
+            FlowRow(
+                modifier = Modifier
+                    .padding(top = 14.dp)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 BadgeChip(
                     text = state.versionText,
@@ -372,9 +376,7 @@ private fun HeroPanel(state: AboutAircraftUiState, onOpenRepo: () -> Unit, onVer
                     onClick = onVersionClick,
                     modifier = Modifier.testTag("version_badge")
                 )
-                Spacer(modifier = Modifier.width(8.dp))
                 BadgeChip(text = state.platformText, tint = TextBright)
-                Spacer(modifier = Modifier.width(8.dp))
                 BadgeChip(text = state.stackBadge, tint = TextBright)
             }
 
@@ -402,6 +404,8 @@ private fun BadgeChip(
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier
                 .background(GaugeBg, RoundedCornerShape(12.dp))
                 .padding(horizontal = 10.dp, vertical = 4.dp)
