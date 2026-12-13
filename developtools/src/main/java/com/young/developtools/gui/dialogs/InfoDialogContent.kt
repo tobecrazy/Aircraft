@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -102,7 +103,7 @@ fun InfoDialogContent(
                     .testTag(InfoCopyButtonTag)
                     .background(palette.statCardContainer, RoundedCornerShape(12.dp))
                     .border(1.dp, palette.badgeBorder, RoundedCornerShape(12.dp))
-                    .clickable {
+                    .clickable(role = Role.Button) {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                         cm?.setPrimaryClip(ClipData.newPlainText(title, body))
                         ThemedMessage.makeText(context, copiedText, ThemedMessage.LENGTH_SHORT).show()
@@ -123,7 +124,7 @@ fun InfoDialogContent(
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .background(colors.primary, RoundedCornerShape(12.dp))
-                    .clickable { dismiss?.invoke() },
+                    .clickable(role = Role.Button) { dismiss?.invoke() },
                 contentAlignment = Alignment.Center
             ) {
                 Text(

@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -61,6 +62,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -482,7 +485,15 @@ internal fun DevelopSettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("switch_invincible")
+                            .toggleable(
+                                value = invincible,
+                                role = Role.Switch,
+                                onValueChange = onInvincibleChange
+                            )
+                            .semantics(mergeDescendants = true) {},
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -504,10 +515,8 @@ internal fun DevelopSettingsScreen(
                         }
                         Switch(
                             checked = invincible,
-                            onCheckedChange = onInvincibleChange,
-                            modifier = Modifier
-                                .padding(start = 12.dp)
-                                .testTag("switch_invincible"),
+                            onCheckedChange = null,
+                            modifier = Modifier.padding(start = 12.dp),
                             colors = aircraftSwitchColors()
                         )
                     }
@@ -883,7 +892,9 @@ private fun SectionHeader(titleRes: Int, barColor: Color, labelColor: Color) {
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
             letterSpacing = 0.2.sp,
-            modifier = Modifier.padding(start = 8.dp)
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .semantics { heading() }
         )
     }
 }
@@ -895,8 +906,13 @@ private fun LabeledSwitch(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // The whole row toggles: TalkBack reads the label and the on/off state as one node,
+    // and the 48dp minimum keeps the target reachable when the label wraps.
     Row(
-        modifier = modifier,
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -908,7 +924,7 @@ private fun LabeledSwitch(
         )
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
             colors = aircraftSwitchColors()
         )
     }

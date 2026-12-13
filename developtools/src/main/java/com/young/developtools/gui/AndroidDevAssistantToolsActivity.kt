@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,6 +52,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -464,8 +467,15 @@ private fun LogSwitchRow(
         color = PanelBg,
         border = BorderStroke(1.dp, PanelBorder)
     ) {
+        // Row-level toggle: the title and summary become the switch's label instead of
+        // leaving TalkBack with an unlabeled "Switch, off".
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .padding(16.dp)
+                // The tag sits on the toggling node, not on the (now passive) Switch.
+                .testTag("assistant_switch_app_logs")
+                .toggleable(value = enabled, role = Role.Switch, onValueChange = onToggle)
+                .semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -485,8 +495,7 @@ private fun LogSwitchRow(
             }
             Switch(
                 checked = enabled,
-                onCheckedChange = onToggle,
-                modifier = Modifier.testTag("assistant_switch_app_logs"),
+                onCheckedChange = null,
                 colors = aircraftSwitchColors()
             )
         }
@@ -580,7 +589,14 @@ private fun ModuleRow(
         border = BorderStroke(1.dp, PanelBorder)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("assistant_switch_${module.prefKey}")
+                    .toggleable(value = enabled, role = Role.Switch, onValueChange = onToggle)
+                    .semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically
+            ) {
             Text(
                 text = stringResource(module.labelRes),
                 color = TextBright,
@@ -590,8 +606,7 @@ private fun ModuleRow(
             )
             Switch(
                 checked = enabled,
-                onCheckedChange = onToggle,
-                modifier = Modifier.testTag("assistant_switch_${module.prefKey}"),
+                onCheckedChange = null,
                 colors = aircraftSwitchColors()
             )
         }

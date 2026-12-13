@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -444,7 +445,7 @@ private fun PdfHeader(title: String, onBack: () -> Unit, onOpen: () -> Unit) {
                 .padding(end = 6.dp)
                 .heightIn(min = 48.dp)
                 .background(AccentGreen.copy(alpha = 0.14f), RoundedCornerShape(4.dp))
-                .clickable(onClick = onOpen)
+                .clickable(role = Role.Button, onClick = onOpen)
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center
         ) {

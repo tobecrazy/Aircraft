@@ -79,6 +79,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.font.FontWeight
@@ -621,6 +625,7 @@ private fun ToggleCard(
     controlsEnabled: Boolean,
     onToggleFlashlight: (Boolean) -> Unit
 ) {
+    val torchLabel = stringResource(R.string.flashlight_toggle_title)
     ControlCard {
         SectionHeader(
             title = stringResource(R.string.flashlight_toggle_title),
@@ -643,10 +648,13 @@ private fun ToggleCard(
                     maxLines = 3
                 )
             }
+            // The card summary describes the whole screen, so it cannot name this switch;
+            // label it explicitly instead of leaving "Switch, off".
             Switch(
                 checked = uiState.isOn,
                 enabled = controlsEnabled && uiState.isFlashAvailable,
                 onCheckedChange = onToggleFlashlight,
+                modifier = Modifier.semantics { contentDescription = torchLabel },
                 colors = aircraftSwitchColors()
             )
         }
@@ -660,6 +668,10 @@ private fun SosCard(
     onToggleSos: (Boolean) -> Unit,
     onSosFrequencyChange: (Float) -> Unit
 ) {
+    // A bare Slider only reports a percentage; for a millisecond range that reads as
+    // nonsense, so give it a name and the actual value.
+    val blinkLabel = stringResource(R.string.flashlight_blink_speed)
+    val blinkState = stringResource(R.string.flashlight_ms_per_unit, uiState.sosUnitMs.roundToInt())
     ControlCard {
         SectionHeader(
             title = stringResource(R.string.flashlight_sos_title),
@@ -701,6 +713,10 @@ private fun SosCard(
             value = uiState.sosUnitMs,
             enabled = controlsEnabled && uiState.isFlashAvailable,
             onValueChange = onSosFrequencyChange,
+            modifier = Modifier.semantics {
+                contentDescription = blinkLabel
+                stateDescription = blinkState
+            },
             valueRange = FlashlightViewModel.SOS_MIN_UNIT_MS..FlashlightViewModel.SOS_MAX_UNIT_MS,
             steps = FlashlightViewModel.SOS_STEPS,
             colors = SliderDefaults.colors(
@@ -726,6 +742,9 @@ private fun BrightnessCard(
     controlsEnabled: Boolean,
     onBrightnessChange: (Float) -> Unit
 ) {
+    val brightnessLabel = stringResource(R.string.flashlight_brightness_title)
+    val brightnessState =
+        stringResource(R.string.flashlight_percent, (uiState.brightnessLevel * 100).roundToInt())
     ControlCard {
         SectionHeader(
             title = stringResource(R.string.flashlight_brightness_title),
@@ -735,6 +754,10 @@ private fun BrightnessCard(
             value = uiState.brightnessLevel,
             enabled = controlsEnabled && uiState.isFlashAvailable,
             onValueChange = onBrightnessChange,
+            modifier = Modifier.semantics {
+                contentDescription = brightnessLabel
+                stateDescription = brightnessState
+            },
             valueRange = 0f..1f,
             colors = SliderDefaults.colors(
                 activeTrackColor = AccentGreen,
@@ -778,7 +801,8 @@ private fun SectionHeader(title: String, value: String) {
             text = title,
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 8.dp, end = 8.dp),
+                .padding(start = 8.dp, end = 8.dp)
+                .semantics { heading() },
             color = TextBright,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
