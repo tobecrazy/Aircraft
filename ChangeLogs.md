@@ -17,7 +17,6 @@ All notable changes to this project will be documented in this file.
 - `CocoLabels`/`labels_coco.txt` replaced by `ObjectLabels`/`labels_oiv7.txt`; `MODEL_ASSET_VERSION` bumped so installed copies refresh
 - Version bump `1.7.4` → `1.7.5` (`versionCode` 41 → 42)
 
-
 ## [1.7.4] - 2026-12-13
 
 ### Changed
