@@ -1,11 +1,14 @@
 package com.young.developtools.gui
 
 import android.Manifest
+import android.content.Context
+import android.hardware.camera2.CameraManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.young.developtools.R
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,11 +25,18 @@ import org.junit.runner.RunWith
 class CameraScanActivityTest {
 
     @Before
-    fun grantCameraPermission() {
+    fun requireCameraAndPermission() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val packageName = instrumentation.targetContext.packageName
+        val context = instrumentation.targetContext
+        // Object mode only leaves its loading card once a frame arrives, and the
+        // screen swaps every card for a camera error when no lens can be bound.
+        // Headless AVDs may boot with -camera-back none, so skip there instead of
+        // failing on a device that cannot exercise this screen at all.
+        val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+        val cameraCount = runCatching { manager.cameraIdList.size }.getOrDefault(0)
+        assumeTrue("no camera available on this device", cameraCount > 0)
         runCatching {
-            instrumentation.uiAutomation.grantRuntimePermission(packageName, Manifest.permission.CAMERA)
+            instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.CAMERA)
         }
     }
 
