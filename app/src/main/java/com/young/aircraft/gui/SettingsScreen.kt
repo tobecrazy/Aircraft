@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -108,7 +110,7 @@ private val OptionSelectedBorder: Color
     @Composable get() = MaterialTheme.colorScheme.primary.copy(alpha = 0xAA / 255f)
 private val SummaryColor = Color(0xFFAAB4C8)
 private val BannerSummaryColor = Color(0xFFCDD2E0)
-private val SectionLabelColor = Color(0x66FFFFFF)
+private val SectionLabelColor = Color(0x88FFFFFF)
 private val ActiveLabelColor = Color(0x88FFFFFF)
 private val DescColor = Color(0x75FFFFFF)
 private val EasyColor = Color(0xFF00FF88)
@@ -425,27 +427,25 @@ private fun HeroCard(state: SettingsUiState) {
             lineHeight = 20.sp,
             modifier = Modifier.padding(top = 8.dp)
         )
-        Row(modifier = Modifier.padding(top = 16.dp)) {
+        FlowRow(
+            modifier = Modifier
+                .padding(top = 16.dp)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             val difficultyLabel = when (state.difficulty) {
                 GameDifficulty.EASY -> stringResource(R.string.difficulty_easy)
                 GameDifficulty.HARD -> stringResource(R.string.difficulty_hard)
                 else -> stringResource(R.string.difficulty_normal)
             }
-            Text(
+            StatusChip(
                 text = stringResource(R.string.settings_profile_chip, difficultyLabel),
-                color = TitleWhite,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = Mono,
-                modifier = Modifier
-                    .background(ChipActiveBg, ChipShape)
-                    .border(1.dp, ChipActiveBorder, ChipShape)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                active = true
             )
-            SoundCountChip(
+            StatusChip(
                 text = stringResource(R.string.settings_sound_profile_chip, state.enabledSoundCount, state.soundOptionCount),
-                active = state.enabledSoundCount > 0,
-                modifier = Modifier.padding(start = 8.dp)
+                active = state.enabledSoundCount > 0
             )
         }
     }
@@ -479,7 +479,8 @@ internal fun DifficultyCard(state: SettingsUiState, onSelected: (GameDifficulty)
         Row(
             modifier = Modifier
                 .padding(top = 14.dp)
-                .height(IntrinsicSize.Max),
+                .height(IntrinsicSize.Max)
+                .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             // Each card stretches to the tallest one so all three keep a consistent height.
@@ -558,7 +559,7 @@ private fun DifficultyOption(
                 color = if (selected) OptionSelectedBorder else OptionBorder,
                 shape = OptionShape
             )
-            .clickable(role = Role.RadioButton) { onClick(difficulty) }
+            .selectable(selected = selected, role = Role.RadioButton) { onClick(difficulty) }
             .padding(horizontal = 8.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -718,7 +719,9 @@ internal fun MusicFormatCard(state: SettingsUiState, onFormatSelected: (String) 
             )
         }
         Row(
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier
+                .padding(top = 12.dp)
+                .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             BgmFormatOption(
@@ -762,7 +765,7 @@ private fun BgmFormatOption(
                 color = if (selected) OptionSelectedBorder else OptionBorder,
                 shape = OptionShape
             )
-            .clickable(enabled = enabled) { onClick(text) }
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) { onClick(text) }
             .padding(horizontal = 8.dp, vertical = 12.dp)
     )
 }
@@ -872,17 +875,19 @@ private fun SmallChip(text: String) {
 }
 
 @Composable
-internal fun SoundCountChip(text: String, active: Boolean, modifier: Modifier = Modifier) {
+internal fun StatusChip(text: String, active: Boolean, modifier: Modifier = Modifier) {
     Text(
         text = text,
         color = TitleWhite,
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         fontFamily = Mono,
+        maxLines = 1,
+        softWrap = false,
         modifier = modifier
             .background(if (active) ChipActiveBg else ChipBg, ChipShape)
             .border(1.dp, if (active) ChipActiveBorder else ChipBorder, ChipShape)
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
     )
 }
 

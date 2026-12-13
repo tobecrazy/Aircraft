@@ -81,41 +81,44 @@ data class GameDialogStat(
 
 @Composable
 fun GameDialogContent(
-    badgeText: String,
     title: String,
     message: String,
-    primaryStat: GameDialogStat,
-    secondaryStat: GameDialogStat,
     positiveText: String,
     onPositive: () -> Unit,
+    badgeText: String? = null,
+    primaryStat: GameDialogStat? = null,
+    secondaryStat: GameDialogStat? = null,
     negativeText: String? = null,
-    onNegative: (() -> Unit)? = null
+    onNegative: (() -> Unit)? = null,
+    accent: Color = MaterialTheme.colorScheme.primary
 ) {
     val colors = MaterialTheme.colorScheme
-    val palette = gameDialogPalette(colors.primary)
+    val palette = gameDialogPalette(accent)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(dialogGradient(), RoundedCornerShape(20.dp))
             .border(
                 1.5.dp,
-                MaterialTheme.colorScheme.primary.copy(alpha = 0x66 / 255f),
+                accent.copy(alpha = 0x66 / 255f),
                 RoundedCornerShape(20.dp)
             )
             .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = badgeText,
-            color = colors.onSurface,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace,
-            modifier = Modifier
-                .background(palette.badgeContainer, RoundedCornerShape(999.dp))
-                .border(1.dp, palette.badgeBorder, RoundedCornerShape(999.dp))
-                .padding(horizontal = 12.dp, vertical = 6.dp)
-        )
+        if (badgeText != null) {
+            Text(
+                text = badgeText,
+                color = colors.onSurface,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier
+                    .background(palette.badgeContainer, RoundedCornerShape(999.dp))
+                    .border(1.dp, palette.badgeBorder, RoundedCornerShape(999.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
 
         Text(
             text = title,
@@ -124,7 +127,7 @@ fun GameDialogContent(
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 14.dp)
+            modifier = Modifier.padding(top = if (badgeText != null) 14.dp else 0.dp)
         )
 
         Box(
@@ -145,14 +148,16 @@ fun GameDialogContent(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 18.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            StatCard(primaryStat, palette, Modifier.weight(1f))
-            StatCard(secondaryStat, palette, Modifier.weight(1f))
+        if (primaryStat != null || secondaryStat != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                primaryStat?.let { StatCard(it, palette, Modifier.weight(1f)) }
+                secondaryStat?.let { StatCard(it, palette, Modifier.weight(1f)) }
+            }
         }
 
         Row(

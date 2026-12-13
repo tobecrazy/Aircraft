@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -30,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -40,12 +41,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -165,6 +170,9 @@ private val TextPrimary = Color.White
 private val Red = Color(0xFFFF4444)
 private val Yellow = Color(0xFFFFFF00)
 
+// Font scale at which side-by-side rows no longer fit their text and stack.
+private const val LARGE_TEXT_FONT_SCALE = 1.3f
+
 private fun pctColor(pct: Int): Color = when {
     pct >= 80 -> Red
     pct >= 50 -> Yellow
@@ -203,7 +211,10 @@ fun DeviceInfoScreen(
                 .weight(1f)
         ) {
             val wide = systemInfoWide || maxWidth >= 600.dp
-            val statsStacked = maxWidth < 480.dp
+            // Enlarged text needs the extra width, so the two resource cards
+            // stack even when the window itself is wide enough.
+            val statsStacked =
+                maxWidth < 480.dp || LocalDensity.current.fontScale >= LARGE_TEXT_FONT_SCALE
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -227,10 +238,12 @@ fun DeviceInfoScreen(
 
 @Composable
 private fun MonitorHeader(onBack: () -> Unit) {
+    // Height is a minimum so a 200% font scale grows the bar instead of
+    // clipping the title; the title also wraps rather than being cut off.
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .heightIn(min = 52.dp)
             .background(HeaderBackground)
     ) {
         IconButton(
@@ -248,12 +261,15 @@ private fun MonitorHeader(onBack: () -> Unit) {
         }
         Text(
             text = stringResource(R.string.title_activity_device_info),
-            modifier = Modifier.align(Alignment.Center),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 56.dp, vertical = 8.dp),
             color = AccentGreen,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
-            letterSpacing = 0.25.sp
+            letterSpacing = 0.25.sp,
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -263,7 +279,8 @@ private fun SectionHeader(titleRes: Int) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 22.dp),
+            .padding(top = 22.dp)
+            .semantics { heading() },
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -275,7 +292,7 @@ private fun SectionHeader(titleRes: Int) {
         Text(
             text = stringResource(titleRes),
             modifier = Modifier.padding(start = 8.dp),
-            color = Color(0x66FFFFFF),
+            color = Color(0x88FFFFFF),
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
@@ -315,13 +332,19 @@ private fun HeroCard(
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace
         )
-        Row(modifier = Modifier.padding(top = 8.dp)) {
+        // Chips wrap to a second line at font scales where two no longer fit.
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             GaugeChip(
                 text = staticInfo.androidVersion,
                 textColor = AccentGreen,
-                textSize = 11.sp
+                textSize = 11.sp,
             )
-            Spacer(modifier = Modifier.width(8.dp))
             GaugeChip(
                 text = staticInfo.appVersion,
                 textColor = TextBright,
@@ -374,57 +397,26 @@ private fun HeroTimeItem(labelRes: Int, value: String, valueColor: Color, modifi
 
 @Composable
 private fun CpuCard(cpu: CpuState, cpuInfo: String) {
+    // At a large font scale the reading column would squeeze the cpu info to
+    // zero width, so the reading stacks below the heading instead.
+    val stacked = LocalDensity.current.fontScale >= LARGE_TEXT_FONT_SCALE
     CardBox(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
         Column {
-            Row {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.device_info_cpu),
-                        color = TextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
+            if (stacked) {
+                CpuHeading(cpuInfo = cpuInfo)
+                CpuReading(
+                    cpu = cpu,
+                    stacked = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+                )
+            } else {
+                Row {
+                    CpuHeading(cpuInfo = cpuInfo, modifier = Modifier.weight(1f))
+                    CpuReading(
+                        cpu = cpu,
+                        stacked = false,
+                        modifier = Modifier.padding(start = 12.dp)
                     )
-                    Text(
-                        text = cpuInfo,
-                        modifier = Modifier.padding(top = 6.dp),
-                        color = TextSubtle,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
-                }
-                Column(
-                    modifier = Modifier.padding(start = 12.dp),
-                    horizontalAlignment = Alignment.End
-                ) {
-                    Text(
-                        text = cpuOverallPctText(cpu),
-                        color = AccentGreen,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
-                    )
-                    Row(
-                        modifier = Modifier.padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        GaugeChip(
-                            text = cpuTempText(cpu.temperature),
-                            textColor = if (cpu.temperature == null) Color(0x55FFFFFF) else TextPrimary,
-                            textSize = 10.sp,
-                            bold = false
-                        )
-                        // Estimate marker pairs with the ~% number so the
-                        // fallback value is never presented as measured.
-                        if (cpu.isEstimate) {
-                            GaugeChip(
-                                text = stringResource(R.string.device_info_cpu_estimated),
-                                textColor = Color(0x99FFFFFF),
-                                textSize = 10.sp,
-                                bold = false
-                            )
-                        }
-                    }
                 }
             }
             PercentBar(pct = cpu.overallPct, modifier = Modifier.padding(top = 12.dp))
@@ -441,21 +433,110 @@ private fun CpuCard(cpu: CpuState, cpuInfo: String) {
 }
 
 @Composable
-private fun CoreUsageRow(core: CoreUsage, cpuIsEstimate: Boolean) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color(0x1A252A3A), RoundedCornerShape(8.dp))
-            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(8.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+private fun CpuHeading(cpuInfo: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
         Text(
-            text = String.format(LocalLocale.current.platformLocale, "C%02d", core.index),
-            color = TextMuted,
-            fontSize = 9.sp,
+            text = stringResource(R.string.device_info_cpu),
+            color = TextPrimary,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace
         )
+        Text(
+            text = cpuInfo,
+            modifier = Modifier.padding(top = 6.dp),
+            color = TextSubtle,
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace
+        )
+    }
+}
+
+@Composable
+private fun CpuReading(cpu: CpuState, stacked: Boolean, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = if (stacked) Alignment.Start else Alignment.End
+    ) {
+        Text(
+            text = cpuOverallPctText(cpu),
+            color = AccentGreen,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace
+        )
+        // Wrapping chips keep the estimate marker on screen when the text
+        // doubles in size.
+        FlowRow(
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .let { if (stacked) it.fillMaxWidth() else it },
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            GaugeChip(
+                text = cpuTempText(cpu.temperature),
+                textColor = if (cpu.temperature == null) Color(0x88FFFFFF) else TextPrimary,
+                textSize = 10.sp,
+                bold = false
+            )
+            // Estimate marker pairs with the ~% number so the fallback value
+            // is never presented as measured.
+            if (cpu.isEstimate) {
+                GaugeChip(
+                    text = stringResource(R.string.device_info_cpu_estimated),
+                    textColor = Color(0x99FFFFFF),
+                    textSize = 10.sp,
+                    bold = false
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoreUsageRow(core: CoreUsage, cpuIsEstimate: Boolean) {
+    val shape = RoundedCornerShape(8.dp)
+    val container = Modifier
+        .fillMaxWidth()
+        .background(Color(0x1A252A3A), shape)
+        .border(1.dp, Color(0x33FFFFFF), shape)
+        .padding(horizontal = 12.dp, vertical = 8.dp)
+    // A long value at a large font scale would consume the weighted bar, so
+    // the bar moves to a full-width line below the label and value.
+    if (LocalDensity.current.fontScale >= LARGE_TEXT_FONT_SCALE) {
+        Column(modifier = container) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CoreIndexLabel(core)
+                Text(
+                    text = corePctText(core, cpuIsEstimate),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 8.dp),
+                    color = AccentGreen,
+                    fontSize = 9.sp,
+                    fontFamily = FontFamily.Monospace,
+                    textAlign = TextAlign.End
+                )
+            }
+            PercentBar(
+                pct = if (core.isOnline && core.pctAvailable) core.pct else 0,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp),
+                barHeight = 4.dp
+            )
+        }
+        return
+    }
+    Row(
+        modifier = container,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CoreIndexLabel(core)
         PercentBar(
             pct = if (core.isOnline && core.pctAvailable) core.pct else 0,
             modifier = Modifier
@@ -470,6 +551,16 @@ private fun CoreUsageRow(core: CoreUsage, cpuIsEstimate: Boolean) {
             fontFamily = FontFamily.Monospace
         )
     }
+}
+
+@Composable
+private fun CoreIndexLabel(core: CoreUsage) {
+    Text(
+        text = String.format(LocalLocale.current.platformLocale, "C%02d", core.index),
+        color = TextMuted,
+        fontSize = 9.sp,
+        fontFamily = FontFamily.Monospace
+    )
 }
 
 @Composable
@@ -816,7 +907,9 @@ private fun GaugeChip(
         color = textColor,
         fontSize = textSize,
         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-        fontFamily = FontFamily.Monospace
+        fontFamily = FontFamily.Monospace,
+        maxLines = 3,
+        softWrap = true
     )
 }
 

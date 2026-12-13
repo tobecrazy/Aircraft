@@ -3,6 +3,7 @@ package com.young.aircraft.gui
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.appcompat.app.AlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,6 +38,8 @@ import androidx.lifecycle.lifecycleScope
 import com.young.aircraft.R
 import com.young.aircraft.data.AircraftConstants
 import com.young.aircraft.data.SettingsRepository
+import com.young.aircraft.gui.dialogs.GameDialogContent
+import com.young.aircraft.gui.dialogs.setDialogComposeContent
 import com.young.aircraft.providers.DatabaseProvider
 import com.young.aircraft.ui.theme.AccentGreen
 import com.young.aircraft.ui.theme.AircraftTheme
@@ -80,29 +83,51 @@ class DataPrivacyActivity : BaseAircraftActivity() {
     }
 
     private fun confirmWithdrawConsent() {
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setCancelable(true)
-            .setTitle(R.string.privacy_withdraw_title)
-            .setMessage(R.string.privacy_withdraw_summary)
-            .setPositiveButton(R.string.privacy_withdraw_confirm) { _, _ ->
+        showConfirmDialog(
+            titleRes = R.string.privacy_withdraw_title,
+            messageRes = R.string.privacy_withdraw_summary,
+            confirmRes = R.string.privacy_withdraw_confirm,
+            onConfirm = {
                 repository.setPrivacyPolicyAccepted(false)
                 ThemedMessage.makeText(this, R.string.privacy_withdraw_done, ThemedMessage.LENGTH_SHORT)
                     .show()
             }
-            .setNegativeButton(R.string.history_cancel, null)
-            .show()
+        )
     }
 
     private fun confirmDeleteData() {
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setCancelable(true)
-            .setTitle(R.string.privacy_delete_data_title)
-            .setMessage(R.string.privacy_delete_data_summary)
-            .setPositiveButton(R.string.privacy_delete_data_confirm) { _, _ ->
-                deleteAllData()
-            }
-            .setNegativeButton(R.string.history_cancel, null)
-            .show()
+        showConfirmDialog(
+            titleRes = R.string.privacy_delete_data_title,
+            messageRes = R.string.privacy_delete_data_summary,
+            confirmRes = R.string.privacy_delete_data_confirm,
+            onConfirm = ::deleteAllData
+        )
+    }
+
+    /** Destructive confirmation in the shared Compose dialog panel, not a system alert. */
+    private fun showConfirmDialog(
+        titleRes: Int,
+        messageRes: Int,
+        confirmRes: Int,
+        onConfirm: () -> Unit
+    ) {
+        val dialog = AlertDialog.Builder(this).create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.attributes?.windowAnimations = R.style.DialogAnimation
+        dialog.window?.setDimAmount(0.7f)
+        dialog.setDialogComposeContent(this) {
+            GameDialogContent(
+                title = getString(titleRes),
+                message = getString(messageRes),
+                positiveText = getString(confirmRes),
+                onPositive = {
+                    dialog.dismiss()
+                    onConfirm()
+                },
+                negativeText = getString(R.string.history_cancel),
+                accent = DestructiveRed
+            )
+        }
     }
 
     /** Deletes game rows, cached images and bitmap caches; acceptance is deliberately kept. */
