@@ -74,7 +74,10 @@ jobs:
         arch: x86_64
         profile: pixel_6
         disable-animations: true
-        emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+        # The camera scan screen needs a lens: without one CameraX fails to bind
+        # and the screen replaces its cards with a camera error, so object-mode
+        # tests can never reach the detector.
+        emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
         script: ./gradlew :app:connectedDebugAndroidTest :developtools:connectedDebugAndroidTest
 
     # The Gradle task summary never names the failing tests, and the XML artifact

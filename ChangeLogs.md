@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 
 
+## [1.7.5] - 2026-12-13
+
+### Added
+- Live camera object detection now runs a 601-class YOLOv8n trained on Open Images V7 (`assets/object_detection/yolov8n-oiv7.onnx`, opset 17, 640 input), replacing the 80-class COCO model; everyday items such as tissue boxes, paper towels and boxes now have their own classes instead of falling back to unrelated ones
+- Confidence slider (0.20-0.80, default 0.45) in the object mode panel, applied live through `setConfidenceThreshold` without reloading the model
+- Localized detection labels: 85 common classes translated in all four locales (`camera_scan_label_*`), keyed by the model's English class name; the long tail keeps its English name
+- Device tests `YuvFrameConverterTest` and `YoloV8DetectorTest` cover YUV/rotation/mirroring and the bundled model; `ObjectLabelsTest` guards the label table against the asset order
+
+### Changed
+- `CameraScanActivity` switches between QR and object mode over one CameraX preview; both streams are pinned to 4:3 and the overlay stage uses FIT_CENTER so normalized boxes line up
+- Object mode exposes pause/resume, per-frame stats and a retry path; missing model or OpenCV degrades to a message card
+- `CocoLabels`/`labels_coco.txt` replaced by `ObjectLabels`/`labels_oiv7.txt`; `MODEL_ASSET_VERSION` bumped so installed copies refresh
+- Version bump `1.7.4` → `1.7.5` (`versionCode` 41 → 42)
+
 ## [1.7.4] - 2026-12-13
 
 ### Changed
