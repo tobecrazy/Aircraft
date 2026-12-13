@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="6960" viewBox="0 0 1800 6960" font-family="'Segoe UI', Arial, sans-serif" font-size="11">
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="7710" viewBox="0 0 1800 7710" font-family="'Segoe UI', Arial, sans-serif" font-size="11">
   <defs>
     <marker id="arrow-inherit" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
       <path d="M0,0 L12,4 L0,8 Z" fill="none" stroke="#555" stroke-width="1.2"/>
@@ -3056,5 +3056,207 @@
        + ViewModel and NfcCardActivity, its own 4-locale strings and Theme.Aircraft.Common fallback.
        :developtools depends on it and adds the Internal tools row; a fallback result opens
        CardScanActivity, so :NFCTools never depends on :developtools or :app. -->
+  <!-- ==================== 2026-12-12 SYNC BAND ==================== -->
+  <!-- 1.7.0 → 1.7.3: chat skills with real tool calling, a chat-model choice independent of the
+       scanner, NFC NDEF tag read/write, ID-card preprocessing for the card scanner, the
+       bank-card bench harness, and the fifth catalog model (Qwen3.5-2B-VL). -->
+  <rect x="20" y="6970" width="1760" height="700" rx="10" fill="none" stroke="#00838f" stroke-width="1" stroke-dasharray="8,4" opacity="0.5"/>
+  <text x="35" y="6996" font-size="11" font-weight="bold" fill="#00838f" opacity="0.8">chat skills · NFC tag read/write · ID-card OCR · 1.7.0 → 1.7.3 (2026-12-12 sync)</text>
+
+  <!-- :ondeviceai skill/ -->
+  <g transform="translate(30, 7010)" filter="url(#shadow)">
+    <rect width="420" height="236" rx="6" fill="#e0f2f1" stroke="#00897b" stroke-width="1.2"/>
+    <rect width="420" height="22" rx="6" fill="#00897b"/>
+    <rect y="16" width="420" height="6" fill="#00897b"/>
+    <text x="210" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">«module» :ondeviceai › skill/</text>
+    <text x="10" y="38" font-size="9" fill="#555">com.young.ondeviceai.skill — one assets/*SKILL.md + one ToolSet per skill</text>
+    <line x1="5" y1="44" x2="415" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#333">«class» ChatSkill — id, title, asset name, toolSet</text>
+    <text x="10" y="69" font-size="9" fill="#333">  + isSupported (defaults true) / systemPrompt()</text>
+    <text x="10" y="81" font-size="9" fill="#333">«object» SkillMarkdown — frontmatter parser</text>
+    <text x="10" y="93" font-size="9" fill="#333">«object» SkillRegistry — builtIn list of skills</text>
+    <text x="10" y="105" font-size="9" fill="#333">skill/qrcode/QrCodeSkill — QRCodeSKILL.md body</text>
+    <text x="10" y="117" font-size="9" fill="#333">skill/qrcode/QrCodeToolSet — generateQrCode(content): String</text>
+    <text x="10" y="129" font-size="9" fill="#333">skill/qrcode/ZxingQrCodeGenerator — ECC-M, 512 px, 900 B</text>
+    <text x="10" y="141" font-size="9" fill="#333">assets/QRCodeSKILL.md — tool contract for the model</text>
+    <line x1="5" y1="148" x2="415" y2="148" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="161" font-size="8.5" fill="#888">Tool classes and methods stay public: LiteRT-LM builds the</text>
+    <text x="10" y="172" font-size="8.5" fill="#888">schema by reflection over Kotlin names (internal is mangled).</text>
+    <text x="10" y="184" font-size="8.5" fill="#888">The tool returns success / error: … and hands the exact</text>
+    <text x="10" y="195" font-size="8.5" fill="#888">payload to SkillEventSink — no Bitmap crosses that boundary.</text>
+    <text x="10" y="207" font-size="8.5" fill="#888">Model metadata is not a gate: Gemma 4 E2B reports</text>
+    <text x="10" y="218" font-size="8.5" fill="#888">supportsFunctionCalling() == false and still calls the tool.</text>
+    <text x="10" y="230" font-size="8.5" fill="#888">A model that answers in prose is covered by the fallback.</text>
+  </g>
+
+  <!-- chat side -->
+  <g transform="translate(470, 7010)" filter="url(#shadow)">
+    <rect width="390" height="236" rx="6" fill="url(#grad-provider)" stroke="#00897b" stroke-width="1.2"/>
+    <rect width="390" height="22" rx="6" fill="#00897b"/>
+    <rect y="16" width="390" height="6" fill="#00897b"/>
+    <text x="195" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">OnDeviceAiChatViewModel + ChatStore</text>
+    <text x="10" y="38" font-size="9" fill="#555">ondeviceai/viewmodel/ · data/ChatStore.kt</text>
+    <line x1="5" y1="44" x2="385" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#333">+ skill chips: one per SkillRegistry entry,</text>
+    <text x="10" y="69" font-size="9" fill="#333">  offered whenever a model is loaded</text>
+    <text x="10" y="81" font-size="9" fill="#333">+ chat model dropdown once two chat files exist</text>
+    <text x="10" y="93" font-size="9" fill="#333">+ send() → ConversationConfig(tools, automaticToolCalling)</text>
+    <text x="10" y="105" font-size="9" fill="#333">+ SkillEventSink payload → text, never an image</text>
+    <line x1="5" y1="112" x2="385" y2="112" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="125" font-size="8.5" fill="#888">ChatMessageRecord(fromUser, text, qr?) — the qr key keeps the</text>
+    <text x="10" y="136" font-size="8.5" fill="#888">encoded text so history rebuilds the code; older sessions</text>
+    <text x="10" y="147" font-size="8.5" fill="#888">read back null. The bubble re-encodes on demand and a tap</text>
+    <text x="10" y="158" font-size="8.5" fill="#888">opens ShowImageDetailsActivity through OnDeviceAiHost.</text>
+    <text x="10" y="174" font-size="8.5" fill="#888">Streaming deltas still append in place; scrolling follows the</text>
+    <text x="10" y="185" font-size="8.5" fill="#888">end of the last bubble and stops when the user drags up.</text>
+    <text x="10" y="201" font-size="8.5" fill="#888">Per-message tracing records role, part types, text length</text>
+    <text x="10" y="212" font-size="8.5" fill="#888">and tool names only — never payloads.</text>
+    <text x="10" y="228" font-size="8.5" fill="#888">consumer-rules.pro keeps every ToolSet implementation.</text>
+  </g>
+
+  <!-- model choice -->
+  <g transform="translate(880, 7010)" filter="url(#shadow)">
+    <rect width="390" height="236" rx="6" fill="url(#grad-util)" stroke="#689f38" stroke-width="1.2"/>
+    <rect width="390" height="22" rx="6" fill="#689f38"/>
+    <rect y="16" width="390" height="6" fill="#689f38"/>
+    <text x="195" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">AiModelStore · AiPrefs — chat vs scanner</text>
+    <text x="10" y="38" font-size="9" fill="#555">data/OnDeviceAiModelStore.kt · utils/AiPrefs.kt</text>
+    <line x1="5" y1="44" x2="385" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#333">+ chatModels(): chat choice → scanner choice → catalog</text>
+    <text x="10" y="69" font-size="9" fill="#333">+ setChatModel() / chatModelName()</text>
+    <text x="10" y="81" font-size="9" fill="#333">+ usableModels(): still vision-only for the scanner</text>
+    <text x="10" y="93" font-size="9" fill="#333">+ AiPrefs.KEY_CHAT_AI_MODEL — its own key</text>
+    <line x1="5" y1="100" x2="385" y2="100" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="113" font-size="8.5" fill="#888">A text-only model is chat-capable, so a tool model and a</text>
+    <text x="10" y="124" font-size="8.5" fill="#888">vision model can sit side by side; the scanner never sees it.</text>
+    <text x="10" y="136" font-size="8.5" fill="#888">ChatModel choice is separate from the scanner's selection, so</text>
+    <text x="10" y="147" font-size="8.5" fill="#888">switching one does not change the other.</text>
+    <text x="10" y="163" font-size="8.5" fill="#888">AiPrefs keeps the same aircraft_prefs file and key names as</text>
+    <text x="10" y="174" font-size="8.5" fill="#888">the host, so no migration was needed when the module split.</text>
+    <text x="10" y="190" font-size="8.5" fill="#888">ChatConfig gains tools + automaticToolCalling; a settings</text>
+    <text x="10" y="201" font-size="8.5" fill="#888">change rebuilds the conversation before the next message.</text>
+    <text x="10" y="217" font-size="8.5" fill="#888">Unloadable model files stay recorded per version and are</text>
+    <text x="10" y="228" font-size="8.5" fill="#888">not retried until the file or the app version changes.</text>
+  </g>
+
+  <!-- :NFCTools tag -->
+  <g transform="translate(1290, 7010)" filter="url(#shadow)">
+    <rect width="460" height="236" rx="6" fill="#e0f2f1" stroke="#00897b" stroke-width="1.2"/>
+    <rect width="460" height="22" rx="6" fill="#00897b"/>
+    <rect y="16" width="460" height="6" fill="#00897b"/>
+    <text x="230" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">«module» :NFCTools › tag/ — NDEF read/write</text>
+    <text x="10" y="38" font-size="9" fill="#555">com.young.nfctools.tag + gui/NfcTagActivity + ui/NfcTagScreen</text>
+    <line x1="5" y1="44" x2="455" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#333">«class» TagViewModel — read and write state machine</text>
+    <text x="10" y="69" font-size="9" fill="#333">«class» TagReader → «object» NdefRecordParser → TagRecord</text>
+    <text x="10" y="81" font-size="9" fill="#333">«data» TagRecord — Link / Text / Other(type, size)</text>
+    <text x="10" y="93" font-size="9" fill="#333">«data» TagMessage / TagDraft — one link or one text record</text>
+    <text x="10" y="105" font-size="9" fill="#333">«class» TagWriter — format blank tag, write, read back</text>
+    <text x="10" y="117" font-size="9" fill="#333">«class» TagWritePolicy — read-only, size, replace confirm</text>
+    <text x="10" y="129" font-size="9" fill="#333">«object» TagLanguages — record written in the app language</text>
+    <text x="10" y="141" font-size="9" fill="#333">«enum» TagMode + «sealed» TagResults + «object» NfcPrefs</text>
+    <line x1="5" y1="148" x2="455" y2="148" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="161" font-size="8.5" fill="#888">Entry: Developer Settings › Internal tools, directly below the</text>
+    <text x="10" y="172" font-size="8.5" fill="#888">NFC bank-card row. The screen keeps the display on.</text>
+    <text x="10" y="184" font-size="8.5" fill="#888">Only http/https links are openable; any other record shows its</text>
+    <text x="10" y="195" font-size="8.5" fill="#888">type and size instead of being parsed.</text>
+    <text x="10" y="207" font-size="8.5" fill="#888">Bank-card expiry parsing also accepts the mainland YYYY/MM</text>
+    <text x="10" y="218" font-size="8.5" fill="#888">form (有效期 2024/12) next to MM/YY and MM/YYYY.</text>
+    <text x="10" y="230" font-size="8.5" fill="#888">The module still depends on nothing but the AndroidX stack.</text>
+  </g>
+
+  <!-- Row 2: scanner deltas, bench, catalog -->
+  <g transform="translate(30, 7266)" filter="url(#shadow)">
+    <rect width="420" height="214" rx="6" fill="url(#grad-util)" stroke="#689f38" stroke-width="1.2"/>
+    <rect width="420" height="22" rx="6" fill="#689f38"/>
+    <rect y="16" width="420" height="6" fill="#689f38"/>
+    <text x="210" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">IdCardPreprocessor (:developtools)</text>
+    <text x="10" y="38" font-size="9" fill="#555">utils/IdCardPreprocessor.kt — ahead of Chinese OCR</text>
+    <line x1="5" y1="44" x2="415" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#333">+ destripe(source): the portrait side's light-blue</text>
+    <text x="10" y="69" font-size="9" fill="#333">  guilloche pattern and uneven lighting are flattened</text>
+    <text x="10" y="81" font-size="9" fill="#333">  while the black glyphs are kept</text>
+    <text x="10" y="93" font-size="9" fill="#333">- pure-Kotlin fallback when OpenCV is unavailable</text>
+    <line x1="5" y1="100" x2="415" y2="100" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="113" font-size="8.5" fill="#888">OCR runs on the destriped card, the raw card and a binary</text>
+    <text x="10" y="124" font-size="8.5" fill="#888">copy; a number that fails its checksum is re-read from the</text>
+    <text x="10" y="135" font-size="8.5" fill="#888">printed number band instead of rotating the whole card.</text>
+    <text x="10" y="151" font-size="8.5" fill="#888">ID mode uses a low-contrast detection profile, skips the</text>
+    <text x="10" y="162" font-size="8.5" fill="#888">bank-card marks and rectifies a still to ID-1 at 300 dpi</text>
+    <text x="10" y="173" font-size="8.5" fill="#888">(1011 x 638). One full-card pass now reads name + address.</text>
+    <text x="10" y="189" font-size="8.5" fill="#888">Gallery picking disposes preview and camera first, so</text>
+    <text x="10" y="200" font-size="8.5" fill="#888">CameraX cannot rebind while the picked image decodes.</text>
+  </g>
+
+  <g transform="translate(470, 7266)" filter="url(#shadow)">
+    <rect width="390" height="214" rx="6" fill="url(#grad-util)" stroke="#689f38" stroke-width="1.2"/>
+    <rect width="390" height="22" rx="6" fill="#689f38"/>
+    <rect y="16" width="390" height="6" fill="#689f38"/>
+    <text x="195" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">Bench harness (:developtools)</text>
+    <text x="10" y="38" font-size="9" fill="#555">data/ScanMetrics.kt · data/BenchStore.kt</text>
+    <line x1="5" y1="44" x2="385" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#333">«class» ScanMetrics — Wilson interval, character</text>
+    <text x="10" y="69" font-size="9" fill="#333">  error rate, pass count and latency summary</text>
+    <text x="10" y="81" font-size="9" fill="#333">«class» BenchStore — no-backup folder, truth.tsv,</text>
+    <text x="10" y="93" font-size="9" fill="#333">  seven-day purge, report without card numbers</text>
+    <text x="10" y="105" font-size="9" fill="#333">androidTest BankCardBenchTest — device-run batch</text>
+    <line x1="5" y1="112" x2="385" y2="112" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="125" font-size="8.5" fill="#888">Bench output keeps counts, timings and character error</text>
+    <text x="10" y="136" font-size="8.5" fill="#888">rates only — never a PAN, expiry or OCR line.</text>
+    <text x="10" y="152" font-size="8.5" fill="#888">New unit tests: NdefRecordParser, TagMessage, TagLanguages,</text>
+    <text x="10" y="163" font-size="8.5" fill="#888">TagWritePolicy, TagViewModel, NfcTagScreen, AircraftTheme,</text>
+    <text x="10" y="174" font-size="8.5" fill="#888">IdCardPreprocessor, SkillMarkdown, QrCodeGenerator, plus</text>
+    <text x="10" y="185" font-size="8.5" fill="#888">chat skill / QR persistence / model-switch cases.</text>
+    <text x="10" y="201" font-size="8.5" fill="#888">QrCodeToolSetTest is androidTest: LiteRT-LM is Java 25</text>
+    <text x="10" y="212" font-size="8.5" fill="#888">bytecode and cannot load in a JVM unit test.</text>
+  </g>
+
+  <g transform="translate(880, 7266)" filter="url(#shadow)">
+    <rect width="390" height="214" rx="6" fill="url(#grad-data)" stroke="#ff9800" stroke-width="1.2"/>
+    <rect width="390" height="22" rx="6" fill="#ff9800"/>
+    <rect y="16" width="390" height="6" fill="#ff9800"/>
+    <text x="195" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">Model catalog — 5 entries</text>
+    <text x="10" y="38" font-size="9" fill="#555">ondeviceai/src/main/assets/modelconfig.json</text>
+    <line x1="5" y1="44" x2="385" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#333">gemma-4-E4B-it.litertlm</text>
+    <text x="10" y="69" font-size="9" fill="#333">gemma-4-E2B-it.litertlm</text>
+    <text x="10" y="81" font-size="9" fill="#333">LFM3-VL-2B_int4.litertlm</text>
+    <text x="10" y="93" font-size="9" fill="#333">MiniCPM-V-4-int8.litertlm</text>
+    <text x="10" y="105" font-size="9" fill="#333">Qwen3.5-2B-VL_int8.litertlm — new in 1.7.3</text>
+    <line x1="5" y1="112" x2="385" y2="112" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="125" font-size="8.5" fill="#888">Each entry pins file name, hf-mirror repo, published size and</text>
+    <text x="10" y="136" font-size="8.5" fill="#888">SHA-256; a translation note key resolves to a localized</text>
+    <text x="10" y="147" font-size="8.5" fill="#888">string (qwen3.5-vl added in all four locales).</text>
+    <text x="10" y="163" font-size="8.5" fill="#888">Downloads come from litert-community through hf-mirror and</text>
+    <text x="10" y="174" font-size="8.5" fill="#888">resume with Range; a mismatched digest is discarded.</text>
+    <text x="10" y="190" font-size="8.5" fill="#888">Parsing stays fail-open: a malformed entry is skipped and</text>
+    <text x="10" y="201" font-size="8.5" fill="#888">never blocks the scanner from starting.</text>
+  </g>
+
+  <g transform="translate(1290, 7266)" filter="url(#shadow)">
+    <rect width="460" height="214" rx="6" fill="url(#grad-gui)" stroke="#9c27b0" stroke-width="1.2"/>
+    <rect width="460" height="22" rx="6" fill="#9c27b0"/>
+    <rect y="16" width="460" height="6" fill="#9c27b0"/>
+    <text x="230" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">Counts after 1.7.3</text>
+    <text x="10" y="38" font-size="9" fill="#555">ViewModels · Activities · module files</text>
+    <line x1="5" y1="44" x2="455" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#333">ViewModels 27 — :app 9 · :developtools 14 ·</text>
+    <text x="10" y="69" font-size="9" fill="#333">  :ondeviceai 2 · :NFCTools 2</text>
+    <text x="10" y="81" font-size="9" fill="#333">UiState 6 — :app 4 · :developtools 2</text>
+    <text x="10" y="93" font-size="9" fill="#333">:NFCTools — 2 Activities (card, tag) + 2 screens</text>
+    <text x="10" y="105" font-size="9" fill="#333">:ondeviceai — skill/ (6 files) + QRCodeSKILL.md</text>
+    <text x="10" y="117" font-size="9" fill="#333">:developtools — 14 ViewModels, 13 data files</text>
+    <line x1="5" y1="124" x2="455" y2="124" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="137" font-size="8.5" fill="#888">:app keeps 9 ViewModels and 4 UiState files; SettingsActivity is</text>
+    <text x="10" y="148" font-size="8.5" fill="#888">still a hub over SettingsScreen with 12 destinations.</text>
+    <text x="10" y="160" font-size="8.5" fill="#888">AppDatabase stays v2033 with six explicit migrations — no</text>
+    <text x="10" y="171" font-size="8.5" fill="#888">schema change shipped in 1.7.x.</text>
+    <text x="10" y="187" font-size="8.5" fill="#888">The NFC tag screen is the only new Activity in 1.7.2; the chat</text>
+    <text x="10" y="198" font-size="8.5" fill="#888">work in 1.7.0 is skill/ + ViewModel + engine plumbing.</text>
+  </g>
+
+  <text x="40" y="7512" font-size="9" fill="#888">Chat tool call: user text → chip selected skill → ConversationConfig(tools) → QrCodeToolSet.generateQrCode → SkillEventSink → ChatMessageRecord.qr → bubble encodes on demand → tap opens ShowImageDetailsActivity.</text>
+  <text x="40" y="7530" font-size="9" fill="#888">Tag write: TagDraft → TagWritePolicy gates (read-only tag, size, replace confirmation) → TagWriter writes one record → bytes read back to verify → TagResults drives the screen state.</text>
+  <text x="40" y="7548" font-size="9" fill="#888">Nothing sensitive moves: a tag payload is shown and written only, and a bench report carries counts, timings and error rates instead of card numbers.</text>
 
 </svg>

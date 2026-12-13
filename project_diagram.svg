@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="2300" viewBox="0 0 1400 2300" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="2730" viewBox="0 0 1400 2730" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" style="stop-color:#f8f9fc"/>
@@ -196,7 +196,7 @@
   <!-- ==================== VIEWMODEL LAYER ==================== -->
   <rect x="20" y="346" width="1360" height="104" rx="10" fill="url(#g-vm)" stroke="#00897b" stroke-width="1" filter="url(#shadow)" opacity="0.95"/>
   <text x="36" y="366" fill="#00695c" font-size="13" font-weight="700">VIEWMODEL LAYER</text>
-  <text x="220" y="366" fill="#4db6ac" font-size="10">viewmodel/ — MVVM mediation (View → ViewModel → Repository) · :app 9 + :developtools 15 + :ondeviceai 2 + :NFCTools 1</text>
+  <text x="220" y="366" fill="#4db6ac" font-size="10">viewmodel/ — MVVM mediation (View → ViewModel → Repository) · :app 9 + :developtools 14 + :ondeviceai 2 + :NFCTools 2</text>
 
   <rect x="40" y="376" width="130" height="56" rx="7" fill="#ffffff" stroke="#00897b" stroke-width="1.2" filter="url(#shadow-sm)"/>
   <rect x="40" y="376" width="130" height="19" rx="7" fill="#00897b"/>
@@ -250,8 +250,8 @@
   <rect x="1135" y="376" width="225" height="72" rx="7" fill="#ffffff" stroke="#00897b" stroke-width="1.2" filter="url(#shadow-sm)"/>
   <rect x="1135" y="376" width="225" height="19" rx="7" fill="#00897b"/>
   <rect x="1135" y="388" width="225" height="7" fill="#00897b"/>
-  <text x="1247" y="390" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="600">+20 more VMs (27 total)</text>
-  <text x="1247" y="408" text-anchor="middle" fill="#00695c" font-size="7.2">:app 9 · :developtools 15 · :ondeviceai 2 · :NFCTools 1</text>
+  <text x="1247" y="390" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="600">+18 more VMs (27 total)</text>
+  <text x="1247" y="408" text-anchor="middle" fill="#00695c" font-size="7.2">:app 9 · :developtools 14 · :ondeviceai 2 · :NFCTools 2</text>
   <text x="1247" y="421" text-anchor="middle" fill="#00695c" font-size="7.2">5 UiState files · 2 capture helpers · 5 accents</text>
   <text x="1247" y="433" text-anchor="middle" fill="#00695c" font-size="7.2">:devtools ApiDebug, CardScan, CameraScan, Contacts,</text>
   <text x="1247" y="445" text-anchor="middle" fill="#00695c" font-size="7.2">DeviceInfo, Flashlight, Log, Pdf, QR, ShowImage</text>
@@ -1006,5 +1006,137 @@
        EMV core, reader-mode/IsoDep transport, Compose screen + ViewModel, module-private theme and
        strings). :developtools depends on it and opens NfcCardActivity from Internal tools; the
        camera-scan fallback returns a result to the host. -->
+
+  <!-- ==================== 2026-12-12 SYNC BAND ==================== -->
+  <!-- 1.7.0 → 1.7.3: chat skills with real tool calling, a chat model picked independently of the
+       scanner, NFC NDEF tag read/write, ID-card preprocessing and the fifth catalog model. -->
+  <rect x="20" y="2296" width="1360" height="400" rx="10" fill="#f0fdfa" stroke="#00838f" stroke-width="1" filter="url(#shadow)" opacity="0.95"/>
+  <text x="36" y="2320" fill="#0f766e" font-size="13" font-weight="700">CHAT SKILLS + NFC TAG READ/WRITE</text>
+  <text x="350" y="2320" fill="#5eead4" font-size="9">1.7.0 → 1.7.3 · :ondeviceai skill/ tool calling · :NFCTools tag/ NDEF</text>
+
+  <text x="40" y="2340" fill="#0f766e" font-size="9" font-weight="700">CHAT TOOL CALLING</text>
+
+  <rect x="40" y="2348" width="168" height="44" rx="6" fill="#ffffff" stroke="#0ea5e9" stroke-width="1"/>
+  <text x="124" y="2366" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">选择技能</text>
+  <text x="124" y="2380" text-anchor="middle" fill="#0ea5e9" font-size="7.6">每项 ChatSkill 一个 chip</text>
+
+  <rect x="226" y="2348" width="168" height="44" rx="6" fill="#ffffff" stroke="#0ea5e9" stroke-width="1"/>
+  <text x="310" y="2366" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">组装提示</text>
+  <text x="310" y="2380" text-anchor="middle" fill="#0ea5e9" font-size="7.6">SKILL.md 正文接在系统提示后</text>
+
+  <rect x="412" y="2348" width="168" height="44" rx="6" fill="#ffffff" stroke="#0ea5e9" stroke-width="1"/>
+  <text x="496" y="2366" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">下发工具</text>
+  <text x="496" y="2380" text-anchor="middle" fill="#0ea5e9" font-size="7.6">ConversationConfig(tools)</text>
+
+  <rect x="598" y="2348" width="168" height="44" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="1"/>
+  <text x="682" y="2366" text-anchor="middle" fill="#92400e" font-size="9" font-weight="600">模型调用工具</text>
+  <text x="682" y="2380" text-anchor="middle" fill="#b45309" font-size="7.6">generateQrCode(content)</text>
+
+  <rect x="784" y="2348" width="168" height="44" rx="6" fill="#ffffff" stroke="#0ea5e9" stroke-width="1"/>
+  <text x="868" y="2366" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">回传事件</text>
+  <text x="868" y="2380" text-anchor="middle" fill="#0ea5e9" font-size="7.6">SkillEventSink（只传文本）</text>
+
+  <rect x="970" y="2348" width="168" height="44" rx="6" fill="#ffffff" stroke="#22c55e" stroke-width="1"/>
+  <text x="1054" y="2366" text-anchor="middle" fill="#166534" font-size="9" font-weight="600">重建二维码</text>
+  <text x="1054" y="2380" text-anchor="middle" fill="#15803d" font-size="7.6">气泡按文本重新编码</text>
+
+  <rect x="1156" y="2348" width="168" height="44" rx="6" fill="#ffffff" stroke="#22c55e" stroke-width="1"/>
+  <text x="1240" y="2366" text-anchor="middle" fill="#166534" font-size="9" font-weight="600">点开大图</text>
+  <text x="1240" y="2380" text-anchor="middle" fill="#15803d" font-size="7.6">OnDeviceAiHost → 图片详情</text>
+
+  <line x1="208" y1="2370" x2="224" y2="2370" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="394" y1="2370" x2="410" y2="2370" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="580" y1="2370" x2="596" y2="2370" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="766" y1="2370" x2="782" y2="2370" stroke="#d97706" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#arr)"/>
+  <line x1="952" y1="2370" x2="968" y2="2370" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="1138" y1="2370" x2="1154" y2="2370" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <text x="40" y="2416" fill="#0f766e" font-size="9" font-weight="700">NFC TAG READ / WRITE</text>
+
+  <rect x="40" y="2424" width="168" height="44" rx="6" fill="#ffffff" stroke="#0ea5e9" stroke-width="1"/>
+  <text x="124" y="2442" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">贴近标签</text>
+  <text x="124" y="2456" text-anchor="middle" fill="#0ea5e9" font-size="7.6">Reader Mode · 常量亮屏</text>
+
+  <rect x="226" y="2424" width="168" height="44" rx="6" fill="#ffffff" stroke="#0ea5e9" stroke-width="1"/>
+  <text x="310" y="2442" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">解析记录</text>
+  <text x="310" y="2456" text-anchor="middle" fill="#0ea5e9" font-size="7.6">NdefRecordParser</text>
+
+  <rect x="412" y="2424" width="168" height="44" rx="6" fill="#ffffff" stroke="#0ea5e9" stroke-width="1"/>
+  <text x="496" y="2442" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">分类展示</text>
+  <text x="496" y="2456" text-anchor="middle" fill="#0ea5e9" font-size="7.6">链接 / 文本 / 其他(类型+长度)</text>
+
+  <rect x="598" y="2424" width="168" height="44" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="1"/>
+  <text x="682" y="2442" text-anchor="middle" fill="#92400e" font-size="9" font-weight="600">写入策略</text>
+  <text x="682" y="2456" text-anchor="middle" fill="#b45309" font-size="7.6">只读 / 容量 / 覆盖确认</text>
+
+  <rect x="784" y="2424" width="168" height="44" rx="6" fill="#ffffff" stroke="#0ea5e9" stroke-width="1"/>
+  <text x="868" y="2442" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">写入 + 回读</text>
+  <text x="868" y="2456" text-anchor="middle" fill="#0ea5e9" font-size="7.6">TagWriter 一条链接或文本</text>
+
+  <rect x="970" y="2424" width="168" height="44" rx="6" fill="#ffffff" stroke="#22c55e" stroke-width="1"/>
+  <text x="1054" y="2442" text-anchor="middle" fill="#166534" font-size="9" font-weight="600">结果</text>
+  <text x="1054" y="2456" text-anchor="middle" fill="#15803d" font-size="7.6">TagResults 驱动状态</text>
+
+  <rect x="1156" y="2424" width="168" height="44" rx="6" fill="#ffffff" stroke="#22c55e" stroke-width="1"/>
+  <text x="1240" y="2442" text-anchor="middle" fill="#166534" font-size="9" font-weight="600">入口</text>
+  <text x="1240" y="2456" text-anchor="middle" fill="#15803d" font-size="7.6">Internal tools · NFC 读卡下方</text>
+
+  <line x1="208" y1="2446" x2="224" y2="2446" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="394" y1="2446" x2="410" y2="2446" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="580" y1="2446" x2="596" y2="2446" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="766" y1="2446" x2="782" y2="2446" stroke="#d97706" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#arr)"/>
+  <line x1="952" y1="2446" x2="968" y2="2446" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="1138" y1="2446" x2="1154" y2="2446" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <rect x="40" y="2488" width="320" height="96" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="1.2"/>
+  <rect x="40" y="2488" width="320" height="17" rx="6" fill="#f59e0b"/>
+  <rect x="40" y="2498" width="320" height="7" fill="#f59e0b"/>
+  <text x="200" y="2501" text-anchor="middle" fill="#ffffff" font-size="8.6" font-weight="600">:ondeviceai › skill/</text>
+  <text x="52" y="2520" fill="#92400e" font-size="7.3">ChatSkill · SkillMarkdown · SkillRegistry</text>
+  <text x="52" y="2532" fill="#b45309" font-size="7.3">qrcode/: QrCodeSkill + QrCodeToolSet + 生成器</text>
+  <text x="52" y="2544" fill="#b45309" font-size="7.3">assets/QRCodeSKILL.md + modelconfig.json</text>
+  <text x="52" y="2556" fill="#64748b" font-size="7.1">工具类与方法必须 public：LiteRT-LM 反射建 schema</text>
+  <text x="52" y="2570" fill="#64748b" font-size="7.1">SkillMarkdown 与生成器可跑 JVM 测试，ToolSet 只能 androidTest</text>
+
+  <rect x="380" y="2488" width="320" height="96" rx="6" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.2"/>
+  <rect x="380" y="2488" width="320" height="17" rx="6" fill="#8b5cf6"/>
+  <rect x="380" y="2498" width="320" height="7" fill="#8b5cf6"/>
+  <text x="540" y="2501" text-anchor="middle" fill="#ffffff" font-size="8.6" font-weight="600">聊天：技能 chip + 模型选择</text>
+  <text x="392" y="2520" fill="#6b21a8" font-size="7.3">OnDeviceAiChatViewModel · OnDeviceAiChatScreen</text>
+  <text x="392" y="2532" fill="#7c3aed" font-size="7.3">chatModels(): 聊天选择 → 扫描器选择 → 目录</text>
+  <text x="392" y="2544" fill="#7c3aed" font-size="7.3">AiPrefs.KEY_CHAT_AI_MODEL 与扫描器互不影响</text>
+  <text x="392" y="2556" fill="#64748b" font-size="7.1">文本模型可聊天；usableModels() 仍只给扫描器用</text>
+  <text x="392" y="2570" fill="#64748b" font-size="7.1">ChatMessageRecord 增加可选 qr 字段，旧会话读回 null</text>
+
+  <rect x="720" y="2488" width="320" height="96" rx="6" fill="#ffffff" stroke="#00897b" stroke-width="1.2"/>
+  <rect x="720" y="2488" width="320" height="17" rx="6" fill="#00897b"/>
+  <rect x="720" y="2498" width="320" height="7" fill="#00897b"/>
+  <text x="880" y="2501" text-anchor="middle" fill="#ffffff" font-size="8.6" font-weight="600">:NFCTools › tag/ + gui</text>
+  <text x="732" y="2520" fill="#00695c" font-size="7.3">TagViewModel · TagReader · TagWriter</text>
+  <text x="732" y="2532" fill="#00695c" font-size="7.3">NdefRecordParser · TagMessage · TagDraft</text>
+  <text x="732" y="2544" fill="#00695c" font-size="7.3">TagWritePolicy · TagLanguages · NfcPrefs</text>
+  <text x="732" y="2556" fill="#64748b" font-size="7.1">NfcTagActivity（gui/）+ NfcTagScreen（ui/）</text>
+  <text x="732" y="2570" fill="#64748b" font-size="7.1">只打开 http/https；记录语言跟随应用语言</text>
+
+  <rect x="1060" y="2488" width="300" height="96" rx="6" fill="#ffffff" stroke="#22c55e" stroke-width="1.2"/>
+  <rect x="1060" y="2488" width="300" height="17" rx="6" fill="#16a34a"/>
+  <rect x="1060" y="2498" width="300" height="7" fill="#16a34a"/>
+  <text x="1210" y="2501" text-anchor="middle" fill="#ffffff" font-size="8.6" font-weight="600">1.7.x 其它增量</text>
+  <text x="1072" y="2520" fill="#166534" font-size="7.3">IdCardPreprocessor：身份证去底纹后再识别</text>
+  <text x="1072" y="2532" fill="#15803d" font-size="7.3">低对比度检测 profile · 卡面 1011×638</text>
+  <text x="1072" y="2544" fill="#15803d" font-size="7.3">ScanMetrics + BenchStore（设备基准，无卡号）</text>
+  <text x="1072" y="2556" fill="#64748b" font-size="7.1">目录第 5 款：Qwen3.5-2B-VL_int8（SHA-256 固定）</text>
+  <text x="1072" y="2570" fill="#64748b" font-size="7.1">卡片有效期兼容 YYYY/MM；相册选择先释放相机</text>
+
+  <text x="40" y="2610" fill="#0f766e" font-size="8">聊天：每条消息只记录角色、分段类型、文本长度与工具名；二维码只以文本进历史，图片本身不落盘。</text>
+  <text x="40" y="2626" fill="#0f766e" font-size="8">写标签：先格式化空白标签，再写入一条记录并回读校验；只读标签、容量不足或已有内容时先提示再继续。</text>
+  <text x="40" y="2642" fill="#0f766e" font-size="8">模块边界不变：:app → :developtools → :ondeviceai / :NFCTools；两个库模块仍不反向依赖 :app。</text>
+
+  <!-- 2026-12-12 update: 1.7.0 added chat skills with real tool calling (skill/ChatSkill,
+       SkillMarkdown, SkillRegistry, skill/qrcode + QRCodeSKILL.md), a chat model choice independent
+       of the scanner (AiPrefs.KEY_CHAT_AI_MODEL, AiModelStore.chatModels) and a qr field on
+       ChatMessageRecord; 1.7.2 added NFC NDEF tag read/write (tag/, NfcTagActivity, NfcTagScreen),
+       IdCardPreprocessor plus a low-contrast ID detection profile and 48dp a11y targets; 1.7.3 added
+       the Qwen3.5-2B-VL catalog entry. ViewModels are 27 (9 / 14 / 2 / 2). -->
 
 </svg>
