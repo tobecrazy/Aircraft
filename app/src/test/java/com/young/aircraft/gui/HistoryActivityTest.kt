@@ -1,6 +1,7 @@
 package com.young.aircraft.gui
 
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Looper
 import android.widget.Button
 import androidx.compose.ui.semantics.SemanticsActions
@@ -20,12 +21,14 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
@@ -157,6 +160,52 @@ class HistoryActivityTest {
         }
     }
 
+    /**
+     * Regression: the summary hero and the record list must share one page scroller.
+     * They used to sit outside the list's own scroll container, so at a large system
+     * font scale the hero filled the window and only a strip of records could scroll.
+     */
+    @Test
+    @Config(qualifiers = "w420dp-h700dp")
+    fun `summary and records share one scroller at enlarged text`() {
+        seed(*twoRecords.toTypedArray())
+        val app = RuntimeEnvironment.getApplication()
+        app.resources.updateConfiguration(
+            Configuration(app.resources.configuration).apply { fontScale = LARGE_FONT_SCALE },
+            app.resources.displayMetrics
+        )
+
+        ActivityScenario.launch(HistoryActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                drainAsyncWork()
+                val nodes = findAllNodes(root(activity))
+
+                fun scrollerAbove(text: String): SemanticsNode? =
+                    nodes.firstOrNull { it.displayText() == text }?.let { node ->
+                        generateSequence(node.parent) { it.parent }
+                            .firstOrNull { it.config.contains(SemanticsActions.ScrollBy) }
+                    }
+
+                val summaryScroller = scrollerAbove(context.getString(R.string.history_summary_title))
+                val recordScroller = scrollerAbove("Ace Pilot")
+
+                assertEquals(
+                    "the page must have exactly one scroller",
+                    1,
+                    nodes.count { it.config.contains(SemanticsActions.ScrollBy) }
+                )
+                assertNotNull("summary hero must scroll with the page", summaryScroller)
+                assertNotNull("records must scroll with the page", recordScroller)
+                // Semantics nodes are re-created per traversal, so compare ids, not identity.
+                assertEquals(
+                    "summary and records must share one scroller",
+                    summaryScroller?.id,
+                    recordScroller?.id
+                )
+            }
+        }
+    }
+
     @Test
     fun `back button finishes activity`() {
         ActivityScenario.launch(HistoryActivity::class.java).use { scenario ->
@@ -167,6 +216,10 @@ class HistoryActivityTest {
                 assertTrue(activity.isFinishing)
             }
         }
+    }
+
+    private companion object {
+        const val LARGE_FONT_SCALE = 2f
     }
 
     private fun seed(vararg records: PlayerGameData) {
