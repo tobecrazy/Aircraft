@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="2730" viewBox="0 0 1400 2730" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="3110" viewBox="0 0 1400 3110" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" style="stop-color:#f8f9fc"/>
@@ -1138,5 +1138,53 @@
        ChatMessageRecord; 1.7.2 added NFC NDEF tag read/write (tag/, NfcTagActivity, NfcTagScreen),
        IdCardPreprocessor plus a low-contrast ID detection profile and 48dp a11y targets; 1.7.3 added
        the Qwen3.5-2B-VL catalog entry. ViewModels are 27 (9 / 14 / 2 / 2). -->
+
+
+  <!-- ==================== 2026-12-13 SYNC BAND ==================== -->
+  <!-- 1.7.4 -> 1.7.5: live object detection on Open Images V7 (601 classes) with
+       localized labels and a live confidence slider. -->
+  <rect x="20" y="2706" width="1360" height="360" rx="10" fill="#f0fdfa" stroke="#00838f" stroke-width="1" filter="url(#shadow)" opacity="0.95"/>
+  <text x="36" y="2730" fill="#0f766e" font-size="13" font-weight="700">LIVE OBJECT DETECTION (OIV7)</text>
+  <text x="330" y="2730" fill="#5eead4" font-size="9">1.7.4 → 1.7.5 · :developtools objectdetect/ · CameraX + OpenCV DNN · 601 类</text>
+
+  <rect x="40" y="2752" width="196" height="58" rx="6" fill="#ffffff" stroke="#0ea5e9" stroke-width="1"/>
+  <text x="138" y="2772" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">预览帧</text>
+  <text x="138" y="2786" text-anchor="middle" fill="#0ea5e9" font-size="7.6">预览 / 分析同为 4:3</text>
+  <text x="138" y="2798" text-anchor="middle" fill="#0ea5e9" font-size="7.6">STRATEGY_KEEP_ONLY_LATEST</text>
+
+  <rect x="256" y="2752" width="196" height="58" rx="6" fill="#ffffff" stroke="#0ea5e9" stroke-width="1"/>
+  <text x="354" y="2772" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">YUV → RGB</text>
+  <text x="354" y="2786" text-anchor="middle" fill="#0ea5e9" font-size="7.6">I420 拷贝 · 旋转 · 前摄镜像</text>
+  <text x="354" y="2798" text-anchor="middle" fill="#0ea5e9" font-size="7.6">Mat 复用，无逐帧分配</text>
+
+  <rect x="472" y="2752" width="196" height="58" rx="6" fill="#ffffff" stroke="#0ea5e9" stroke-width="1"/>
+  <text x="570" y="2772" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">letterbox 640</text>
+  <text x="570" y="2786" text-anchor="middle" fill="#0ea5e9" font-size="7.6">等比缩放 + 灰边填充</text>
+  <text x="570" y="2798" text-anchor="middle" fill="#0ea5e9" font-size="7.6">逆变换还原框坐标</text>
+
+  <rect x="688" y="2752" width="196" height="58" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="1"/>
+  <text x="786" y="2772" text-anchor="middle" fill="#92400e" font-size="9" font-weight="600">YOLOv8n · OIV7</text>
+  <text x="786" y="2786" text-anchor="middle" fill="#b45309" font-size="7.6">601 类 · 1×605×8400</text>
+  <text x="786" y="2798" text-anchor="middle" fill="#b45309" font-size="7.6">OpenCV DNN · CPU</text>
+
+  <rect x="904" y="2752" width="196" height="58" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="1"/>
+  <text x="1002" y="2772" text-anchor="middle" fill="#92400e" font-size="9" font-weight="600">解码 + NMS</text>
+  <text x="1002" y="2786" text-anchor="middle" fill="#b45309" font-size="7.6">channel-major · 类别感知</text>
+  <text x="1002" y="2798" text-anchor="middle" fill="#b45309" font-size="7.6">EMA 平滑，减少抖动</text>
+
+  <rect x="1120" y="2752" width="196" height="58" rx="6" fill="#ffffff" stroke="#22c55e" stroke-width="1"/>
+  <text x="1218" y="2772" text-anchor="middle" fill="#166534" font-size="9" font-weight="600">叠加层 + 状态卡</text>
+  <text x="1218" y="2786" text-anchor="middle" fill="#15803d" font-size="7.6">本地化标签 · 置信度</text>
+  <text x="1218" y="2798" text-anchor="middle" fill="#15803d" font-size="7.6">暂停 / 统计 / 阈值滑杆</text>
+
+  <line x1="238" y1="2781" x2="254" y2="2781" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="454" y1="2781" x2="470" y2="2781" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="670" y1="2781" x2="686" y2="2781" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="886" y1="2781" x2="902" y2="2781" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="1102" y1="2781" x2="1118" y2="2781" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <text x="40" y="2840" fill="#0f766e" font-size="9" font-weight="700">标签与阈值</text>
+  <text x="40" y="2858" fill="#475569" font-size="8.5">ObjectLabels 按英文类名映射到 camera_scan_label_*（四语言 85 个常用类），长尾保持英文；阈值滑杆 0.20-0.80 写入 volatile 字段，逐帧生效，不重载模型。</text>
+  <text x="40" y="2876" fill="#475569" font-size="8.5">模型缺失或 OpenCV 不可用时退化为提示卡片；MODEL_ASSET_VERSION 递增会重新解压已安装副本。模型为 AGPL-3.0，来源与 SHA-256 记录在 NOTICE.txt。</text>
 
 </svg>

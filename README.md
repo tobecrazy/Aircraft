@@ -458,7 +458,7 @@ app/
 
 ## Requirements
 
-- **Version**: `1.7.4` (`versionCode` 41)
+- **Version**: `1.7.5` (`versionCode` 42)
 - **Android Studio**: Meerkat (`2024.3.1`) or later
 - **Compile SDK**: `37`
 - **Min SDK**: `33`
