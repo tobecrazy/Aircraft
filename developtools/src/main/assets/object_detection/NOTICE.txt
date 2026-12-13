@@ -1,0 +1,13 @@
+YOLOv8n COCO detection model
+===========================
+
+File:     yolov8n.onnx (12,823,589 bytes)
+Source:   https://huggingface.co/cabelo/yolov8 (yolov8n.onnx)
+SHA-256:  c03e8dc50385b49f150a8de1b3fa6f3f8a0ba0ce2a458a353179c084f8012f35
+Input:    1 x 3 x 640 x 640, RGB, values scaled to 0..1
+Output:   1 x 84 x 8400 (4 box values + 80 COCO class scores, channel-major)
+Labels:   labels_coco.txt, the standard 80 COCO class names in class-id order
+
+License:  Ultralytics YOLOv8 weights are distributed under AGPL-3.0. Review the
+          license before shipping this application commercially; replacing the
+          model is enough to change the terms, the detector code is unaffected.
