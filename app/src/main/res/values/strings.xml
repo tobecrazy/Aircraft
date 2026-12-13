@@ -318,6 +318,8 @@
     <string name="device_info_title">Device Information</string>
     <string name="flashlight_summary">Torch, SOS blink, and brightness controls</string>
     <string name="flashlight_title">FlashLight</string>
+    <string name="on_device_ai_model_summary">Import and switch the on-device Gemma model used for card reading.</string>
+    <string name="on_device_ai_model_title">On-device AI Model (Gemma 4)</string>
     <string name="qr_code_tool_summary">Scan or generate QR codes</string>
     <string name="qr_code_tool_title">QR Code Tool</string>
 </resources>

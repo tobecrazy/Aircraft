@@ -4,7 +4,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.text.format.Formatter
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,6 +17,7 @@ import com.young.aircraft.ui.theme.AircraftTheme
 import com.young.developtools.gui.AndroidDevAssistantToolsActivity
 import com.young.developtools.gui.DeviceInfoActivity
 import com.young.developtools.gui.DevelopSettingsActivity
+import com.young.ondeviceai.gui.OnDeviceAiSettingsActivity
 import com.young.developtools.gui.FlashlightActivity
 import com.young.developtools.gui.QRCodeToolActivity
 import com.young.aircraft.utils.BitmapUtils
@@ -60,6 +60,7 @@ class SettingsActivity : BaseAircraftActivity() {
             SettingsDestination.GAME_SETTINGS -> GameSettingsActivity::class.java
             SettingsDestination.DEVICE_INFO -> DeviceInfoActivity::class.java
             SettingsDestination.QR_CODE_TOOL -> QRCodeToolActivity::class.java
+            SettingsDestination.ON_DEVICE_AI_MODEL -> OnDeviceAiSettingsActivity::class.java
             SettingsDestination.FLASHLIGHT -> FlashlightActivity::class.java
             SettingsDestination.PUZZLE -> PuzzleActivity::class.java
             SettingsDestination.LANGUAGE -> LanguageSettingsActivity::class.java

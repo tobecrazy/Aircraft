@@ -318,6 +318,8 @@
     <string name="device_info_title">設備信息</string>
     <string name="flashlight_summary">手電開關、SOS 閃爍和亮度控制</string>
     <string name="flashlight_title">手電筒</string>
+    <string name="on_device_ai_model_summary">匯入並切換卡片辨識使用的裝置端 Gemma 模型。</string>
+    <string name="on_device_ai_model_title">裝置端 AI 模型 (Gemma 4)</string>
     <string name="qr_code_tool_summary">掃描或生成二維碼</string>
     <string name="qr_code_tool_title">二維碼工具</string>
 </resources>

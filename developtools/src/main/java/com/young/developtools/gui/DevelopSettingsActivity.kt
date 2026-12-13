@@ -90,7 +90,6 @@ import com.young.developtools.ui.theme.TextSubtle
 import com.young.developtools.utils.DeveloperMode
 import com.young.nfctools.gui.NfcCardActivity
 import com.young.nfctools.gui.NfcTagActivity
-import com.young.ondeviceai.gui.OnDeviceAiSettingsActivity
 import com.young.developtools.viewmodel.DevelopSettingsViewModel
 import com.young.supperbanner.SupperBannerConfig
 import com.young.supperbanner.SupperBannerEffect
@@ -173,7 +172,6 @@ class DevelopSettingsActivity : BaseAircraftActivity() {
                     onNotificationTest = ::showNotificationConfirmationDialog,
                     onOpenCameraScan = { startActivity(Intent(this, CameraScanActivity::class.java)) },
                     onOpenCardScan = { startActivity(Intent(this, CardScanActivity::class.java)) },
-                    onOpenAiModel = { startActivity(Intent(this, OnDeviceAiSettingsActivity::class.java)) },
                     onOpenNfc = {
                         nfcLauncher.launch(Intent(this, NfcCardActivity::class.java))
                     },
@@ -290,7 +288,6 @@ internal fun DevelopSettingsScreen(
     onNotificationTest: () -> Unit,
     onOpenCameraScan: () -> Unit,
     onOpenCardScan: () -> Unit,
-    onOpenAiModel: () -> Unit,
     onOpenNfc: () -> Unit,
     onOpenNfcTag: () -> Unit,
     onOpenApiDebug: () -> Unit,
@@ -593,13 +590,6 @@ internal fun DevelopSettingsScreen(
                         summaryRes = R.string.develop_settings_card_scan_summary,
                         onClick = onOpenCardScan,
                         modifier = Modifier.testTag("btn_card_scan")
-                    )
-                    ToolRowDivider()
-                    InternalToolRow(
-                        titleRes = R.string.develop_settings_ai_model_button,
-                        summaryRes = R.string.develop_settings_ai_model_summary,
-                        onClick = onOpenAiModel,
-                        modifier = Modifier.testTag("btn_ai_model")
                     )
                     ToolRowDivider()
                     InternalToolRow(

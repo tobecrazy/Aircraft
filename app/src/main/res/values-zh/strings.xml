@@ -318,6 +318,8 @@
     <string name="device_info_title">设备信息</string>
     <string name="flashlight_summary">手电开关、SOS 闪烁和亮度控制</string>
     <string name="flashlight_title">手电筒</string>
+    <string name="on_device_ai_model_summary">导入并切换卡片识别使用的端侧 Gemma 模型。</string>
+    <string name="on_device_ai_model_title">端侧 AI 模型 (Gemma 4)</string>
     <string name="qr_code_tool_summary">扫描或生成二维码</string>
     <string name="qr_code_tool_title">二维码工具</string>
 </resources>
