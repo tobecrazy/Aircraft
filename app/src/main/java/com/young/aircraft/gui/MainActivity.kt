@@ -105,6 +105,8 @@ class MainActivity : AppCompatActivity() {
     private var isAppDialogShowing = false
     private var showVictoryVideo by mutableStateOf(false)
     private var victoryVideoCompleted = false
+    private var showTutorialVideo by mutableStateOf(false)
+    private var tutorialVideoFinished = false
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(componentName: ComponentName?, service: IBinder?) {
@@ -134,6 +136,10 @@ class MainActivity : AppCompatActivity() {
                     // Victory playback cannot be skipped or exited.
                     return
                 }
+                if (showTutorialVideo) {
+                    finishTutorialVideo()
+                    return
+                }
                 if (hudState.paused) {
                     hidePauseOverlay()
                 } else {
@@ -149,6 +155,14 @@ class MainActivity : AppCompatActivity() {
         coreView.level = startLevel
         coreView.jetPlaneResId = jetPlaneRes
         coreView.jetPlaneIndex = jetPlaneIndex
+        showTutorialVideo = shouldShowTutorialVideo(
+            startLevel = startLevel,
+            tutorialShown = SettingsRepository(this).isTutorialVideoShown()
+        )
+        if (showTutorialVideo) {
+            // Hold the level countdown until the onboarding film ends or is skipped.
+            coreView.pauseGame()
+        }
         val difficultyLabel = when (viewModel.getDifficulty()) {
             GameDifficulty.EASY -> getString(R.string.difficulty_easy)
             GameDifficulty.NORMAL -> getString(R.string.difficulty_normal)
@@ -182,6 +196,17 @@ class MainActivity : AppCompatActivity() {
                         modifier = Modifier.fillMaxSize()
                     ) {
                         VictoryVideoOverlay(onFinished = ::finishVictoryVideo)
+                    }
+                    AnimatedVisibility(
+                        visible = showTutorialVideo,
+                        enter = EnterTransition.None,
+                        exit = fadeOut(tween(300)),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        TutorialVideoOverlay(
+                            onFinished = ::finishTutorialVideo,
+                            onSkip = ::finishTutorialVideo
+                        )
                     }
                 }
             }
@@ -268,7 +293,7 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         // Any occlusion (notification shade, incoming-call popup, backgrounding) freezes
         // combat first; resuming requires a manual tap to continue.
-        if (!isFinishing) {
+        if (!isFinishing && !showTutorialVideo) {
             showPauseOverlay()
         }
         GameInterruptionShield.exit(this, savedInterruptionFilter)
@@ -345,6 +370,16 @@ class MainActivity : AppCompatActivity() {
                 negativeText = negativeText,
                 onNegative = onNegative
             )
+        }
+    }
+
+    private fun finishTutorialVideo() {
+        if (tutorialVideoFinished) return
+        tutorialVideoFinished = true
+        SettingsRepository(this).setTutorialVideoShown(true)
+        showTutorialVideo = false
+        if (!hudState.paused) {
+            coreView.resumeGameAfterOverlay()
         }
     }
 
@@ -461,7 +496,7 @@ class MainActivity : AppCompatActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             hideSystemBars()
-        } else if (!isFinishing && !isAppDialogShowing) {
+        } else if (!isFinishing && !isAppDialogShowing && !showTutorialVideo) {
             // The game keeps running when the notification shade/system dialog steals focus,
             // so freeze it; resuming requires a manual tap to continue.
             // App-owned dialogs (score sheets) also take the window focus, so they must be

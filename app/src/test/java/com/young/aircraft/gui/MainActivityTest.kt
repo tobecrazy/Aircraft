@@ -45,6 +45,7 @@ class MainActivityTest {
                 .edit()
                 .clear()
                 .putString(SettingsRepository.KEY_INSTALL_ID, "main-activity-test-player")
+                .putBoolean(SettingsRepository.KEY_TUTORIAL_VIDEO_SHOWN, true)
                 .commit()
             db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
                 .allowMainThreadQueries()

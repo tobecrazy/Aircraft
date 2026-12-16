@@ -998,6 +998,14 @@ class GameCoreView(context: Context) : SurfaceView(context), SurfaceHolder.Callb
         gameCommands.add { isPaused = false }
     }
 
+    /** Resumes after a fullscreen tutorial hold and restarts the level countdown from now. */
+    fun resumeGameAfterOverlay() {
+        gameCommands.add {
+            levelStartTimeMs = System.currentTimeMillis()
+            isPaused = false
+        }
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         AppLog.d(TAG) { "$event ---- $keyCode" }
         gameCommands.add { drawAircraft.updateGame() }

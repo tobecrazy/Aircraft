@@ -1,8 +1,11 @@
 package com.young.aircraft.gui
 
+import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
+import androidx.test.platform.app.InstrumentationRegistry
 import com.young.aircraft.R
+import com.young.aircraft.data.SettingsRepository
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -43,6 +46,11 @@ class LaunchActivityScreenTest {
 
     @Test
     fun startMissionNavigatesToCombatScreen() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(SettingsRepository.KEY_TUTORIAL_VIDEO_SHOWN, true)
+            .commit()
         withScreen(LaunchActivity::class.java) { hub ->
             assertTrue("start action must render", hub.waitForText(R.string.launch_start_mission))
 

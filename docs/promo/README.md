@@ -1,16 +1,75 @@
 # Aircraft Blender renders
 
-Two vertical films built with Blender from the game's own sprites. Nothing is
-modelled by hand: both scenes are procedural, so a film can be rebuilt after
+Three vertical films built with Blender from the game's own sprites. Nothing is
+modelled by hand: all scenes are procedural, so a film can be rebuilt after
 an art change with one command.
 
 | Script | Output | Length | Purpose |
 |---|---|---|---|
 | `build_promo.py` | `out/aircraft_promo.mp4` | 15 s (450 frames) | promo: waves, boss fight, wordmark |
 | `build_victory.py` | `out/victory_celebration.mp4` | 8 s (240 frames) | post-clear celebration: the jet fires fireworks, the boss explodes, victory title |
+| `build_tutorial.py` | `out/tutorial_guide.mp4` | 12 s (360 frames) | first-run tutorial: drag-to-move controls, power-ups, boss mission warning |
 
-Both render at 1080 x 1920 (vertical), 30 fps, EEVEE with the standard view
+All render at 1080 x 1920 (vertical), 30 fps, EEVEE with the standard view
 transform and compositor bloom, from `app/src/main/res/drawable`.
+
+## Tutorial guide
+
+The 12-second onboarding film is shown once when the player first enters level
+1 (`MainActivity` owns the skippable Compose overlay; skipping or finishing
+persists `tutorial_video_shown` in `SettingsRepository` and resumes the level
+timer). It uses the default airframe (`jet_plane_2.png`), enemy sprites
+`enemy_1/2/4/5.png`, the final boss (`boss_7.png`), the `missile_1.png`
+volley and the four pickup sprites `red_heart_1.png`, `shield_1.png`,
+`red_box_1.png` and `timer_1.png` over the `background_1.jpg` starfield.
+
+| | |
+|---|---|
+| Resolution | 1080 x 1920 (vertical) |
+| Frame rate | 30 fps |
+| Length | 12 s (360 frames) |
+| Poster frame | 72 |
+| Source art | `jet_plane_2.png`, `enemy_1/2/4/5.png`, `boss_7.png`, `missile_1.png`, pickup sprites, `background_1.jpg` |
+
+Rebuild (run from the repository root):
+
+    blender -b --python docs/promo/build_tutorial.py -- --save
+    blender -b --python docs/promo/build_tutorial.py -- --poster 72
+    blender -b --python docs/promo/build_tutorial.py -- --mp4
+    blender -b --python docs/promo/build_tutorial.py -- --preview --checks 12,72,160,270,318,358
+
+Outputs land in `docs/promo/out/` (ignored by git): `tutorial_guide.mp4`
+(H.264, no audio track), `tutorial_poster.png`, `tutorial_guide.blend`, and
+with `--checks`/`--png`, `tutorial_checks/` / `tutorial_frames/`. Copy the
+mp4 and poster into `app/src/main/assets/promo/` after rendering.
+
+### Timeline
+
+| Frames | Beat |
+|---|---|
+| 1-20 | starfield, nebulae and glints fade in; the jet climbs from below |
+| 20-128 | 01 CONTROLS: the jet follows a pulsing cyan touch ring with auto-fire bullets; two enemies burst under the stream |
+| 128-238 | 02 POWER-UPS: heart, shield, AOE rocket and time freeze descend one at a time into the jet's pickup burst, each with a bilingual caption |
+| 238-330 | 03 MISSIONS: two escorts burst, the boss descends with a red under-glow, the rocket volley arcs up and detonates it with camera shake |
+| 330-360 | centered scrim and final card: TUTORIAL COMPLETE, READY, PILOT! / 准备出击, FLY · COLLECT · SURVIVE |
+
+### Notes for the next edit
+
+- The script imports `build_promo.py` (scene/material/text/glow helpers) and
+  `build_victory.py` (glow/sparkle images, packed scrim image, keyframe value
+  helper) beside it. Keep all three files together.
+- `jet_pose(frame)`, `boss_pose(frame)` and the chapter frame constants drive
+  every moving beat, so shifting a chapter only needs updating the constants
+  and the sampled key lists; bullets, the touch ring and the rocket read the jet
+  position from those functions.
+- Chapter banners and captions go through `add_reveal_text`, which keys both
+  the flat-material `Fac` coverage and the emission strength plus a short
+  vertical slide; pass `end=None` for final-card text that stays visible.
+- Top and bottom legibility scrims use generated black-alpha ramps packed into
+  the .blend; keep `img.pack()` for any new generated image.
+- The final-card text positions sit inside the centered radial scrim quad;
+  keep the divider and meta lines within `y` 1.1..0.0 so they clear the jet
+  hovering near `y = -4.7`.
 
 ## Victory celebration
 
