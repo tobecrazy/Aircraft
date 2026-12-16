@@ -30,8 +30,8 @@ android {
 
     defaultConfig {
         applicationId = "com.young.aircraft"
-        versionCode = 42
-        versionName = "1.7.5"
+        versionCode = 43
+        versionName = "1.7.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         signingConfig = signingConfigs.getByName("release")
     }
@@ -161,6 +161,7 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.media)
+    implementation(libs.media3.exoplayer)
     implementation(libs.material)
     implementation(libs.preference.ktx)
     implementation(libs.viewpager2)

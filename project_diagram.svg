@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="3110" viewBox="0 0 1400 3110" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="3290" viewBox="0 0 1400 3290" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" style="stop-color:#f8f9fc"/>
@@ -1186,5 +1186,51 @@
   <text x="40" y="2840" fill="#0f766e" font-size="9" font-weight="700">标签与阈值</text>
   <text x="40" y="2858" fill="#475569" font-size="8.5">ObjectLabels 按英文类名映射到 camera_scan_label_*（四语言 85 个常用类），长尾保持英文；阈值滑杆 0.20-0.80 写入 volatile 字段，逐帧生效，不重载模型。</text>
   <text x="40" y="2876" fill="#475569" font-size="8.5">模型缺失或 OpenCV 不可用时退化为提示卡片；MODEL_ASSET_VERSION 递增会重新解压已安装副本。模型为 AGPL-3.0，来源与 SHA-256 记录在 NOTICE.txt。</text>
+
+  <!-- ==================== 2026-12-16 SYNC BAND ==================== -->
+  <!-- 1.7.5 -> 1.7.6: victory celebration video plays fullscreen after the final
+       boss and before the Hall of Heroes sheet. -->
+  <rect x="20" y="3020" width="1360" height="230" rx="10" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1" filter="url(#shadow)" opacity="0.95"/>
+  <text x="36" y="3044" fill="#5b21b6" font-size="13" font-weight="700">VICTORY CELEBRATION VIDEO</text>
+  <text x="330" y="3044" fill="#7c3aed" font-size="9">1.7.5 → 1.7.6 · :app gui/VictoryVideoOverlay · Media3 ExoPlayer 1.10.1 · 不允许跳过 / 退出</text>
+
+  <rect x="40" y="3064" width="196" height="58" rx="6" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
+  <text x="138" y="3084" text-anchor="middle" fill="#5b21b6" font-size="9" font-weight="600">final boss defeated</text>
+  <text x="138" y="3098" text-anchor="middle" fill="#7c3aed" font-size="7.6">onGameWon → 全屏浮层</text>
+  <text x="138" y="3110" text-anchor="middle" fill="#7c3aed" font-size="7.6">HUD 触摸被拦截</text>
+
+  <rect x="256" y="3064" width="196" height="58" rx="6" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
+  <text x="354" y="3084" text-anchor="middle" fill="#5b21b6" font-size="9" font-weight="600">ExoPlayer + TextureView</text>
+  <text x="354" y="3098" text-anchor="middle" fill="#7c3aed" font-size="7.6">9:16 居中裁剪铺满</text>
+  <text x="354" y="3110" text-anchor="middle" fill="#7c3aed" font-size="7.6">首帧前同步海报兜底</text>
+
+  <rect x="472" y="3064" width="196" height="58" rx="6" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
+  <text x="570" y="3084" text-anchor="middle" fill="#5b21b6" font-size="9" font-weight="600">不可跳过 / 退出</text>
+  <text x="570" y="3098" text-anchor="middle" fill="#7c3aed" font-size="7.6">返回键被消费</text>
+  <text x="570" y="3110" text-anchor="middle" fill="#7c3aed" font-size="7.6">后台暂停 / 回前台续播</text>
+
+  <rect x="688" y="3064" width="196" height="58" rx="6" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
+  <text x="786" y="3084" text-anchor="middle" fill="#5b21b6" font-size="9" font-weight="600">播放结束 / 出错</text>
+  <text x="786" y="3098" text-anchor="middle" fill="#7c3aed" font-size="7.6">STATE_ENDED 回调一次</text>
+  <text x="786" y="3110" text-anchor="middle" fill="#7c3aed" font-size="7.6">fadeOut(300) 释放 player</text>
+
+  <rect x="904" y="3064" width="196" height="58" rx="6" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
+  <text x="1002" y="3084" text-anchor="middle" fill="#5b21b6" font-size="9" font-weight="600">Hall of Heroes</text>
+  <text x="1002" y="3098" text-anchor="middle" fill="#7c3aed" font-size="7.6">showHallOfHeroesBottomSheet</text>
+  <text x="1002" y="3110" text-anchor="middle" fill="#7c3aed" font-size="7.6">记录名字后保存并结束</text>
+
+  <rect x="1120" y="3064" width="196" height="58" rx="6" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
+  <text x="1218" y="3084" text-anchor="middle" fill="#5b21b6" font-size="9" font-weight="600">assets/promo/</text>
+  <text x="1218" y="3098" text-anchor="middle" fill="#7c3aed" font-size="7.6">victory_celebration.mp4</text>
+  <text x="1218" y="3110" text-anchor="middle" fill="#7c3aed" font-size="7.6">victory_poster.png</text>
+
+  <line x1="238" y1="3093" x2="254" y2="3093" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="454" y1="3093" x2="470" y2="3093" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="670" y1="3093" x2="686" y2="3093" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="886" y1="3093" x2="902" y2="3093" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="1102" y1="3093" x2="1118" y2="3093" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <text x="40" y="3152" fill="#5b21b6" font-size="9" font-weight="700">边界条件</text>
+  <text x="40" y="3170" fill="#475569" font-size="8.5">视频 8 秒（1080×1920，无音轨）；播放器异常时同样进入 Hall of Heroes，避免卡死。方向/尺寸变化由 MainActivity configChanges 自行处理，不重建 Activity。</text>
 
 </svg>

@@ -13,6 +13,10 @@ import android.view.WindowInsetsController
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.OnBackPressedCallback
@@ -99,6 +103,8 @@ class MainActivity : AppCompatActivity() {
     // True while an app-owned dialog (level complete / game over / Hall of Heroes) temporarily
     // owns the window focus; the focus-loss auto-pause must not treat that as an occlusion.
     private var isAppDialogShowing = false
+    private var showVictoryVideo by mutableStateOf(false)
+    private var victoryVideoCompleted = false
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(componentName: ComponentName?, service: IBinder?) {
@@ -124,6 +130,10 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (showVictoryVideo) {
+                    // Victory playback cannot be skipped or exited.
+                    return
+                }
                 if (hudState.paused) {
                     hidePauseOverlay()
                 } else {
@@ -165,6 +175,14 @@ class MainActivity : AppCompatActivity() {
                         onResume = { hidePauseOverlay() },
                         onQuit = ::quitFromPauseOverlay
                     )
+                    AnimatedVisibility(
+                        visible = showVictoryVideo,
+                        enter = EnterTransition.None,
+                        exit = fadeOut(tween(300)),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        VictoryVideoOverlay(onFinished = ::finishVictoryVideo)
+                    }
                 }
             }
         }
@@ -211,7 +229,10 @@ class MainActivity : AppCompatActivity() {
             )
         }
         coreView.onGameWon = {
-            showHallOfHeroesBottomSheet()
+            if (!victoryVideoCompleted) {
+                isAppDialogShowing = true
+                showVictoryVideo = true
+            }
         }
         hideSystemBars()
         lifecycleScope.launch {
@@ -325,6 +346,13 @@ class MainActivity : AppCompatActivity() {
                 onNegative = onNegative
             )
         }
+    }
+
+    private fun finishVictoryVideo() {
+        if (victoryVideoCompleted) return
+        victoryVideoCompleted = true
+        showVictoryVideo = false
+        showHallOfHeroesBottomSheet()
     }
 
     private fun showHallOfHeroesBottomSheet() {
