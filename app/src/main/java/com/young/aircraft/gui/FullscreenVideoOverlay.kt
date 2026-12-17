@@ -2,7 +2,6 @@ package com.young.aircraft.gui
 
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.net.Uri
 import android.view.TextureView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -24,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -52,21 +53,37 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.young.aircraft.R
 import com.young.aircraft.utils.AppLog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private const val TUTORIAL_VIDEO_ASSET = "promo/tutorial_guide.mp4"
 private const val TUTORIAL_POSTER_ASSET = "promo/tutorial_poster.png"
-private const val TUTORIAL_VIDEO_ASPECT_RATIO = 9f / 16f
+private const val VICTORY_VIDEO_ASSET = "promo/victory_celebration.mp4"
+private const val VICTORY_POSTER_ASSET = "promo/victory_poster.png"
+private const val VIDEO_ASPECT_RATIO = 9f / 16f
+private const val SKIP_BUTTON_TEST_TAG = "tutorial_video_skip"
 
 /** The onboarding film plays once, when the player first enters level 1. */
 internal fun shouldShowTutorialVideo(startLevel: Int, tutorialShown: Boolean): Boolean =
     startLevel == 1 && !tutorialShown
 
+/** Computes the center-cropped video bounds inside the given container. */
+internal fun coverVideoSize(
+    containerWidth: Float,
+    containerHeight: Float,
+    aspectRatio: Float
+): Pair<Float, Float> {
+    if (containerWidth <= 0f || containerHeight <= 0f || aspectRatio <= 0f) return 0f to 0f
+    val containerRatio = containerWidth / containerHeight
+    return if (containerRatio > aspectRatio) {
+        containerWidth to (containerWidth / aspectRatio)
+    } else {
+        (containerHeight * aspectRatio) to containerHeight
+    }
+}
+
 /**
  * Fullscreen, skippable onboarding video shown before the first level-1 run.
- * The player owns its own lifecycle, pauses while the activity is in the
- * background, and reports completion once playback ends, fails, or the user
- * taps skip. Touches outside the skip button are swallowed so the frozen game
- * underneath cannot be used.
  */
 @Composable
 internal fun TutorialVideoOverlay(
@@ -74,12 +91,53 @@ internal fun TutorialVideoOverlay(
     onSkip: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    FullscreenAssetVideoOverlay(
+        videoAsset = TUTORIAL_VIDEO_ASSET,
+        posterAsset = TUTORIAL_POSTER_ASSET,
+        onFinished = onFinished,
+        modifier = modifier,
+        onSkip = onSkip
+    )
+}
+
+/**
+ * Fullscreen, non-dismissible victory video shown after the final level.
+ */
+@Composable
+internal fun VictoryVideoOverlay(
+    onFinished: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FullscreenAssetVideoOverlay(
+        videoAsset = VICTORY_VIDEO_ASSET,
+        posterAsset = VICTORY_POSTER_ASSET,
+        onFinished = onFinished,
+        modifier = modifier
+    )
+}
+
+/**
+ * Fullscreen asset video with a poster placeholder. The player owns its own
+ * lifecycle, pauses while the activity is in the background, and reports
+ * completion once playback ends, fails, or the user taps skip. Touches outside
+ * the skip button are swallowed so the frozen game underneath cannot be used.
+ */
+@Composable
+private fun FullscreenAssetVideoOverlay(
+    videoAsset: String,
+    posterAsset: String,
+    onFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+    onSkip: (() -> Unit)? = null
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnFinished by rememberUpdatedState(onFinished)
     val currentOnSkip by rememberUpdatedState(onSkip)
-    val videoUri = remember(context) { Uri.parse("asset:///$TUTORIAL_VIDEO_ASSET") }
-    val poster = remember(context) { decodeTutorialPoster(context) }
+    val videoUri = remember(context, videoAsset) { "asset:///$videoAsset".toUri() }
+    val poster by produceState<ImageBitmap?>(initialValue = null, context, posterAsset) {
+        value = withContext(Dispatchers.IO) { decodePoster(context, posterAsset) }
+    }
     val accent = MaterialTheme.colorScheme.primary
 
     val player = remember(videoUri) {
@@ -106,7 +164,7 @@ internal fun TutorialVideoOverlay(
             if (!finished) {
                 finished = true
                 player.pause()
-                currentOnSkip()
+                currentOnSkip?.invoke()
             }
         }
     }
@@ -122,7 +180,7 @@ internal fun TutorialVideoOverlay(
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                AppLog.w("TutorialVideo", "Tutorial video playback failed", error)
+                AppLog.w("VideoOverlay", "Video playback failed", error)
                 finish()
             }
         }
@@ -169,7 +227,7 @@ internal fun TutorialVideoOverlay(
                 val (videoWidth, videoHeight) = coverVideoSize(
                     containerWidth = maxWidth.value,
                     containerHeight = maxHeight.value,
-                    aspectRatio = TUTORIAL_VIDEO_ASPECT_RATIO
+                    aspectRatio = VIDEO_ASPECT_RATIO
                 )
                 AndroidView(
                     factory = { ctx ->
@@ -181,9 +239,10 @@ internal fun TutorialVideoOverlay(
                     )
                 )
             }
-            if (!firstFrameRendered && poster != null) {
+            val posterBitmap = poster
+            if (!firstFrameRendered && posterBitmap != null) {
                 Image(
-                    bitmap = poster,
+                    bitmap = posterBitmap,
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
@@ -191,36 +250,39 @@ internal fun TutorialVideoOverlay(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(16.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(Color(0xB3020611))
-                .border(1.dp, accent.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
-                .clickable(onClick = skip)
-                .defaultMinSize(minWidth = 72.dp, minHeight = 44.dp)
-                .padding(horizontal = 18.dp, vertical = 10.dp)
-                .testTag("tutorial_video_skip"),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = stringResource(R.string.tutorial_video_skip),
-                color = accent,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-                letterSpacing = 1.5.sp
-            )
+        if (onSkip != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(16.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color(0xB3020611))
+                    .border(1.dp, accent.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
+                    .clickable(onClick = skip)
+                    .defaultMinSize(minWidth = 72.dp, minHeight = 48.dp)
+                    .padding(horizontal = 18.dp, vertical = 10.dp)
+                    .testTag(SKIP_BUTTON_TEST_TAG),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.tutorial_video_skip),
+                    color = accent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 1.5.sp
+                )
+            }
         }
     }
 }
 
-private fun decodeTutorialPoster(context: Context): ImageBitmap? = runCatching {
-    context.assets.open(TUTORIAL_POSTER_ASSET).use { stream ->
-        BitmapFactory.decodeStream(stream)?.asImageBitmap()
-    }
-}.onFailure {
-    AppLog.w("TutorialVideo", "Failed to decode tutorial poster", it)
-}.getOrNull()
+private suspend fun decodePoster(context: Context, assetPath: String): ImageBitmap? =
+    runCatching {
+        context.assets.open(assetPath).use { stream ->
+            BitmapFactory.decodeStream(stream)?.asImageBitmap()
+        }
+    }.onFailure {
+        AppLog.w("VideoOverlay", "Failed to decode video poster: $assetPath", it)
+    }.getOrNull()
