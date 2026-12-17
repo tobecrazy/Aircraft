@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 
 
+## [1.7.7] - 2026-12-17
+
+### Added
+- First-run onboarding tutorial video (`assets/promo/tutorial_guide.mp4` with `tutorial_poster.png`) shown once when entering level 1 for the first time, with a skip button; the level countdown starts fresh after the video ends or is skipped
+- `TutorialVideoOverlayTest` covers the first-run visibility rule and `MainActivityTest` covers skipping the tutorial and persisting the shown flag
+
+### Changed
+- `TutorialVideoOverlay` and `VictoryVideoOverlay` share one `FullscreenVideoOverlay` implementation (single player lifecycle, touch blocking, skip slot, and `coverVideoSize`)
+- Poster images decode off the main thread through `produceState` + `Dispatchers.IO`; the skip button uses a 48dp minimum touch height
+- `SettingsRepository` gains `tutorial_video_shown`; `GameCoreView.resumeGameAfterOverlay()` restarts the level countdown after the tutorial hold
+- Version bump `1.7.6` → `1.7.7` (`versionCode` 43 → 44)
+
 ## [1.7.6] - 2026-12-16
 
 ### Added
