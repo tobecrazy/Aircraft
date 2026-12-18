@@ -26,6 +26,7 @@ All notable changes to this project will be documented in this file.
 - `MainActivity` routes `onGameWon` through the victory video before `showHallOfHeroesBottomSheet`, keeping the window marked as dialog-owned during playback
 - Version bump `1.7.5` → `1.7.6` (`versionCode` 42 → 43)
 
+
 ## [1.7.5] - 2026-12-13
 
 ### Added
