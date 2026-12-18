@@ -322,4 +322,5 @@
     <string name="on_device_ai_model_title">On-device AI Model (Gemma 4)</string>
     <string name="qr_code_tool_summary">Scan or generate QR codes</string>
     <string name="qr_code_tool_title">QR Code Tool</string>
+    <string name="tutorial_video_skip">SKIP</string>
 </resources>

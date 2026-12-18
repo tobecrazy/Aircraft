@@ -322,4 +322,5 @@
     <string name="on_device_ai_model_title">裝置端 AI 模型 (Gemma 4)</string>
     <string name="qr_code_tool_summary">掃描或生成二維碼</string>
     <string name="qr_code_tool_title">二維碼工具</string>
+    <string name="tutorial_video_skip">跳過</string>
 </resources>

@@ -5,9 +5,9 @@ Aircraft is a Kotlin Android vertical-scrolling shooter built on a custom `Surfa
 ## Download
 
 
-Latest published release APK (V1.7.4):
+Latest published release APK (V1.7.7):
 
-- [app-release.apk](https://github.com/tobecrazy/Aircraft/releases/download/V1.7.4/app-release.apk)
+- [app-release.apk](https://github.com/tobecrazy/Aircraft/releases/download/V1.7.7/app-release.apk)
 
 All releases: <https://github.com/tobecrazy/Aircraft/releases>
 
@@ -458,7 +458,7 @@ app/
 
 ## Requirements
 
-- **Version**: `1.7.5` (`versionCode` 42)
+- **Version**: `1.7.7` (`versionCode` 44)
 - **Android Studio**: Meerkat (`2024.3.1`) or later
 - **Compile SDK**: `37`
 - **Min SDK**: `33`

@@ -5,7 +5,9 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.room.Room
@@ -45,6 +47,7 @@ class MainActivityTest {
                 .edit()
                 .clear()
                 .putString(SettingsRepository.KEY_INSTALL_ID, "main-activity-test-player")
+                .putBoolean(SettingsRepository.KEY_TUTORIAL_VIDEO_SHOWN, true)
                 .commit()
             db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
                 .allowMainThreadQueries()
@@ -72,6 +75,9 @@ class MainActivityTest {
     private fun resumeNodeCount(): Int =
         composeRule.onAllNodesWithText(context.getString(R.string.pause_resume))
             .fetchSemanticsNodes().size
+
+    private fun skipNodeCount(): Int =
+        composeRule.onAllNodesWithTag("tutorial_video_skip").fetchSemanticsNodes().size
 
     @Test
     fun `pause button shows overlay and resume hides it`() {
@@ -118,6 +124,18 @@ class MainActivityTest {
             context.getString(R.string.game_hud_chip_difficulty, context.getString(R.string.difficulty_hard))
         ).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.game_hud_chip_airframe, 1)).assertExists()
+    }
+
+    @Test
+    fun `tutorial skip dismisses overlay and persists shown flag`() {
+        SettingsRepository(context).setTutorialVideoShown(false)
+        composeRule.activityRule.scenario.recreate()
+        composeRule.waitUntil(10_000) { skipNodeCount() > 0 }
+
+        composeRule.onNodeWithTag("tutorial_video_skip").performClick()
+
+        composeRule.waitUntil(10_000) { skipNodeCount() == 0 }
+        org.junit.Assert.assertTrue(SettingsRepository(context).isTutorialVideoShown())
     }
 
     @Test

@@ -30,8 +30,8 @@ android {
 
     defaultConfig {
         applicationId = "com.young.aircraft"
-        versionCode = 42
-        versionName = "1.7.5"
+        versionCode = 44
+        versionName = "1.7.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         signingConfig = signingConfigs.getByName("release")
     }
@@ -114,7 +114,7 @@ val generateRepoUpdateConfig = tasks.register("generateRepoUpdateConfig") {
     description = "Generates app-update.json from versionName for the Remote Config fallback."
     val outputFile = rootProject.file("app-update.json")
     val appVersionName = android.defaultConfig.versionName as String
-    val floorVersion = (findProperty("minimumVersion") as String?) ?: "1.5.6"
+    val floorVersion = (findProperty("minimumVersion") as String?) ?: "1.7.0"
     val appIcon = (findProperty("appIcon") as String?) ?: "1"
     // The {{welcome_message}} placeholder keeps app-update.json language-neutral:
     // clients resolve it to the localized R.string.welcome_message at runtime.
@@ -161,6 +161,7 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.media)
+    implementation(libs.media3.exoplayer)
     implementation(libs.material)
     implementation(libs.preference.ktx)
     implementation(libs.viewpager2)

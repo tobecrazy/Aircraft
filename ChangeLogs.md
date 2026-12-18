@@ -3,6 +3,30 @@
 All notable changes to this project will be documented in this file.
 
 
+## [1.7.7] - 2026-12-17
+
+### Added
+- First-run onboarding tutorial video (`assets/promo/tutorial_guide.mp4` with `tutorial_poster.png`) shown once when entering level 1 for the first time, with a skip button; the level countdown starts fresh after the video ends or is skipped
+- `TutorialVideoOverlayTest` covers the first-run visibility rule and `MainActivityTest` covers skipping the tutorial and persisting the shown flag
+
+### Changed
+- `TutorialVideoOverlay` and `VictoryVideoOverlay` share one `FullscreenVideoOverlay` implementation (single player lifecycle, touch blocking, skip slot, and `coverVideoSize`)
+- Poster images decode off the main thread through `produceState` + `Dispatchers.IO`; the skip button uses a 48dp minimum touch height
+- `SettingsRepository` gains `tutorial_video_shown`; `GameCoreView.resumeGameAfterOverlay()` restarts the level countdown after the tutorial hold
+- Version bump `1.7.6` → `1.7.7` (`versionCode` 43 → 44)
+
+## [1.7.6] - 2026-12-16
+
+### Added
+- Fullscreen victory celebration video (`assets/promo/victory_celebration.mp4` with `victory_poster.png`) shown after clearing all 10 combat levels; playback cannot be skipped or exited, blocks HUD touches and back, pauses in the background, and opens the Hall of Heroes sheet when it ends
+- `VictoryVideoOverlay` Compose overlay backed by Media3 ExoPlayer (`media3-exoplayer` 1.10.1) with a TextureView center-cropped to the 9:16 film and a synchronous poster shown until the first frame renders
+- `VictoryVideoOverlayTest` covers the fullscreen cover-size calculation
+
+### Changed
+- `MainActivity` routes `onGameWon` through the victory video before `showHallOfHeroesBottomSheet`, keeping the window marked as dialog-owned during playback
+- Version bump `1.7.5` → `1.7.6` (`versionCode` 42 → 43)
+
+
 ## [1.7.5] - 2026-12-13
 
 ### Added

@@ -13,6 +13,10 @@ import android.view.WindowInsetsController
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.OnBackPressedCallback
@@ -53,13 +57,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,6 +104,10 @@ class MainActivity : AppCompatActivity() {
     // True while an app-owned dialog (level complete / game over / Hall of Heroes) temporarily
     // owns the window focus; the focus-loss auto-pause must not treat that as an occlusion.
     private var isAppDialogShowing = false
+    private var showVictoryVideo by mutableStateOf(false)
+    private var victoryVideoCompleted = false
+    private var showTutorialVideo by mutableStateOf(false)
+    private var tutorialVideoFinished = false
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(componentName: ComponentName?, service: IBinder?) {
@@ -124,6 +133,14 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (showVictoryVideo) {
+                    // Victory playback cannot be skipped or exited.
+                    return
+                }
+                if (showTutorialVideo) {
+                    finishTutorialVideo()
+                    return
+                }
                 if (hudState.paused) {
                     hidePauseOverlay()
                 } else {
@@ -139,6 +156,14 @@ class MainActivity : AppCompatActivity() {
         coreView.level = startLevel
         coreView.jetPlaneResId = jetPlaneRes
         coreView.jetPlaneIndex = jetPlaneIndex
+        showTutorialVideo = shouldShowTutorialVideo(
+            startLevel = startLevel,
+            tutorialShown = SettingsRepository(this).isTutorialVideoShown()
+        )
+        if (showTutorialVideo) {
+            // Hold the level countdown until the onboarding film ends or is skipped.
+            coreView.pauseGame()
+        }
         val difficultyLabel = when (viewModel.getDifficulty()) {
             GameDifficulty.EASY -> getString(R.string.difficulty_easy)
             GameDifficulty.NORMAL -> getString(R.string.difficulty_normal)
@@ -165,6 +190,25 @@ class MainActivity : AppCompatActivity() {
                         onResume = { hidePauseOverlay() },
                         onQuit = ::quitFromPauseOverlay
                     )
+                    AnimatedVisibility(
+                        visible = showVictoryVideo,
+                        enter = EnterTransition.None,
+                        exit = fadeOut(tween(300)),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        VictoryVideoOverlay(onFinished = ::finishVictoryVideo)
+                    }
+                    AnimatedVisibility(
+                        visible = showTutorialVideo,
+                        enter = EnterTransition.None,
+                        exit = fadeOut(tween(300)),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        TutorialVideoOverlay(
+                            onFinished = ::finishTutorialVideo,
+                            onSkip = ::finishTutorialVideo
+                        )
+                    }
                 }
             }
         }
@@ -211,7 +255,10 @@ class MainActivity : AppCompatActivity() {
             )
         }
         coreView.onGameWon = {
-            showHallOfHeroesBottomSheet()
+            if (!victoryVideoCompleted) {
+                isAppDialogShowing = true
+                showVictoryVideo = true
+            }
         }
         hideSystemBars()
         lifecycleScope.launch {
@@ -247,7 +294,7 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         // Any occlusion (notification shade, incoming-call popup, backgrounding) freezes
         // combat first; resuming requires a manual tap to continue.
-        if (!isFinishing) {
+        if (!isFinishing && !showTutorialVideo) {
             showPauseOverlay()
         }
         GameInterruptionShield.exit(this, savedInterruptionFilter)
@@ -325,6 +372,23 @@ class MainActivity : AppCompatActivity() {
                 onNegative = onNegative
             )
         }
+    }
+
+    private fun finishTutorialVideo() {
+        if (tutorialVideoFinished) return
+        tutorialVideoFinished = true
+        SettingsRepository(this).setTutorialVideoShown(true)
+        showTutorialVideo = false
+        if (!hudState.paused) {
+            coreView.resumeGameAfterOverlay()
+        }
+    }
+
+    private fun finishVictoryVideo() {
+        if (victoryVideoCompleted) return
+        victoryVideoCompleted = true
+        showVictoryVideo = false
+        showHallOfHeroesBottomSheet()
     }
 
     private fun showHallOfHeroesBottomSheet() {
@@ -433,7 +497,7 @@ class MainActivity : AppCompatActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             hideSystemBars()
-        } else if (!isFinishing && !isAppDialogShowing) {
+        } else if (!isFinishing && !isAppDialogShowing && !showTutorialVideo) {
             // The game keeps running when the notification shade/system dialog steals focus,
             // so freeze it; resuming requires a manual tap to continue.
             // App-owned dialogs (score sheets) also take the window focus, so they must be
@@ -481,7 +545,8 @@ private fun HallOfHeroesContent(hint: String, onRecord: (String) -> Unit) {
     val InputHintColor = colors.onSurfaceVariant
     val RecordButtonContainer = accent
     val RecordButtonText = colors.onPrimary
-    var heroName by remember { mutableStateOf("") }
+    val heroNameState = rememberTextFieldState()
+    val heroName = heroNameState.text.toString()
 
     Column(
         modifier = Modifier
@@ -572,19 +637,18 @@ private fun HallOfHeroesContent(hint: String, onRecord: (String) -> Unit) {
                 contentAlignment = Alignment.CenterStart
             ) {
                 BasicTextField(
-                    value = heroName,
-                    onValueChange = { heroName = it },
-                    singleLine = true,
+                    state = heroNameState,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = TextStyle(color = Color.White, fontSize = 15.sp, fontFamily = FontFamily.Monospace),
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words,
                         keyboardType = KeyboardType.Text,
                         imeAction = ImeAction.Done
                     ),
-                    keyboardActions = KeyboardActions(onDone = { onRecord(heroName) }),
+                    onKeyboardAction = KeyboardActionHandler { onRecord(heroName) },
                     cursorBrush = SolidColor(accent),
                     modifier = Modifier.fillMaxWidth(),
-                    decorationBox = { inner ->
+                    decorator = { inner ->
                         if (heroName.isEmpty()) {
                             Text(
                                 text = stringResource(R.string.hall_of_heroes_name_hint),

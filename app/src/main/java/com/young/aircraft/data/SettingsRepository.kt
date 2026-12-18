@@ -97,6 +97,12 @@ class SettingsRepository(context: Context) {
         prefs.edit { putBoolean(KEY_ONBOARDING_COMPLETED, completed) }
     }
 
+    fun isTutorialVideoShown(): Boolean = prefs.getBoolean(KEY_TUTORIAL_VIDEO_SHOWN, false)
+
+    fun setTutorialVideoShown(shown: Boolean) {
+        prefs.edit { putBoolean(KEY_TUTORIAL_VIDEO_SHOWN, shown) }
+    }
+
     fun isPuzzleGuideCompleted(): Boolean = prefs.getBoolean(KEY_PUZZLE_GUIDE_COMPLETED, false)
 
     fun setPuzzleGuideCompleted(completed: Boolean) {
@@ -199,6 +205,7 @@ class SettingsRepository(context: Context) {
         const val KEY_DEVELOPER_OPTIONS_UNLOCKED = "developer_options_unlocked"
         const val KEY_POLICY_ACCEPTED_VERSION = "privacy_policy_accepted_version"
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
+        const val KEY_TUTORIAL_VIDEO_SHOWN = "tutorial_video_shown"
         const val KEY_PUZZLE_GUIDE_COMPLETED = "puzzle_guide_completed"
         const val KEY_INSTALL_ID = "install_id"
         private const val PUZZLE_IMAGE_CACHE_PREFS = "puzzle_image_cache"

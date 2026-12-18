@@ -322,4 +322,5 @@
     <string name="on_device_ai_model_title">端侧 AI 模型 (Gemma 4)</string>
     <string name="qr_code_tool_summary">扫描或生成二维码</string>
     <string name="qr_code_tool_title">二维码工具</string>
+    <string name="tutorial_video_skip">跳过</string>
 </resources>

@@ -1,8 +1,11 @@
 package com.young.aircraft.gui
 
+import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
+import androidx.test.platform.app.InstrumentationRegistry
 import com.young.aircraft.R
+import com.young.aircraft.data.SettingsRepository
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,8 +19,17 @@ import org.junit.runner.RunWith
 @LargeTest
 class CombatAndPuzzleScreensTest {
 
+    private fun markTutorialSeen() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(SettingsRepository.KEY_TUTORIAL_VIDEO_SHOWN, true)
+            .commit()
+    }
+
     @Test
     fun combatScreenShowsHudAndGameCoreView() {
+        markTutorialSeen()
         withScreen(MainActivity::class.java) { game ->
             // The HUD overlay (Compose) and the canvas (GameCoreView) must both
             // be live — that coexistence is deliberate in MainActivity.
@@ -29,6 +41,7 @@ class CombatAndPuzzleScreensTest {
 
     @Test
     fun pauseActionShowsPausePanel() {
+        markTutorialSeen()
         withScreen(MainActivity::class.java) { game ->
             assertTrue("pause action", game.waitForText(R.string.game_hud_pause))
             assertTrue("pause action must be clickable", game.clickText(R.string.game_hud_pause))
@@ -41,6 +54,7 @@ class CombatAndPuzzleScreensTest {
 
     @Test
     fun resumeActionHidesPausePanel() {
+        markTutorialSeen()
         withScreen(MainActivity::class.java) { game ->
             assertTrue("pause action", game.waitForText(R.string.game_hud_pause))
             assertTrue("pause action must be clickable", game.clickText(R.string.game_hud_pause))
