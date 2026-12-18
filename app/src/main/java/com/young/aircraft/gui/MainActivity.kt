@@ -57,13 +57,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -544,7 +545,8 @@ private fun HallOfHeroesContent(hint: String, onRecord: (String) -> Unit) {
     val InputHintColor = colors.onSurfaceVariant
     val RecordButtonContainer = accent
     val RecordButtonText = colors.onPrimary
-    var heroName by remember { mutableStateOf("") }
+    val heroNameState = rememberTextFieldState()
+    val heroName = heroNameState.text.toString()
 
     Column(
         modifier = Modifier
@@ -635,19 +637,18 @@ private fun HallOfHeroesContent(hint: String, onRecord: (String) -> Unit) {
                 contentAlignment = Alignment.CenterStart
             ) {
                 BasicTextField(
-                    value = heroName,
-                    onValueChange = { heroName = it },
-                    singleLine = true,
+                    state = heroNameState,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = TextStyle(color = Color.White, fontSize = 15.sp, fontFamily = FontFamily.Monospace),
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words,
                         keyboardType = KeyboardType.Text,
                         imeAction = ImeAction.Done
                     ),
-                    keyboardActions = KeyboardActions(onDone = { onRecord(heroName) }),
+                    onKeyboardAction = KeyboardActionHandler { onRecord(heroName) },
                     cursorBrush = SolidColor(accent),
                     modifier = Modifier.fillMaxWidth(),
-                    decorationBox = { inner ->
+                    decorator = { inner ->
                         if (heroName.isEmpty()) {
                             Text(
                                 text = stringResource(R.string.hall_of_heroes_name_hint),
