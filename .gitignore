@@ -107,3 +107,5 @@ ogg.md
 /tmp
 /build-logic/.kotlin
 /.claude/plans
+*.pyc
+/.codebuddy/skills/blender-addon-development

@@ -12,6 +12,9 @@ an art change with one command.
 
 All render at 1080 x 1920 (vertical), 30 fps, EEVEE with the standard view
 transform and compositor bloom, from `app/src/main/res/drawable`.
+The tutorial and victory films use a procedural low-poly 3D fighter with
+metallic surfaces, a glass canopy and emissive engines to preview the planned
+3D direction while keeping the existing top-down gameplay framing.
 
 ## Tutorial guide
 

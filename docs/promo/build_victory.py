@@ -959,7 +959,7 @@ def build_backdrop(scene):
     scroll = FRAME_H * 0.62
 
     for index in range(2):
-        mat, fac, _emit = bp.sprite_material("victory.bg%d.mat" % index, background, 1.0)
+        mat, fac, _emit = bp.sprite_material("victory.bg%d.mat" % index, background, 0.72)
         obj = bp.add_quad("victory.bg%d" % index, width, FRAME_H, (0.0, index * FRAME_H),
                           material=mat, col=col, z=-8.0 + index * 0.01)
         bp.anim(obj, "location", [(1, index * FRAME_H), (FRAME_END, index * FRAME_H - scroll)],
@@ -984,14 +984,14 @@ def build_backdrop(scene):
 
     # Ambient star glints, twinkling on a soft sine phase.
     tints = ["WHITE", "ICE", "GOLD", "CYAN", "PINK", "WARM_WHITE"]
-    for index in range(34):
+    for index in range(22):
         color = tints[index % len(tints)]
         x = RNG.uniform(-5.05, 5.05)
         y = RNG.uniform(-9.0, 9.2)
         width_here = RNG.uniform(0.12, 0.34)
         star, _emit = bp.add_glow("bg.glint%02d" % index, sparkle_image_for(color, 96), width_here,
                                   (x, y), strength=0.0, z=-5.8 + RNG.uniform(0.0, 0.5), col=col)
-        peak = RNG.uniform(1.1, 3.0)
+        peak = RNG.uniform(0.75, 2.0)
         phase = RNG.uniform(0.0, math.tau)
         speed = RNG.uniform(2.0, 4.2)
         keys = [(1, 0.0), (BG_IN_END, 0.0)]
@@ -1010,8 +1010,8 @@ def build_backdrop(scene):
 
 def build_jet(scene):
     col = bp.collection("Hero")
-    jet, _fac, _emit = bp.add_sprite("jet", "jet_plane_2.png", 2.52, (jet_x(1), jet_y(1)),
-                                     z=2.4, strength=1.28, col=col)
+    jet = bp.add_3d_jet("jet", col, z=2.4)
+    jet.location = (jet_x(1), jet_y(1), 0.0)
     frames = list(range(FRAME_START, FRAME_END + 1, 2))
     if frames[-1] != FRAME_END:
         frames.append(FRAME_END)

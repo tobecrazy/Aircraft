@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -67,8 +68,8 @@ private const val SKIP_BUTTON_TEST_TAG = "tutorial_video_skip"
 internal fun shouldShowTutorialVideo(startLevel: Int, tutorialShown: Boolean): Boolean =
     startLevel == 1 && !tutorialShown
 
-/** Computes the center-cropped video bounds inside the given container. */
-internal fun coverVideoSize(
+/** Fits the full portrait frame without cropping on wide screens. */
+internal fun fitVideoSize(
     containerWidth: Float,
     containerHeight: Float,
     aspectRatio: Float
@@ -76,9 +77,9 @@ internal fun coverVideoSize(
     if (containerWidth <= 0f || containerHeight <= 0f || aspectRatio <= 0f) return 0f to 0f
     val containerRatio = containerWidth / containerHeight
     return if (containerRatio > aspectRatio) {
-        containerWidth to (containerWidth / aspectRatio)
+        containerHeight * aspectRatio to containerHeight
     } else {
-        (containerHeight * aspectRatio) to containerHeight
+        containerWidth to (containerWidth / aspectRatio)
     }
 }
 
@@ -208,6 +209,16 @@ private fun FullscreenAssetVideoOverlay(
             .fillMaxSize()
             .background(Color.Black)
     ) {
+        val posterBitmap = poster
+        if (posterBitmap != null) {
+            Image(
+                bitmap = posterBitmap,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize().blur(28.dp),
+                contentScale = ContentScale.Crop
+            )
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)))
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -224,7 +235,7 @@ private fun FullscreenAssetVideoOverlay(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                val (videoWidth, videoHeight) = coverVideoSize(
+                val (videoWidth, videoHeight) = fitVideoSize(
                     containerWidth = maxWidth.value,
                     containerHeight = maxHeight.value,
                     aspectRatio = VIDEO_ASPECT_RATIO
@@ -239,7 +250,6 @@ private fun FullscreenAssetVideoOverlay(
                     )
                 )
             }
-            val posterBitmap = poster
             if (!firstFrameRendered && posterBitmap != null) {
                 Image(
                     bitmap = posterBitmap,

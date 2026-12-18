@@ -335,6 +335,108 @@ def add_quad(name, width, height, loc, rot_z=0.0, material=None, col=None, z=0.0
     return obj
 
 
+def add_3d_jet(name, col, z=0.0):
+    """Build a small top-down low-poly fighter for the 3D promo direction."""
+    root = bpy.data.objects.new(name, None)
+    col.objects.link(root)
+
+    def material(mat_name, color, metallic=0.55, roughness=0.28, emission=0.0):
+        mat = bpy.data.materials.new(mat_name)
+        mat.diffuse_color = (*color, 1.0)
+        mat.use_nodes = True
+        shader = mat.node_tree.nodes.get("Principled BSDF")
+        shader.inputs["Base Color"].default_value = (*color, 1.0)
+        shader.inputs["Metallic"].default_value = metallic
+        shader.inputs["Roughness"].default_value = roughness
+        if emission:
+            socket = shader.inputs.get("Emission Color") or shader.inputs.get("Emission")
+            if socket:
+                socket.default_value = (*color, 1.0)
+            strength = shader.inputs.get("Emission Strength")
+            if strength:
+                strength.default_value = emission
+        return mat
+
+    hull = material(name + ".alloy", (0.26, 0.48, 0.72))
+    wing = material(name + ".wing", (0.56, 0.72, 0.86))
+    trim = material(name + ".trim", (0.08, 0.20, 0.33), 0.78, 0.22)
+    glass = material(name + ".canopy", (0.02, 0.55, 0.78), 0.35, 0.16, 0.45)
+    engine = material(name + ".engine", (0.12, 0.65, 1.0), 0.2, 0.2, 1.2)
+
+    light_data = bpy.data.lights.new(name + ".key_light", "AREA")
+    light_data.energy = 850
+    light_data.shape = "DISK"
+    light_data.size = 5.0
+    key_light = bpy.data.objects.new(name + ".key_light", light_data)
+    col.objects.link(key_light)
+    key_light.location = (-2.8, 3.8, z + 7.0)
+
+    def prism(part_name, points, depth, local_z, mat, bevel=0.035):
+        count = len(points)
+        verts = [(x, y, local_z - depth / 2) for x, y in points]
+        verts += [(x, y, local_z + depth / 2) for x, y in points]
+        faces = [tuple(reversed(range(count))), tuple(range(count, count * 2))]
+        faces += [(i, (i + 1) % count, (i + 1) % count + count, i + count)
+                  for i in range(count)]
+        mesh = bpy.data.meshes.new(name + "." + part_name + ".mesh")
+        mesh.from_pydata(verts, [], faces)
+        mesh.materials.append(mat)
+        obj = bpy.data.objects.new(name + "." + part_name, mesh)
+        col.objects.link(obj)
+        obj.parent = root
+        obj.location = (0.0, 0.0, 0.0)
+        if bevel:
+            mod = obj.modifiers.new("Machined edges", "BEVEL")
+            mod.width = bevel
+            mod.segments = 2
+        obj.modifiers.new("Corner normals", "WEIGHTED_NORMAL")
+        return obj
+
+    prism("left wing", [(-0.16, 0.46), (-1.30, -0.48), (-0.77, -0.55), (-0.28, -0.94)],
+          0.16, z, wing, 0.045)
+    prism("right wing", [(0.16, 0.46), (1.30, -0.48), (0.77, -0.55), (0.28, -0.94)],
+          0.16, z, wing, 0.045)
+    prism("fuselage", [(-0.22, -0.80), (-0.19, 0.68), (0.0, 1.52),
+                       (0.19, 0.68), (0.22, -0.80), (0.0, -1.05)],
+          0.28, z + 0.12, hull, 0.045)
+    prism("spine", [(-0.055, -0.55), (-0.07, 0.72), (0.0, 1.24),
+                    (0.07, 0.72), (0.055, -0.55)],
+          0.035, z + 0.275, trim, 0.015)
+    prism("left stabilizer", [(-0.18, -0.60), (-0.55, -1.00), (-0.20, -0.91)],
+          0.12, z + 0.04, trim, 0.025)
+    prism("right stabilizer", [(0.18, -0.60), (0.55, -1.00), (0.20, -0.91)],
+          0.12, z + 0.04, trim, 0.025)
+
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=1)
+    canopy = bpy.context.object
+    canopy.name = name + ".canopy"
+    canopy.scale = (0.13, 0.35, 0.08)
+    canopy.location = (0.0, 0.40, z + 0.34)
+    canopy.data.materials.append(glass)
+    canopy.parent = root
+    for poly in canopy.data.polygons:
+        poly.use_smooth = True
+
+    for side in (-1, 1):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.115, depth=0.16)
+        nozzle = bpy.context.object
+        nozzle.name = name + ".engine%d" % side
+        nozzle.location = (side * 0.31, -0.67, z + 0.05)
+        nozzle.data.materials.append(trim)
+        nozzle.parent = root
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=1)
+        light = bpy.context.object
+        light.name = name + ".engine_light%d" % side
+        light.scale = (0.07, 0.11, 0.035)
+        light.location = (side * 0.31, -0.70, z + 0.15)
+        light.data.materials.append(engine)
+        light.parent = root
+        for poly in light.data.polygons:
+            poly.use_smooth = True
+
+    return root
+
+
 def add_sprite(name, file_name, width, loc, rot_z=0.0, z=0.0, strength=1.0, col=None):
     image = load_sprite(file_name)
     height = width * image.size[1] / max(image.size[0], 1)
