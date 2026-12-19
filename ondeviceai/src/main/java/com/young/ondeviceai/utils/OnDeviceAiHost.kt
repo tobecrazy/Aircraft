@@ -29,4 +29,7 @@ object OnDeviceAiHost {
      * provides no viewer.
      */
     var openGeneratedImage: ((Context, GeneratedImage) -> Unit)? = null
+
+    /** Requests flashlight control from the host module that owns its service. */
+    var setFlashlight: ((Boolean) -> String)? = null
 }

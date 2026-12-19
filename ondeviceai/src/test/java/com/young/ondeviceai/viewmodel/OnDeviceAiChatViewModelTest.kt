@@ -11,6 +11,7 @@ import com.young.ondeviceai.data.ModelCapabilities
 import com.young.ondeviceai.skill.ChatSkill
 import com.young.ondeviceai.skill.SkillEventSink
 import com.young.ondeviceai.utils.ChatToolset
+import com.young.ondeviceai.utils.OnDeviceAiHost
 import com.young.ondeviceai.utils.OnDeviceAiChat
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -130,7 +131,7 @@ class OnDeviceAiChatViewModelTest {
 
     @Test
     fun `an explicit QR request still yields a code when the model skips the tool`() {
-        val chat = FakeChat(supportsTools = true, chunks = listOf("Done."))
+        val chat = FakeChat(supportsTools = false, chunks = listOf("Done."))
         val model = viewModel(chat, skills = listOf(FakeSkill()))
 
         model.toggleSkill("qrcode")
@@ -138,6 +139,29 @@ class OnDeviceAiChatViewModelTest {
         model.send()
 
         assertEquals("https://example.com/a?b=1", model.uiState.value.turns.last().qrContent)
+    }
+
+    @Test
+    fun `an explicit flashlight request works when model metadata denies tools`() {
+        val previousHandler = OnDeviceAiHost.setFlashlight
+        val requests = mutableListOf<Boolean>()
+        OnDeviceAiHost.setFlashlight = { enabled -> requests += enabled; "success" }
+        try {
+            val chat = FakeChat(supportsTools = false, chunks = listOf("Done."))
+            val model = viewModel(
+                chat,
+                skills = listOf(FakeSkill(id = "flashlight", name = "Flashlight")),
+            )
+
+            model.toggleSkill("flashlight")
+            model.onDraftChange("Please turn on the flashlight.")
+            model.send()
+
+            assertEquals(listOf(true), requests)
+            assertEquals("flashlight", chat.toolsets.single().key)
+        } finally {
+            OnDeviceAiHost.setFlashlight = previousHandler
+        }
     }
 
     @Test
@@ -217,6 +241,16 @@ class OnDeviceAiChatViewModelTest {
         assertNull(qrRequestContent("生成一个二维码"))
         assertNull(qrRequestContent("二维码怎么生成"))
         assertNull(qrRequestContent("hello"))
+    }
+
+    @Test
+    fun `flashlight matcher only accepts clear commands`() {
+        assertEquals(true, flashlightRequestEnabled("Please turn on the flashlight."))
+        assertEquals(false, flashlightRequestEnabled("switch the torch off"))
+        assertEquals(true, flashlightRequestEnabled("帮我打开手电筒"))
+        assertEquals(false, flashlightRequestEnabled("关闭手机闪光灯"))
+        assertNull(flashlightRequestEnabled("How do I turn on the flashlight?"))
+        assertNull(flashlightRequestEnabled("hello"))
     }
 
     @Test

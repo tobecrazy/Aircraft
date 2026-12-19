@@ -21,7 +21,7 @@ class QrCodeToolSetTest {
     @Test
     fun payloadIsPassedThroughUnchanged() {
         val tool = QrCodeToolSet(ZxingQrCodeGenerator(), sink)
-        val content = "https://example.com/a?b=1"
+        val content = "  https://example.com/a?b=1 \n"
 
         assertEquals("success", tool.generateQrCode(content))
         assertEquals(listOf(content), generated)

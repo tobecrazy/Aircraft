@@ -3,8 +3,14 @@ package com.young.aircraft.common
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Application
+import android.Manifest
+import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -17,6 +23,7 @@ import com.young.developtools.data.LogSettings
 import com.young.aircraft.gui.HistoryActivity
 import com.young.developtools.DevTools
 import com.young.developtools.gui.ShowImageDetailsActivity
+import com.young.developtools.service.FlashlightService
 import com.young.developtools.utils.DeveloperMode
 import com.young.developtools.utils.DevLog
 import com.young.ondeviceai.utils.OnDeviceAiHost
@@ -236,6 +243,37 @@ class AircraftApplication : Application() {
                     dataUri = image.dataUri,
                 )
             )
+        }
+        OnDeviceAiHost.setFlashlight = { enabled ->
+            if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                "error: camera permission is required; grant it in the flashlight screen first"
+            } else {
+                val cameraManager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+                val hasFlash = runCatching {
+                    cameraManager.cameraIdList.any { id ->
+                        cameraManager.getCameraCharacteristics(id)
+                            .get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+                    }
+                }.getOrDefault(false)
+                if (!hasFlash) {
+                    "error: this device has no available flashlight"
+                } else {
+                    val command = Intent(this, FlashlightService::class.java).apply {
+                        action = if (enabled) FlashlightService.ACTION_TORCH_ON
+                        else FlashlightService.ACTION_TORCH_OFF
+                    }
+                    runCatching {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            startForegroundService(command)
+                        } else {
+                            startService(command)
+                        }
+                    }.fold(
+                        onSuccess = { "success" },
+                        onFailure = { "error: flashlight request failed (${it.javaClass.simpleName})" },
+                    )
+                }
+            }
         }
     }
 

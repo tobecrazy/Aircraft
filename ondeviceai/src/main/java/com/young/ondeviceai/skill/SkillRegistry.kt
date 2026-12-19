@@ -1,6 +1,7 @@
 package com.young.ondeviceai.skill
 
 import android.content.Context
+import com.young.ondeviceai.skill.flashlight.FlashlightSkill
 import com.young.ondeviceai.skill.qrcode.QrCodeSkill
 import com.young.ondeviceai.utils.AiLog
 
@@ -17,6 +18,7 @@ class SkillRegistry(val all: List<ChatSkill>) {
         fun builtIn(context: Context): SkillRegistry {
             val skills = listOfNotNull(
                 load("qrcode") { QrCodeSkill.fromAsset(context) },
+                load("flashlight") { FlashlightSkill.fromAsset(context) },
             )
             return SkillRegistry(skills)
         }

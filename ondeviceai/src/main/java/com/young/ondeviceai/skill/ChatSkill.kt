@@ -48,4 +48,7 @@ interface ChatSkill {
 fun interface SkillEventSink {
     /** A QR code for [content]; the bubble renders it from the text, not from a Bitmap. */
     fun onQrCode(content: String)
+
+    /** Requests a flashlight change through the host app, which owns the service. */
+    fun onFlashlight(enabled: Boolean): String = "error: flashlight control unavailable"
 }

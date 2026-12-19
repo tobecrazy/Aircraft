@@ -18,10 +18,12 @@ import com.young.ondeviceai.data.PrefsChatStore
 import com.young.ondeviceai.skill.ChatSkill
 import com.young.ondeviceai.skill.SkillEventSink
 import com.young.ondeviceai.skill.SkillRegistry
+import com.young.ondeviceai.skill.flashlight.FlashlightSkill
 import com.young.ondeviceai.skill.qrcode.QrCodeSkill
 import com.young.ondeviceai.skill.qrcode.ZxingQrCodeGenerator
 import com.young.ondeviceai.utils.ChatToolset
 import com.young.ondeviceai.utils.GemmaOnDeviceReader
+import com.young.ondeviceai.utils.OnDeviceAiHost
 import com.young.ondeviceai.utils.OnDeviceAiChat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -148,6 +150,12 @@ class OnDeviceAiChatViewModel(
     skills: List<ChatSkill> = emptyList(),
 ) : ViewModel(), SkillEventSink {
 
+    override fun onFlashlight(enabled: Boolean): String {
+        val result = OnDeviceAiHost.setFlashlight?.invoke(enabled) ?: "error: flashlight control unavailable"
+        streamingTurnId?.let { flashlightToolAction = it to enabled }
+        return result
+    }
+
     private val _uiState = MutableStateFlow(
         OnDeviceAiChatUiState(
             isSupported = chat.isSupported,
@@ -165,6 +173,8 @@ class OnDeviceAiChatViewModel(
     // still land on the bubble being written.
     @Volatile
     private var streamingTurnId: Long? = null
+    @Volatile
+    private var flashlightToolAction: Pair<Long, Boolean>? = null
     // The engine must drop its native conversation before the next message.
     private var pendingContextReset = true
 
@@ -292,6 +302,7 @@ class OnDeviceAiChatViewModel(
             )
         }
         streamingTurnId = replyTurnId
+        flashlightToolAction = null
         replyJob = viewModelScope.launch(ioDispatcher) {
             var errorRes: Int? = null
             try {
@@ -307,12 +318,11 @@ class OnDeviceAiChatViewModel(
                 }
                 if (reply.isNullOrBlank() && turnText(replyTurnId).isBlank()) {
                     errorRes = R.string.ai_chat_no_reply
-                } else {
-                    // Deterministic backstop for a small model that answered without
-                    // calling the tool. Only an explicit "QR code: <content>" request
-                    // reaches it, and only when no code is on the bubble yet.
-                    applyQrFallback(prompt, replyTurnId)
                 }
+                // Models that omit tool calls still get deterministic behavior for
+                // explicit requests; ordinary questions never trigger device actions.
+                applyQrFallback(prompt, replyTurnId)
+                applyFlashlightFallback(prompt, replyTurnId)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
@@ -424,6 +434,13 @@ class OnDeviceAiChatViewModel(
         attachQrCode(turnId, content)
     }
 
+    private fun applyFlashlightFallback(prompt: String, turnId: Long) {
+        if (FlashlightSkill.ID !in _uiState.value.enabledSkills) return
+        val enabled = flashlightRequestEnabled(prompt) ?: return
+        if (flashlightToolAction == (turnId to enabled)) return
+        onFlashlight(enabled)
+    }
+
     private fun attachQrCode(turnId: Long, content: String) {
         _uiState.update { state ->
             state.copy(
@@ -505,6 +522,27 @@ internal fun qrRequestContent(prompt: String): String? {
     if (raw.endsWith("?") || raw.endsWith("？")) return null
     return raw
 }
+
+/** A clear flashlight command, or null for questions and other chat. */
+internal fun flashlightRequestEnabled(prompt: String): Boolean? {
+    val text = prompt.trim()
+    EN_FLASHLIGHT_REQUEST.matchEntire(text)?.let { match ->
+        return (match.groups[1] ?: match.groups[2])?.value.equals("on", ignoreCase = true)
+    }
+    return when {
+        ZH_FLASHLIGHT_ON.matches(text) -> true
+        ZH_FLASHLIGHT_OFF.matches(text) -> false
+        else -> null
+    }
+}
+
+private val EN_FLASHLIGHT_REQUEST = Regex(
+    "^(?:please\\s+)?(?:turn|switch)\\s+(?:the\\s+)?(?:(on|off)\\s+(?:the\\s+)?(?:flashlight|flash|torch)|(?:flashlight|flash|torch)\\s+(on|off))[.!]*$",
+    RegexOption.IGNORE_CASE,
+)
+
+private val ZH_FLASHLIGHT_ON = Regex("^(?:请)?(?:帮我)?(?:打开|开启)(?:一下)?(?:手机)?(?:手电筒|手电|闪光灯|闪光)(?:吧)?[。！!]*$")
+private val ZH_FLASHLIGHT_OFF = Regex("^(?:请)?(?:帮我)?(?:关掉|关闭)(?:一下)?(?:手机)?(?:手电筒|手电|闪光灯|闪光)(?:吧)?[。！!]*$")
 
 private val QR_REQUEST = Regex(
     "^(?:\\s*(?:请|帮我|帮忙|给我|能否|可以)?\\s*(?:生成|创建|制作|做|画|make|create|generate|give\\s+me)\\s*)?" +

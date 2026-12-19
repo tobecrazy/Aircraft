@@ -30,12 +30,11 @@ class QrCodeToolSet(
         )
         content: String,
     ): String {
-        val payload = content.trimEnd()
-        if (payload.isBlank()) return "error: no content"
-        if (payload.toByteArray(Charsets.UTF_8).size > generator.maxBytes) return "error: content too long"
+        if (content.isBlank()) return "error: no content"
+        if (content.toByteArray(Charsets.UTF_8).size > generator.maxBytes) return "error: content too long"
         // The model gets the payload back verbatim: the sink only carries text, and
         // the bubble renders the bitmap, so no Bitmap crosses the tool boundary.
-        sink.onQrCode(payload)
+        sink.onQrCode(content)
         return "success"
     }
 }

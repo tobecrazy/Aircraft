@@ -358,9 +358,8 @@ private fun ChatTopBar(
 }
 
 /**
- * One chip per shipped skill. A chip is only usable when the loaded model can
- * call tools: switching on a skill the graph cannot execute would look like a
- * feature and behave like a no-op.
+ * One chip per shipped skill. Tool metadata does not disable skills: explicit
+ * QR and flashlight requests have local fallbacks for models that omit tool calls.
  */
 @Composable
 private fun SkillChipRow(
