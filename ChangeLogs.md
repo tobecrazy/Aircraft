@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 
 
+## [1.7.8] - 2026-12-20
+
+### Added
+- On-device chat skills for QR generation and flashlight control, loaded from `assets/*SKILL.md` and available across installed chat models even when tool-call metadata is false
+- Explicit QR and flashlight request fallbacks for models that answer without invoking their function tools
+
+### Changed
+- QR generation preserves the provided payload, including trailing spaces and line breaks; the skill asks for missing or ambiguous content and answers in the user's language
+- Version bump `1.7.7` → `1.7.8` (`versionCode` 44 → 45)
+
 ## [1.7.7] - 2026-12-17
 
 ### Added

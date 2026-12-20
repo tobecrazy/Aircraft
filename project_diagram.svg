@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="3570" viewBox="0 0 1400 3570" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="3860" viewBox="0 0 1400 3860" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" style="stop-color:#f8f9fc"/>
@@ -1279,4 +1279,49 @@
   <text x="40" y="3432" fill="#115e59" font-size="9" font-weight="700">边界条件</text>
   <text x="40" y="3450" fill="#475569" font-size="8.5">教程只在 startLevel == 1 且 tutorial_video_shown 为 false 时出现；背景不会触发暂停遮罩，视频播放器随生命周期暂停/续播。</text>
 
+  <!-- ==================== 2026-12-20 SYNC BAND ==================== -->
+  <!-- 1.7.7 -> 1.7.8: both chat skills work with tool calls or explicit local fallbacks. -->
+  <rect x="20" y="3570" width="1360" height="260" rx="10" fill="#ecfdf5" stroke="#0f766e" stroke-width="1" filter="url(#shadow)" opacity="0.95"/>
+  <text x="36" y="3594" fill="#115e59" font-size="13" font-weight="700">MODEL-INDEPENDENT CHAT SKILLS</text>
+  <text x="365" y="3594" fill="#0f766e" font-size="9">1.7.7 → 1.7.8 · :ondeviceai · 27 ViewModels unchanged</text>
+
+  <rect x="40" y="3614" width="196" height="68" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="138" y="3634" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">SkillRegistry + assets</text>
+  <text x="138" y="3648" text-anchor="middle" fill="#0f766e" font-size="7.6">QRCodeSKILL.md</text>
+  <text x="138" y="3660" text-anchor="middle" fill="#0f766e" font-size="7.6">FlashlightSKILL.md</text>
+
+  <rect x="256" y="3614" width="196" height="68" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="354" y="3634" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">LiteRT-LM tools</text>
+  <text x="354" y="3648" text-anchor="middle" fill="#0f766e" font-size="7.6">generateQrCode(content)</text>
+  <text x="354" y="3660" text-anchor="middle" fill="#0f766e" font-size="7.6">setFlashlight(enabled)</text>
+
+  <rect x="472" y="3614" width="196" height="68" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="570" y="3634" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">Explicit request fallback</text>
+  <text x="570" y="3648" text-anchor="middle" fill="#0f766e" font-size="7.6">works when model skips</text>
+  <text x="570" y="3660" text-anchor="middle" fill="#0f766e" font-size="7.6">function calling</text>
+
+  <rect x="688" y="3614" width="196" height="68" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="786" y="3634" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">QR payload</text>
+  <text x="786" y="3648" text-anchor="middle" fill="#0f766e" font-size="7.6">preserved exactly by tool</text>
+  <text x="786" y="3660" text-anchor="middle" fill="#0f766e" font-size="7.6">512 px · 900 UTF-8 bytes</text>
+
+  <rect x="904" y="3614" width="196" height="68" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="1002" y="3634" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">Host bridge</text>
+  <text x="1002" y="3648" text-anchor="middle" fill="#0f766e" font-size="7.6">OnDeviceAiHost → app</text>
+  <text x="1002" y="3660" text-anchor="middle" fill="#0f766e" font-size="7.6">→ FlashlightService</text>
+
+  <rect x="1120" y="3614" width="196" height="68" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="1218" y="3634" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">Model metadata</text>
+  <text x="1218" y="3648" text-anchor="middle" fill="#0f766e" font-size="7.6">not used to disable chips</text>
+  <text x="1218" y="3660" text-anchor="middle" fill="#0f766e" font-size="7.6">skills remain opt-in</text>
+
+  <line x1="238" y1="3648" x2="254" y2="3648" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="454" y1="3648" x2="470" y2="3648" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="670" y1="3648" x2="686" y2="3648" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="886" y1="3648" x2="902" y2="3648" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="1102" y1="3648" x2="1118" y2="3648" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <text x="40" y="3712" fill="#115e59" font-size="9" font-weight="700">Skill files</text>
+  <text x="40" y="3730" fill="#475569" font-size="8.5">:ondeviceai has 8 skill Kotlin files plus two SKILL.md assets; its ViewModel count remains 2. The other module counts remain :app 9 / :developtools 14 / :NFCTools 2.</text>
+  <text x="40" y="3748" fill="#475569" font-size="8.5">The QR tool validates blank and oversized payloads; the flashlight fallback accepts only explicit English or Chinese on/off commands.</text>
 </svg>

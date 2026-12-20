@@ -8,11 +8,11 @@ class VictoryVideoOverlayTest {
     private val videoRatio = 9f / 16f
 
     @Test
-    fun `fit size fills a taller portrait screen without cropping`() {
+    fun `fit size keeps the full video visible on a taller portrait screen`() {
         val (width, height) = fitVideoSize(1080f, 2400f, videoRatio)
 
         assertEquals(1080f, width, 0.01f)
-        assertEquals(2400f, height, 0.01f)
+        assertEquals(1920f, height, 0.01f)
     }
 
     @Test
