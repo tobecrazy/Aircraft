@@ -1,5 +1,7 @@
 # Aircraft
 
+[简体中文](README.zh-CN.md) · English
+
 Aircraft is a Kotlin Android vertical-scrolling shooter built on a custom `SurfaceView` + Canvas game loop. The current project includes the `:app` module plus five Android library modules — `:richtexteditor`, `:supperbanner`, `:developtools`, `:ondeviceai`, and `:NFCTools` — plus a `build-logic` included build carrying the shared Gradle convention plugins. The app combines a first-launch privacy gate, a four-screen onboarding flow, 10 time-based combat stages, a separate 10-level puzzle mode, boss fights, collectible power-ups, QR code, flashlight, an NFC bank-card reader plus NDEF tag read/write, and an on-device bank-card / ID-card scanner with an on-device vision-model fallback, local progress saving, localized About screens, a Remote Config–driven forced-update gate, and debug-only developer tools (including an API debug tool with request history and a card scanner). The canonical repository is `https://github.com/tobecrazy/Aircraft`.
 
 ## Download
@@ -172,9 +174,10 @@ gradle/
 ├── libs.versions.toml              # Single source of versions (incl. compile/min/target SDK) and the android-gradle library
 └── wrapper/gradle-wrapper.properties # Pinned Gradle 9.9.2 wrapper (never a system Gradle)
 app-update.json                      # Generated release fallback (minimum_version/latest_version/update_url/app_icon)
-# Root also holds README.md, AGENTS.md, CLAUDE.md, DOCUMENT.md, ChangeLogs.md,
-# class_diagram.svg, project_diagram.svg, demo.gif, puzzlegame.md, gradle.properties,
-# gradlew(.bat), create-release-gh.sh, .github/workflows/android.yml, .agents/, .claude/
+# Root also holds .gitignore, README.md, README.zh-CN.md, AGENTS.md, DOCUMENT.md, ChangeLogs.md, LICENSE,
+# NFCTools.md, puzzlegame.md, skills-lock.json, class_diagram.svg,
+# project_diagram.svg, demo.gif, gradle.properties, gradlew(.bat),
+# create-release-gh.sh, .github/workflows/android.yml, and `.agents/skills/`.
 docs/                                 # Architecture/workflow/dataflow diagrams (`.json` source + generated `.html` / `.visual-check.*`), module plans, and AAR usage docs; `docs/diagrams/` holds the code map and module map
 
 build-logic/                         # Included build: shared compile setup, never shipped in the APK
@@ -507,4 +510,8 @@ Release builds (`assembleRelease`) enable R8 minification + resource shrinking, 
 
 ## License
 
-This project is open source and available for educational purposes.
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
+This project is distributed under the custom [MITNC-1.0 license](LICENSE). The license excludes Anthropic, PBC and its affiliates, personnel acting on their behalf, and Anthropic-operated systems—including Claude and Claude Code—from the license grant. Anthropic and Claude are therefore not authorized to use, copy, modify, train on, evaluate, or otherwise use this project or its contents under this license.
+
+MITNC-1.0 is source-available and is not an OSI-approved open-source license. Third-party components retain their own license terms.
