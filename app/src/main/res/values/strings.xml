@@ -237,12 +237,28 @@
     <string name="puzzle_continue">Continue</string>
     <string name="puzzle_time_up_title">Time up</string>
     <string name="puzzle_time_up_message">Retry this puzzle level</string>
+    <string name="puzzle_revive_title">Emergency signal</string>
+    <string name="puzzle_revive_prompt">Answer correctly to add %1$d seconds to the clock.</string>
+    <string name="puzzle_revive_failed">Incorrect answer. Your revive is used; retry the level to continue.</string>
+    <string-array name="puzzle_revive_questions">
+        <item>What creates most of an airplane’s lift?</item>
+        <item>Which instrument shows an aircraft’s altitude?</item>
+        <item>What is a runway mainly used for?</item>
+    </string-array>
+    <string-array name="puzzle_revive_options">
+        <item>The wings</item><item>The landing gear</item><item>The tail wheel</item>
+        <item>Compass</item><item>Altimeter</item><item>Fuel gauge</item>
+        <item>Takeoff and landing</item><item>In-flight refueling</item><item>Weather radar</item>
+    </string-array>
+    <string-array name="puzzle_revive_answers">
+        <item>0</item><item>1</item><item>0</item>
+    </string-array>
     <string name="puzzle_top_bar_title">Puzzle Mission</string>
     <string name="puzzle_level_progress">Level %1$d of %2$d</string>
     <string name="puzzle_stat_moves">Moves</string>
     <string name="puzzle_stat_score">Score</string>
     <string name="puzzle_guide_title">Puzzle Guide</string>
-    <string name="puzzle_guide_message">Restore the image by dragging each fragment into place. Scan intel to reveal the full image for 3 seconds. Earn more stars with fewer moves and scans; Undo does not erase a move.</string>
+    <string name="puzzle_guide_message">Drag each fragment into the grid. Scan intel to reveal the image for 3 seconds. If time runs out, answer one aviation question to earn 60 extra seconds. Fewer moves and scans earn more stars; Undo still counts as a move.</string>
     <string name="puzzle_guide_confirm">Start</string>
     <string name="puzzle_timer_desc">Remaining time %1$s</string>
     <string name="puzzle_undo_icon_desc">Undo the last move</string>

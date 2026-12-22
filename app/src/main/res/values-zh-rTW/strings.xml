@@ -237,12 +237,28 @@
     <string name="puzzle_continue">繼續</string>
     <string name="puzzle_time_up_title">時間到</string>
     <string name="puzzle_time_up_message">重試本關拼圖</string>
+    <string name="puzzle_revive_title">緊急求援</string>
+    <string name="puzzle_revive_prompt">答對即可為倒數增加 %1$d 秒。</string>
+    <string name="puzzle_revive_failed">回答錯誤，復活機會已用完；重試本關繼續挑戰。</string>
+    <string-array name="puzzle_revive_questions">
+        <item>飛機主要依靠什麼產生升力？</item>
+        <item>哪種儀表顯示飛機的飛行高度？</item>
+        <item>跑道主要用於什麼？</item>
+    </string-array>
+    <string-array name="puzzle_revive_options">
+        <item>機翼</item><item>起落架</item><item>尾輪</item>
+        <item>指南針</item><item>高度表</item><item>燃油表</item>
+        <item>起飛和降落</item><item>空中加油</item><item>天氣雷達</item>
+    </string-array>
+    <string-array name="puzzle_revive_answers">
+        <item>0</item><item>1</item><item>0</item>
+    </string-array>
     <string name="puzzle_top_bar_title">拼圖任務</string>
     <string name="puzzle_level_progress">第 %1$d / %2$d 關</string>
     <string name="puzzle_stat_moves">步數</string>
     <string name="puzzle_stat_score">得分</string>
     <string name="puzzle_guide_title">拼圖引導</string>
-    <string name="puzzle_guide_message">拖動碎片復原情報圖。掃描情報可查看完整參考圖 3 秒。少移動、少掃描可獲得更多星級；撤銷不會抹去步數。</string>
+    <string name="puzzle_guide_message">拖動碎片拼回情報圖。掃描情報可查看完整圖片 3 秒。時間耗盡時，可答對一道航空題增加 60 秒。少移動、少掃描可獲得更多星級；撤銷仍計入步數。</string>
     <string name="puzzle_guide_confirm">開始</string>
     <string name="puzzle_timer_desc">剩餘時間 %1$s</string>
     <string name="puzzle_undo_icon_desc">撤銷上一步</string>
