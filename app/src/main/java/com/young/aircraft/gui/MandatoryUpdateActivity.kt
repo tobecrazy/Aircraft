@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -165,7 +167,7 @@ private fun MandatoryUpdateScreen(
 
             // Status pill.
             Text(
-                text = stringResource(R.string.remote_update_required_status),
+                text = stringResource(FoundationR.string.remote_update_required_status),
                 color = criticalColor,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
@@ -179,7 +181,7 @@ private fun MandatoryUpdateScreen(
             Spacer(Modifier.height(16.dp))
 
             Text(
-                text = stringResource(R.string.remote_update_required_title),
+                text = stringResource(FoundationR.string.remote_update_required_title),
                 modifier = Modifier.semantics { heading() },
                 color = TextBright,
                 fontSize = 26.sp,
@@ -193,7 +195,7 @@ private fun MandatoryUpdateScreen(
 
             Text(
                 text = stringResource(
-                    R.string.remote_update_required_message,
+                    FoundationR.string.remote_update_required_message,
                     currentVersion,
                     minimumVersion
                 ),
@@ -215,7 +217,7 @@ private fun MandatoryUpdateScreen(
             ) {
                 Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) {
                     VersionRow(
-                        label = stringResource(R.string.remote_update_current_version),
+                        label = stringResource(FoundationR.string.remote_update_current_version),
                         version = currentVersion,
                         valueColor = TextBody
                     )
@@ -226,7 +228,7 @@ private fun MandatoryUpdateScreen(
                             .background(VersionDivider)
                     )
                     VersionRow(
-                        label = stringResource(R.string.remote_update_minimum_version),
+                        label = stringResource(FoundationR.string.remote_update_minimum_version),
                         version = minimumVersion,
                         valueColor = AccentGreen
                     )
@@ -243,7 +245,7 @@ private fun MandatoryUpdateScreen(
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.remote_update_required_action),
+                    text = stringResource(FoundationR.string.remote_update_required_action),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,

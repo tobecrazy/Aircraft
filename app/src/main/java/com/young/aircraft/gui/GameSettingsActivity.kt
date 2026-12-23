@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -68,7 +70,7 @@ fun GameSettingsScreen(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize().background(ScreenBg)) {
-        SettingsHeader(title = stringResource(R.string.game_settings_title), onBack = onBack)
+        SettingsHeader(title = stringResource(FoundationR.string.game_settings_title), onBack = onBack)
         Box(Modifier.fillMaxWidth().height(1.dp).background(DividerGreen))
         Column(
             modifier = Modifier
@@ -82,17 +84,17 @@ fun GameSettingsScreen(
                 modifier = Modifier.widthIn(max = 640.dp).padding(horizontal = 14.dp)
             ) {
                 SectionLabel(
-                    label = stringResource(R.string.difficulty_settings_header),
+                    label = stringResource(FoundationR.string.difficulty_settings_header),
                     topMargin = 22
                 )
                 DifficultyCard(state, onDifficultySelected)
                 SectionLabel(
-                    label = stringResource(R.string.sound_settings_header),
+                    label = stringResource(FoundationR.string.sound_settings_header),
                     topMargin = 22,
                     endContent = {
                         StatusChip(
                             text = stringResource(
-                                R.string.settings_sound_active_count,
+                                FoundationR.string.settings_sound_active_count,
                                 state.enabledSoundCount,
                                 state.soundOptionCount
                             ),
@@ -101,10 +103,10 @@ fun GameSettingsScreen(
                     }
                 )
                 ToggleRow(
-                    title = stringResource(R.string.background_sound_title),
+                    title = stringResource(FoundationR.string.background_sound_title),
                     status = stringResource(
-                        if (state.bgSoundEnabled) R.string.background_sound_summary_on
-                        else R.string.background_sound_summary_off
+                        if (state.bgSoundEnabled) FoundationR.string.background_sound_summary_on
+                        else FoundationR.string.background_sound_summary_off
                     ),
                     topMargin = 10,
                     checked = state.bgSoundEnabled,
@@ -112,20 +114,20 @@ fun GameSettingsScreen(
                 )
                 MusicFormatCard(state, onBgmFormatSelected)
                 ToggleRow(
-                    title = stringResource(R.string.combat_sound_title),
+                    title = stringResource(FoundationR.string.combat_sound_title),
                     status = stringResource(
-                        if (state.combatSoundEnabled) R.string.combat_sound_summary_on
-                        else R.string.combat_sound_summary_off
+                        if (state.combatSoundEnabled) FoundationR.string.combat_sound_summary_on
+                        else FoundationR.string.combat_sound_summary_off
                     ),
                     topMargin = 12,
                     checked = state.combatSoundEnabled,
                     onToggle = onCombatSoundToggled
                 )
                 ToggleRow(
-                    title = stringResource(R.string.hit_shake_effect_title),
+                    title = stringResource(FoundationR.string.hit_shake_effect_title),
                     status = stringResource(
-                        if (state.hitShakeEnabled) R.string.hit_shake_effect_summary_on
-                        else R.string.hit_shake_effect_summary_off
+                        if (state.hitShakeEnabled) FoundationR.string.hit_shake_effect_summary_on
+                        else FoundationR.string.hit_shake_effect_summary_off
                     ),
                     topMargin = 12,
                     checked = state.hitShakeEnabled,

@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
@@ -35,7 +37,7 @@ class GateAndPolicyScreensTest {
     fun privacyPolicyAcceptScreenRenders() {
         withScreen(PrivacyPolicyAcceptActivity::class.java) { screen ->
             // Fresh consent (no earlier version stored) shows the briefing header.
-            assertTrue("consent header", screen.waitForText(R.string.mission_briefing_title))
+            assertTrue("consent header", screen.waitForText(FoundationR.string.mission_briefing_title))
         }
     }
 
@@ -44,24 +46,24 @@ class GateAndPolicyScreensTest {
         withScreen(OnboardingActivity::class.java) { screen ->
             // Page 0 of the carousel is CONTROLS; the SKIP action lives in the
             // header and is therefore present on every page.
-            assertTrue("onboarding first page", screen.waitForText(R.string.onboarding_controls_title))
-            assertTrue("onboarding skip action", screen.waitForText(R.string.onboarding_skip))
+            assertTrue("onboarding first page", screen.waitForText(FoundationR.string.onboarding_controls_title))
+            assertTrue("onboarding skip action", screen.waitForText(FoundationR.string.onboarding_skip))
         }
     }
 
     @Test
     fun onboardingNextAdvancesToSecondPage() {
         withScreen(OnboardingActivity::class.java) { screen ->
-            assertTrue("first page", screen.waitForText(R.string.onboarding_controls_title))
+            assertTrue("first page", screen.waitForText(FoundationR.string.onboarding_controls_title))
             assertTrue("next action must be clickable", screen.clickTag("btn_next"))
-            assertTrue("second page", screen.waitForText(R.string.onboarding_powerups_title))
+            assertTrue("second page", screen.waitForText(FoundationR.string.onboarding_powerups_title))
         }
     }
 
     @Test
     fun onboardingSkipOpensLaunchHub() {
         withScreen(OnboardingActivity::class.java) { screen ->
-            assertTrue("skip action", screen.waitForText(R.string.onboarding_skip))
+            assertTrue("skip action", screen.waitForText(FoundationR.string.onboarding_skip))
             assertTrue("skip action must be clickable", screen.clickTag("btn_skip"))
 
             val hub = awaitResumed(LaunchActivity::class.java, timeoutMs = 60_000)
@@ -73,14 +75,14 @@ class GateAndPolicyScreensTest {
     @Test
     fun privacyPolicyScreenRenders() {
         withScreen(PrivacyPolicyActivity::class.java) { screen ->
-            assertTrue("policy banner", screen.waitForText(R.string.privacy_policy_banner_title))
+            assertTrue("policy banner", screen.waitForText(FoundationR.string.privacy_policy_banner_title))
         }
     }
 
     @Test
     fun dataPrivacyScreenRenders() {
         withScreen(DataPrivacyActivity::class.java) { screen ->
-            assertTrue("data privacy title", screen.waitForText(R.string.privacy_data_screen_title))
+            assertTrue("data privacy title", screen.waitForText(FoundationR.string.privacy_data_screen_title))
         }
     }
 }

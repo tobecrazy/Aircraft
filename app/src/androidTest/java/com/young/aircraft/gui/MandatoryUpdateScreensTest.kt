@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import com.young.aircraft.BuildConfig
@@ -41,11 +43,11 @@ class MandatoryUpdateScreensTest {
     @Test
     fun mandatoryUpdateScreenRendersUpdateRequired() {
         withScreen(MandatoryUpdateActivity::class.java) { screen ->
-            assertTrue("status pill", screen.waitForText(R.string.remote_update_required_status))
-            assertTrue("title", screen.waitForText(R.string.remote_update_required_title))
-            assertTrue("update action", screen.waitForText(R.string.remote_update_required_action))
-            assertTrue("current version row", screen.waitForText(R.string.remote_update_current_version))
-            assertTrue("minimum version row", screen.waitForText(R.string.remote_update_minimum_version))
+            assertTrue("status pill", screen.waitForText(FoundationR.string.remote_update_required_status))
+            assertTrue("title", screen.waitForText(FoundationR.string.remote_update_required_title))
+            assertTrue("update action", screen.waitForText(FoundationR.string.remote_update_required_action))
+            assertTrue("current version row", screen.waitForText(FoundationR.string.remote_update_current_version))
+            assertTrue("minimum version row", screen.waitForText(FoundationR.string.remote_update_minimum_version))
             // Proves the screen read the pinned value, not app-update.json.
             assertTrue("pinned minimum shown", screen.waitForText("99.0.0"))
             assertTrue("current version shown", screen.waitForText(BuildConfig.VERSION_NAME))

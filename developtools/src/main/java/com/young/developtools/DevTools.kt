@@ -1,5 +1,7 @@
 package com.young.developtools
 
+import com.young.foundation.AppLog
+
 import android.content.Context
 import com.young.developtools.repository.ApiHistoryStore
 import com.young.developtools.repository.InMemoryApiHistoryStore
@@ -25,7 +27,7 @@ object DevTools {
     /** Room-backed history store provided by :app; null falls back to [InMemoryApiHistoryStore]. */
     var historyStoreProvider: ((Context) -> ApiHistoryStore)? = null
 
-    /** Forwards the log kill-switch to the app-wide AppLog; see [DevLog]. */
+    /** Forwards the log kill-switch to the app-wide AppLog; see [AppLog]. */
     var onLogEnabledChanged: ((Boolean) -> Unit)? = null
 
     fun resolveHistoryStore(context: Context): ApiHistoryStore =

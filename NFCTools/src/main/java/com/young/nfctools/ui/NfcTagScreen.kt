@@ -1,5 +1,7 @@
 package com.young.nfctools.ui
 
+import com.young.foundation.R as FoundationR
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -141,15 +143,15 @@ fun NfcTagScreen(
                 Box(modifier = Modifier.padding(top = 16.dp)) {
                     when {
                         state == TagScreenState.Unsupported -> StatusPanel(
-                            title = stringResource(R.string.nfc_state_unsupported_title),
-                            message = stringResource(R.string.nfc_tag_unsupported_message),
+                            title = stringResource(FoundationR.string.nfc_state_unsupported_title),
+                            message = stringResource(FoundationR.string.nfc_tag_unsupported_message),
                             actionLabel = null,
                             onAction = null
                         )
                         state == TagScreenState.Disabled -> StatusPanel(
-                            title = stringResource(R.string.nfc_state_disabled_title),
-                            message = stringResource(R.string.nfc_tag_disabled_message),
-                            actionLabel = stringResource(R.string.nfc_open_settings),
+                            title = stringResource(FoundationR.string.nfc_state_disabled_title),
+                            message = stringResource(FoundationR.string.nfc_tag_disabled_message),
+                            actionLabel = stringResource(FoundationR.string.nfc_open_settings),
                             onAction = onOpenNfcSettings
                         )
                         mode == TagMode.READ -> ReadSection(
@@ -172,7 +174,7 @@ fun NfcTagScreen(
         linkToConfirm?.let { url ->
             AlertDialog(
                 onDismissRequest = { linkToConfirm = null },
-                title = { Text(stringResource(R.string.nfc_tag_open_link_title)) },
+                title = { Text(stringResource(FoundationR.string.nfc_tag_open_link_title)) },
                 text = { Text(url.asDisplayText(RECORD_PREVIEW_CHARS)) },
                 confirmButton = {
                     TextButton(
@@ -181,12 +183,12 @@ fun NfcTagScreen(
                             onOpenLink(url)
                         }
                     ) {
-                        Text(stringResource(R.string.nfc_tag_open), color = AccentGreen)
+                        Text(stringResource(FoundationR.string.nfc_tag_open), color = AccentGreen)
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { linkToConfirm = null }) {
-                        Text(stringResource(R.string.nfc_tag_cancel), color = TextSubtle)
+                        Text(stringResource(FoundationR.string.nfc_tag_cancel), color = TextSubtle)
                     }
                 },
                 containerColor = HeaderBackground
@@ -197,11 +199,11 @@ fun NfcTagScreen(
         if (overwrite != null) {
             AlertDialog(
                 onDismissRequest = onCancelOverwrite,
-                title = { Text(stringResource(R.string.nfc_tag_overwrite_title)) },
+                title = { Text(stringResource(FoundationR.string.nfc_tag_overwrite_title)) },
                 text = {
                     Text(
                         stringResource(
-                            R.string.nfc_tag_overwrite_message,
+                            FoundationR.string.nfc_tag_overwrite_message,
                             overwrite.recordCount,
                             overwrite.usedSize
                         )
@@ -209,12 +211,12 @@ fun NfcTagScreen(
                 },
                 confirmButton = {
                     TextButton(onClick = onConfirmOverwrite) {
-                        Text(stringResource(R.string.nfc_tag_overwrite_confirm), color = DangerRed)
+                        Text(stringResource(FoundationR.string.nfc_tag_overwrite_confirm), color = DangerRed)
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = onCancelOverwrite) {
-                        Text(stringResource(R.string.nfc_tag_cancel), color = TextSubtle)
+                        Text(stringResource(FoundationR.string.nfc_tag_cancel), color = TextSubtle)
                     }
                 },
                 containerColor = HeaderBackground
@@ -240,12 +242,12 @@ private fun TagHeader(onBack: () -> Unit) {
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_nfc_back),
-                contentDescription = stringResource(R.string.nfc_back),
+                contentDescription = stringResource(FoundationR.string.nfc_back),
                 tint = AccentGreen
             )
         }
         Text(
-            text = stringResource(R.string.nfc_tag_title),
+            text = stringResource(FoundationR.string.nfc_tag_title),
             modifier = Modifier.align(Alignment.Center),
             color = AccentGreen,
             fontSize = 16.sp,
@@ -263,7 +265,7 @@ private fun ModeSelector(mode: TagMode, enabled: Boolean, onModeChange: (TagMode
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         ModeButton(
-            label = stringResource(R.string.nfc_tag_mode_read),
+            label = stringResource(FoundationR.string.nfc_tag_mode_read),
             selected = mode == TagMode.READ,
             enabled = enabled,
             testTag = "btn_mode_read",
@@ -271,7 +273,7 @@ private fun ModeSelector(mode: TagMode, enabled: Boolean, onModeChange: (TagMode
             modifier = Modifier.weight(1f)
         )
         ModeButton(
-            label = stringResource(R.string.nfc_tag_mode_write),
+            label = stringResource(FoundationR.string.nfc_tag_mode_write),
             selected = mode == TagMode.WRITE,
             enabled = enabled,
             testTag = "btn_mode_write",
@@ -322,7 +324,7 @@ private fun ReadSection(
     onRequestOpenLink: (String) -> Unit
 ) {
     when (state) {
-        TagScreenState.Reading -> ProgressPanel(title = stringResource(R.string.nfc_tag_reading))
+        TagScreenState.Reading -> ProgressPanel(title = stringResource(FoundationR.string.nfc_tag_reading))
         is TagScreenState.ReadDone -> when (val result = state.result) {
             is TagReadResult.Ok -> RecordsPanel(
                 result = result,
@@ -330,27 +332,27 @@ private fun ReadSection(
                 onRequestOpenLink = onRequestOpenLink
             )
             is TagReadResult.NotNdef -> {
-                val notNdef = stringResource(R.string.nfc_tag_not_ndef_message)
+                val notNdef = stringResource(FoundationR.string.nfc_tag_not_ndef_message)
                 val technologies = if (result.technologies.isEmpty()) {
                     null
                 } else {
                     stringResource(
-                        R.string.nfc_tag_tech_list,
+                        FoundationR.string.nfc_tag_tech_list,
                         result.technologies.joinToString(", ")
                     )
                 }
                 StatusPanel(
-                    title = stringResource(R.string.nfc_tag_not_ndef_title),
+                    title = stringResource(FoundationR.string.nfc_tag_not_ndef_title),
                     message = if (technologies == null) notNdef else notNdef + "\n" + technologies,
-                    actionLabel = stringResource(R.string.nfc_retry),
+                    actionLabel = stringResource(FoundationR.string.nfc_retry),
                     onAction = onRetry,
                     titleColor = WarningAmber
                 )
             }
             else -> StatusPanel(
-                title = stringResource(R.string.nfc_tag_failure_title),
+                title = stringResource(FoundationR.string.nfc_tag_failure_title),
                 message = readFailureMessage(result),
-                actionLabel = stringResource(R.string.nfc_retry),
+                actionLabel = stringResource(FoundationR.string.nfc_retry),
                 onAction = onRetry,
                 titleColor = WarningAmber
             )
@@ -367,7 +369,7 @@ private fun WaitingPanel() {
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
         Text(
-            text = stringResource(R.string.nfc_tag_waiting_title),
+            text = stringResource(FoundationR.string.nfc_tag_waiting_title),
             color = Color.White,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
@@ -378,7 +380,7 @@ private fun WaitingPanel() {
                 .padding(top = 16.dp)
         )
         Text(
-            text = stringResource(R.string.nfc_tag_subtitle),
+            text = stringResource(FoundationR.string.nfc_tag_subtitle),
             color = TextBody,
             fontSize = 12.sp,
             lineHeight = 16.sp,
@@ -389,7 +391,7 @@ private fun WaitingPanel() {
                 .padding(top = 8.dp)
         )
         Text(
-            text = stringResource(R.string.nfc_tag_waiting_hint),
+            text = stringResource(FoundationR.string.nfc_tag_waiting_hint),
             color = TextSubtle,
             fontSize = 11.sp,
             lineHeight = 15.sp,
@@ -430,7 +432,7 @@ private fun ProgressPanel(title: String) {
                 .semantics { liveRegion = LiveRegionMode.Polite }
         )
         Text(
-            text = stringResource(R.string.nfc_tag_hold_still),
+            text = stringResource(FoundationR.string.nfc_tag_hold_still),
             color = TextSubtle,
             fontSize = 11.sp,
             lineHeight = 15.sp,
@@ -455,7 +457,7 @@ private fun RecordsPanel(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = stringResource(R.string.nfc_tag_records_title),
+                text = stringResource(FoundationR.string.nfc_tag_records_title),
                 color = AccentGreen,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -464,7 +466,7 @@ private fun RecordsPanel(
             Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = stringResource(
-                    if (result.writable) R.string.nfc_tag_writable else R.string.nfc_tag_locked
+                    if (result.writable) FoundationR.string.nfc_tag_writable else FoundationR.string.nfc_tag_locked
                 ),
                 color = if (result.writable) AccentGreen else WarningAmber,
                 fontSize = 11.sp,
@@ -483,7 +485,7 @@ private fun RecordsPanel(
 
         Text(
             text = stringResource(
-                R.string.nfc_tag_capacity,
+                FoundationR.string.nfc_tag_capacity,
                 result.usedSize,
                 result.maxSize
             ),
@@ -497,7 +499,7 @@ private fun RecordsPanel(
 
         if (result.records.isEmpty()) {
             Text(
-                text = stringResource(R.string.nfc_tag_empty_tag),
+                text = stringResource(FoundationR.string.nfc_tag_empty_tag),
                 color = TextSubtle,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
@@ -522,7 +524,7 @@ private fun RecordsPanel(
                 .testTag("btn_read_again")
         ) {
             Text(
-                text = stringResource(R.string.nfc_tag_read_again),
+                text = stringResource(FoundationR.string.nfc_tag_read_again),
                 color = AccentGreen,
                 fontSize = 12.sp,
                 fontFamily = FontFamily.Monospace
@@ -577,7 +579,7 @@ private fun RecordRow(
                         modifier = Modifier.testTag("btn_open_link")
                     ) {
                         Text(
-                            text = stringResource(R.string.nfc_tag_open_link),
+                            text = stringResource(FoundationR.string.nfc_tag_open_link),
                             color = AccentGreen,
                             fontSize = 12.sp,
                             fontFamily = FontFamily.Monospace
@@ -595,7 +597,7 @@ private fun RecordRow(
             )
             is TagRecord.Other -> {
                 val detail = record.typeName?.takeIf { it.isNotBlank() }
-                val sizeLabel = stringResource(R.string.nfc_tag_record_bytes, record.payloadSize)
+                val sizeLabel = stringResource(FoundationR.string.nfc_tag_record_bytes, record.payloadSize)
                 Text(
                     text = if (detail == null) sizeLabel else detail + " · " + sizeLabel,
                     color = TextSubtle,
@@ -610,13 +612,13 @@ private fun RecordRow(
 }
 
 private fun recordLabel(record: TagRecord): Int = when (record) {
-    is TagRecord.Uri -> R.string.nfc_tag_record_uri
-    is TagRecord.Text -> R.string.nfc_tag_record_text
+    is TagRecord.Uri -> FoundationR.string.nfc_tag_record_uri
+    is TagRecord.Text -> FoundationR.string.nfc_tag_record_text
     is TagRecord.Other -> when (record.tnf) {
-        TagTnf.EMPTY -> R.string.nfc_tag_record_empty
-        TagTnf.MIME_MEDIA -> R.string.nfc_tag_record_mime
-        TagTnf.EXTERNAL_TYPE -> R.string.nfc_tag_record_external
-        else -> R.string.nfc_tag_record_other
+        TagTnf.EMPTY -> FoundationR.string.nfc_tag_record_empty
+        TagTnf.MIME_MEDIA -> FoundationR.string.nfc_tag_record_mime
+        TagTnf.EXTERNAL_TYPE -> FoundationR.string.nfc_tag_record_external
+        else -> FoundationR.string.nfc_tag_record_other
     }
 }
 
@@ -630,7 +632,7 @@ private fun WriteSection(
 ) {
     when (state) {
         TagScreenState.Armed -> ArmedPanel(onEditAgain = onEditAgain)
-        TagScreenState.Writing -> ProgressPanel(title = stringResource(R.string.nfc_tag_writing))
+        TagScreenState.Writing -> ProgressPanel(title = stringResource(FoundationR.string.nfc_tag_writing))
         is TagScreenState.WriteDone -> WriteDonePanel(
             result = state.result,
             onWriteAnother = onStartWrite
@@ -647,7 +649,7 @@ private fun ArmedPanel(onEditAgain: () -> Unit) {
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
         Text(
-            text = stringResource(R.string.nfc_tag_armed_title),
+            text = stringResource(FoundationR.string.nfc_tag_armed_title),
             color = Color.White,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
@@ -658,7 +660,7 @@ private fun ArmedPanel(onEditAgain: () -> Unit) {
                 .padding(top = 16.dp)
         )
         Text(
-            text = stringResource(R.string.nfc_tag_armed_hint),
+            text = stringResource(FoundationR.string.nfc_tag_armed_hint),
             color = TextSubtle,
             fontSize = 12.sp,
             lineHeight = 17.sp,
@@ -679,7 +681,7 @@ private fun ArmedPanel(onEditAgain: () -> Unit) {
             border = BorderStroke(1.dp, TextSubtle.copy(alpha = 0.45f))
         ) {
             Text(
-                text = stringResource(R.string.nfc_tag_armed_edit),
+                text = stringResource(FoundationR.string.nfc_tag_armed_edit),
                 color = TextSubtle,
                 fontSize = 13.sp
             )
@@ -692,7 +694,7 @@ private fun WriteDonePanel(result: WriteResult, onWriteAnother: () -> Unit) {
     PanelCard {
         if (result == WriteResult.Success) {
             Text(
-                text = stringResource(R.string.nfc_tag_written_title),
+                text = stringResource(FoundationR.string.nfc_tag_written_title),
                 color = AccentGreen,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -700,7 +702,7 @@ private fun WriteDonePanel(result: WriteResult, onWriteAnother: () -> Unit) {
                 modifier = Modifier.testTag("txt_nfc_tag_written")
             )
             Text(
-                text = stringResource(R.string.nfc_tag_written_note),
+                text = stringResource(FoundationR.string.nfc_tag_written_note),
                 color = TextBody,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
@@ -711,7 +713,7 @@ private fun WriteDonePanel(result: WriteResult, onWriteAnother: () -> Unit) {
             )
         } else {
             Text(
-                text = stringResource(R.string.nfc_tag_failure_title),
+                text = stringResource(FoundationR.string.nfc_tag_failure_title),
                 color = WarningAmber,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -745,7 +747,7 @@ private fun WriteDonePanel(result: WriteResult, onWriteAnother: () -> Unit) {
         ) {
             Text(
                 text = stringResource(
-                    if (result == WriteResult.Success) R.string.nfc_tag_write_again else R.string.nfc_retry
+                    if (result == WriteResult.Success) FoundationR.string.nfc_tag_write_again else FoundationR.string.nfc_retry
                 ),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
@@ -765,14 +767,14 @@ private fun WriteEditor(
 
     PanelCard {
         Text(
-            text = stringResource(R.string.nfc_tag_editor_title),
+            text = stringResource(FoundationR.string.nfc_tag_editor_title),
             color = Color.White,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace
         )
         Text(
-            text = stringResource(R.string.nfc_tag_editor_subtitle),
+            text = stringResource(FoundationR.string.nfc_tag_editor_subtitle),
             color = TextSubtle,
             fontSize = 12.sp,
             lineHeight = 17.sp,
@@ -789,7 +791,7 @@ private fun WriteEditor(
                 .fillMaxWidth()
                 .padding(top = 16.dp)
                 .testTag("field_uri"),
-            label = { Text(stringResource(R.string.nfc_tag_uri_label)) },
+            label = { Text(stringResource(FoundationR.string.nfc_tag_uri_label)) },
             singleLine = true,
             isError = uriInvalid,
             textStyle = TextStyle(
@@ -809,7 +811,7 @@ private fun WriteEditor(
                 .fillMaxWidth()
                 .padding(top = 12.dp)
                 .testTag("field_text"),
-            label = { Text(stringResource(R.string.nfc_tag_text_label)) },
+            label = { Text(stringResource(FoundationR.string.nfc_tag_text_label)) },
             minLines = 3,
             maxLines = 6,
             textStyle = TextStyle(
@@ -829,7 +831,7 @@ private fun WriteEditor(
         )
 
         Text(
-            text = stringResource(R.string.nfc_tag_size_preview, size),
+            text = stringResource(FoundationR.string.nfc_tag_size_preview, size),
             color = if (draft.canWrite) AccentGreen else TextSubtle,
             fontSize = 11.sp,
             fontFamily = FontFamily.Monospace,
@@ -841,7 +843,7 @@ private fun WriteEditor(
 
         if (uriInvalid) {
             Text(
-                text = stringResource(R.string.nfc_tag_uri_invalid),
+                text = stringResource(FoundationR.string.nfc_tag_uri_invalid),
                 color = WarningAmber,
                 fontSize = 11.sp,
                 lineHeight = 15.sp,
@@ -853,9 +855,9 @@ private fun WriteEditor(
         Text(
             text = stringResource(
                 if (draft.hasUri || draft.hasText) {
-                    R.string.nfc_tag_write_note
+                    FoundationR.string.nfc_tag_write_note
                 } else {
-                    R.string.nfc_tag_write_need_content
+                    FoundationR.string.nfc_tag_write_need_content
                 }
             ),
             color = TextSubtle,
@@ -880,7 +882,7 @@ private fun WriteEditor(
             )
         ) {
             Text(
-                text = stringResource(R.string.nfc_tag_write_start),
+                text = stringResource(FoundationR.string.nfc_tag_write_start),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -921,7 +923,7 @@ private fun LanguagePicker(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.nfc_tag_language_label),
+                    text = stringResource(FoundationR.string.nfc_tag_language_label),
                     color = TextSubtle,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
@@ -1032,26 +1034,26 @@ private fun StatusPanel(
 @Composable
 private fun readFailureMessage(result: TagReadResult): String = stringResource(
     when (result) {
-        TagReadResult.TagLost -> R.string.nfc_tag_failure_lost
-        TagReadResult.IoError -> R.string.nfc_tag_failure_io
-        TagReadResult.BadFormat -> R.string.nfc_tag_failure_format
-        else -> R.string.nfc_tag_failure_io
+        TagReadResult.TagLost -> FoundationR.string.nfc_tag_failure_lost
+        TagReadResult.IoError -> FoundationR.string.nfc_tag_failure_io
+        TagReadResult.BadFormat -> FoundationR.string.nfc_tag_failure_format
+        else -> FoundationR.string.nfc_tag_failure_io
     }
 )
 
 @Composable
 private fun writeFailureMessage(result: WriteResult): String = when (result) {
-    WriteResult.ReadOnly -> stringResource(R.string.nfc_tag_failure_read_only)
+    WriteResult.ReadOnly -> stringResource(FoundationR.string.nfc_tag_failure_read_only)
     is WriteResult.TooLarge -> stringResource(
-        R.string.nfc_tag_failure_too_large,
+        FoundationR.string.nfc_tag_failure_too_large,
         result.size,
         result.maxSize
     )
-    WriteResult.VerifyFailed -> stringResource(R.string.nfc_tag_failure_verify)
-    WriteResult.Unsupported -> stringResource(R.string.nfc_tag_failure_unsupported)
-    WriteResult.TagLost -> stringResource(R.string.nfc_tag_failure_lost)
-    WriteResult.IoError -> stringResource(R.string.nfc_tag_failure_io)
-    WriteResult.BadFormat -> stringResource(R.string.nfc_tag_failure_format)
+    WriteResult.VerifyFailed -> stringResource(FoundationR.string.nfc_tag_failure_verify)
+    WriteResult.Unsupported -> stringResource(FoundationR.string.nfc_tag_failure_unsupported)
+    WriteResult.TagLost -> stringResource(FoundationR.string.nfc_tag_failure_lost)
+    WriteResult.IoError -> stringResource(FoundationR.string.nfc_tag_failure_io)
+    WriteResult.BadFormat -> stringResource(FoundationR.string.nfc_tag_failure_format)
     WriteResult.Success, is WriteResult.OverwriteRequired -> ""
 }
 

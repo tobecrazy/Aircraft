@@ -1,5 +1,7 @@
 package com.young.ondeviceai.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -165,19 +167,19 @@ class OnDeviceAiSettingsActivity : BaseOnDeviceAiActivity() {
 
     private fun confirmSwitch(fileName: String) {
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.ai_model_settings_switch_title)
-            .setMessage(getString(R.string.ai_model_settings_switch_message, fileName.removeSuffix(".litertlm")))
-            .setPositiveButton(R.string.ai_model_settings_switch_confirm) { _, _ -> viewModel.switchModel(fileName) }
-            .setNegativeButton(R.string.ai_model_settings_cancel, null)
+            .setTitle(FoundationR.string.ai_model_settings_switch_title)
+            .setMessage(getString(FoundationR.string.ai_model_settings_switch_message, fileName.removeSuffix(".litertlm")))
+            .setPositiveButton(FoundationR.string.ai_model_settings_switch_confirm) { _, _ -> viewModel.switchModel(fileName) }
+            .setNegativeButton(FoundationR.string.ai_model_settings_cancel, null)
             .showThemed()
     }
 
     private fun confirmDelete(fileName: String) {
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.ai_model_settings_delete_title)
-            .setMessage(getString(R.string.ai_model_settings_delete_message, fileName))
-            .setPositiveButton(R.string.ai_model_settings_delete) { _, _ -> viewModel.deleteModel(fileName) }
-            .setNegativeButton(R.string.ai_model_settings_cancel, null)
+            .setTitle(FoundationR.string.ai_model_settings_delete_title)
+            .setMessage(getString(FoundationR.string.ai_model_settings_delete_message, fileName))
+            .setPositiveButton(FoundationR.string.ai_model_settings_delete) { _, _ -> viewModel.deleteModel(fileName) }
+            .setNegativeButton(FoundationR.string.ai_model_settings_cancel, null)
             .showThemed()
     }
 }
@@ -246,7 +248,7 @@ private fun AiSummaryCard(supported: Boolean) {
         IconBadge(iconRes = R.drawable.ic_ondeviceai_model, tint = AccentGreen, size = 44.dp)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = stringResource(R.string.ai_model_settings_summary),
+                text = stringResource(FoundationR.string.ai_model_settings_summary),
                 color = TextBody,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
@@ -270,7 +272,7 @@ private fun AiSummaryCard(supported: Boolean) {
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = stringResource(R.string.ai_model_settings_unsupported),
+                        text = stringResource(FoundationR.string.ai_model_settings_unsupported),
                         color = WarningAmber,
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
@@ -302,7 +304,7 @@ private fun ChatEntryButton(onClick: () -> Unit) {
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = stringResource(R.string.ai_chat_open),
+            text = stringResource(FoundationR.string.ai_chat_open),
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
         )
@@ -319,7 +321,7 @@ private fun ModelSettingsContent(
     onSwitch: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        AiSectionLabel(R.string.ai_model_settings_section_models)
+        AiSectionLabel(FoundationR.string.ai_model_settings_section_models)
         uiState.models.forEach { model ->
             ModelRow(
                 model = model,
@@ -356,7 +358,7 @@ private fun ModelSettingsContent(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = stringResource(R.string.ai_model_settings_import),
+                text = stringResource(FoundationR.string.ai_model_settings_import),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
@@ -372,7 +374,7 @@ private fun ModelSettingsContent(
         }
 
         uiState.directoryPath?.let { directory ->
-            AiSectionLabel(R.string.ai_model_settings_section_folder)
+            AiSectionLabel(FoundationR.string.ai_model_settings_section_folder)
             ModelFolderPanel(
                 directory = directory,
                 command = "adb shell cp /sdcard/Download/${uiState.models.firstOrNull()?.fileName.orEmpty()} $directory/"
@@ -396,7 +398,7 @@ private fun DownloadCachePanel(bytes: Long, enabled: Boolean, onClear: () -> Uni
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = stringResource(R.string.ai_model_settings_cache_title),
+                text = stringResource(FoundationR.string.ai_model_settings_cache_title),
                 color = TextBright,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
@@ -404,7 +406,7 @@ private fun DownloadCachePanel(bytes: Long, enabled: Boolean, onClear: () -> Uni
             )
             Text(
                 text = stringResource(
-                    R.string.ai_model_settings_cache_body,
+                    FoundationR.string.ai_model_settings_cache_body,
                     Formatter.formatShortFileSize(context, bytes)
                 ),
                 color = TextSubtle,
@@ -427,7 +429,7 @@ private fun DownloadCachePanel(bytes: Long, enabled: Boolean, onClear: () -> Uni
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = stringResource(R.string.ai_model_settings_cache_clear),
+                text = stringResource(FoundationR.string.ai_model_settings_cache_clear),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -451,7 +453,7 @@ private fun ImportProgressPanel(progress: Int) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = stringResource(R.string.ai_model_settings_importing, progress),
+            text = stringResource(FoundationR.string.ai_model_settings_importing, progress),
             color = AccentGreen,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
@@ -502,7 +504,7 @@ private fun ModelFolderPanel(directory: String, command: String) {
             }
         }
         Text(
-            text = stringResource(R.string.ai_model_settings_adb_hint),
+            text = stringResource(FoundationR.string.ai_model_settings_adb_hint),
             color = TextSubtle,
             fontSize = 12.sp,
             lineHeight = 16.sp,
@@ -551,28 +553,28 @@ private fun ModelRow(
 ) {
     val context = LocalContext.current
     val (statusRes, statusColor) = when {
-        !model.installed -> R.string.ai_model_settings_status_missing to TextSubtle
-        model.problem == ModelProblem.NO_VISION -> R.string.ai_model_settings_problem_no_vision to WarningAmber
-        model.problem == ModelProblem.NOT_LLM -> R.string.ai_model_settings_problem_not_llm to WarningAmber
-        model.problem == ModelProblem.UNREADABLE -> R.string.ai_model_settings_problem_unreadable to WarningAmber
-        model.unusable -> R.string.ai_model_settings_status_unusable to WarningAmber
-        model.active -> R.string.ai_model_settings_status_active to AccentGreen
-        else -> R.string.ai_model_settings_status_installed to TextBody
+        !model.installed -> FoundationR.string.ai_model_settings_status_missing to TextSubtle
+        model.problem == ModelProblem.NO_VISION -> FoundationR.string.ai_model_settings_problem_no_vision to WarningAmber
+        model.problem == ModelProblem.NOT_LLM -> FoundationR.string.ai_model_settings_problem_not_llm to WarningAmber
+        model.problem == ModelProblem.UNREADABLE -> FoundationR.string.ai_model_settings_problem_unreadable to WarningAmber
+        model.unusable -> FoundationR.string.ai_model_settings_status_unusable to WarningAmber
+        model.active -> FoundationR.string.ai_model_settings_status_active to AccentGreen
+        else -> FoundationR.string.ai_model_settings_status_installed to TextBody
     }
     val checksumRes = when {
-        checking -> R.string.ai_model_settings_checksum_checking
-        model.checksum == ModelChecksumState.VERIFIED -> R.string.ai_model_settings_checksum_ok
-        model.checksum == ModelChecksumState.OUTDATED -> R.string.ai_model_settings_checksum_outdated
+        checking -> FoundationR.string.ai_model_settings_checksum_checking
+        model.checksum == ModelChecksumState.VERIFIED -> FoundationR.string.ai_model_settings_checksum_ok
+        model.checksum == ModelChecksumState.OUTDATED -> FoundationR.string.ai_model_settings_checksum_outdated
         else -> null
     }
     val checksumColor = if (model.checksum == ModelChecksumState.OUTDATED) WarningAmber else AccentGreen
     val noteRes = when (model.note) {
-        CardAiModelNote.E4B -> R.string.ai_model_settings_note_e4b
-        CardAiModelNote.E2B -> R.string.ai_model_settings_note_e2b
-        CardAiModelNote.LFM3 -> R.string.ai_model_settings_note_lfm3
-        CardAiModelNote.MINICPM_V4 -> R.string.ai_model_settings_note_minicpm_v4
-        CardAiModelNote.QWEN35_VL -> R.string.ai_model_settings_note_qwen35_vl
-        CardAiModelNote.OTHER -> R.string.ai_model_settings_note_other.takeIf { model.problem == null }
+        CardAiModelNote.E4B -> FoundationR.string.ai_model_settings_note_e4b
+        CardAiModelNote.E2B -> FoundationR.string.ai_model_settings_note_e2b
+        CardAiModelNote.LFM3 -> FoundationR.string.ai_model_settings_note_lfm3
+        CardAiModelNote.MINICPM_V4 -> FoundationR.string.ai_model_settings_note_minicpm_v4
+        CardAiModelNote.QWEN35_VL -> FoundationR.string.ai_model_settings_note_qwen35_vl
+        CardAiModelNote.OTHER -> FoundationR.string.ai_model_settings_note_other.takeIf { model.problem == null }
     }
     val hasProblem = model.installed && (model.problem != null || model.unusable)
     val borderColor = when {
@@ -580,9 +582,9 @@ private fun ModelRow(
         hasProblem -> WarningAmber.copy(alpha = 0.3f)
         else -> AccentGreen.copy(alpha = 0.14f)
     }
-    val useLabel = stringResource(R.string.ai_model_settings_use)
+    val useLabel = stringResource(FoundationR.string.ai_model_settings_use)
     val downloadLabel = stringResource(
-        if (model.keptBytes > 0) R.string.ai_model_settings_resume else R.string.ai_model_settings_download
+        if (model.keptBytes > 0) FoundationR.string.ai_model_settings_resume else FoundationR.string.ai_model_settings_download
     )
     Surface(
         modifier = Modifier
@@ -698,7 +700,7 @@ private fun ModelRow(
                             )
                         ) {
                             Text(
-                                text = stringResource(R.string.ai_model_settings_update),
+                                text = stringResource(FoundationR.string.ai_model_settings_update),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -717,7 +719,7 @@ private fun ModelRow(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = stringResource(R.string.ai_model_settings_delete),
+                            text = stringResource(FoundationR.string.ai_model_settings_delete),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -785,7 +787,7 @@ private fun ModelDownloadProgress(progress: Int) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = stringResource(R.string.ai_model_settings_downloading, progress),
+            text = stringResource(FoundationR.string.ai_model_settings_downloading, progress),
             color = AccentGreen,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
@@ -897,12 +899,12 @@ private fun AiSettingsHeader(onBack: () -> Unit) {
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_ondeviceai_back),
-                contentDescription = stringResource(R.string.ai_model_settings_back),
+                contentDescription = stringResource(FoundationR.string.ai_model_settings_back),
                 tint = AccentGreen
             )
         }
         Text(
-            text = stringResource(R.string.ai_model_settings_title),
+            text = stringResource(FoundationR.string.ai_model_settings_title),
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(horizontal = 56.dp)

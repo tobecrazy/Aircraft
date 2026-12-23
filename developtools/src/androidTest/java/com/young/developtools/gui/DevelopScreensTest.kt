@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.Manifest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
@@ -40,55 +42,55 @@ class DevelopScreensTest {
     @Test
     fun developSettingsScreenRenders() {
         withScreen(DevelopSettingsActivity::class.java) { screen ->
-            assertTrue("develop settings title", screen.waitForText(R.string.develop_settings_title))
-            assertTrue("banner section", screen.waitForText(R.string.develop_settings_supper_banner_title))
+            assertTrue("develop settings title", screen.waitForText(FoundationR.string.develop_settings_title))
+            assertTrue("banner section", screen.waitForText(FoundationR.string.develop_settings_supper_banner_title))
         }
     }
 
     @Test
     fun onDeviceAiSettingsScreenRenders() {
         withScreen(OnDeviceAiSettingsActivity::class.java) { screen ->
-            assertTrue("ai model title", screen.waitForText(AiR.string.ai_model_settings_title))
-            assertTrue("ai model summary", screen.waitForText(AiR.string.ai_model_settings_summary))
+            assertTrue("ai model title", screen.waitForText(FoundationR.string.ai_model_settings_title))
+            assertTrue("ai model summary", screen.waitForText(FoundationR.string.ai_model_settings_summary))
         }
     }
 
     @Test
     fun onDeviceAiChatScreenRenders() {
         withScreen(OnDeviceAiChatActivity::class.java) { screen ->
-            assertTrue("ai chat title", screen.waitForText(AiR.string.ai_chat_title))
-            assertTrue("ai chat subtitle", screen.waitForText(AiR.string.ai_chat_subtitle))
+            assertTrue("ai chat title", screen.waitForText(FoundationR.string.ai_chat_title))
+            assertTrue("ai chat subtitle", screen.waitForText(FoundationR.string.ai_chat_subtitle))
         }
     }
 
     @Test
     fun assistantToolsScreenRenders() {
         withScreen(AndroidDevAssistantToolsActivity::class.java) { screen ->
-            assertTrue("assistant title", screen.waitForText(R.string.android_dev_assistant_tools_title))
+            assertTrue("assistant title", screen.waitForText(FoundationR.string.android_dev_assistant_tools_title))
         }
     }
 
     @Test
     fun appListScreenRenders() {
         withScreen(AppListActivity::class.java) { screen ->
-            assertTrue("installed apps title", screen.waitForText(R.string.develop_settings_assistant_apps_title))
+            assertTrue("installed apps title", screen.waitForText(FoundationR.string.develop_settings_assistant_apps_title))
         }
     }
 
     @Test
     fun apiDebugToolScreenRenders() {
         withScreen(ApiDebugToolActivity::class.java) { screen ->
-            assertTrue("api debug title", screen.waitForText(R.string.api_debug_tool_title))
+            assertTrue("api debug title", screen.waitForText(FoundationR.string.api_debug_tool_title))
         }
     }
 
     @Test
     fun apiDebugRejectsEmptyUrl() {
         withScreen(ApiDebugToolActivity::class.java) { screen ->
-            assertTrue("send action", screen.waitForText(R.string.api_debug_send_button))
+            assertTrue("send action", screen.waitForText(FoundationR.string.api_debug_send_button))
             assertTrue("send action must be clickable", screen.clickTag("btn_send"))
             // The validation gate answers without touching the network.
-            assertTrue("empty-url error", screen.waitForText(R.string.api_debug_error_empty_url))
+            assertTrue("empty-url error", screen.waitForText(FoundationR.string.api_debug_error_empty_url))
         }
     }
 
@@ -109,7 +111,7 @@ class DevelopScreensTest {
             assertTrue("history action must be clickable", screen.clickTagScrolling("btn_view_all_history"))
             val history = awaitResumed(ApiRequestHistoryActivity::class.java)
             try {
-                assertTrue("history title", history.waitForText(R.string.api_debug_history_page_title))
+                assertTrue("history title", history.waitForText(FoundationR.string.api_debug_history_page_title))
             } finally {
                 history.closeScreen()
             }
@@ -119,14 +121,14 @@ class DevelopScreensTest {
     @Test
     fun apiRequestHistoryScreenRenders() {
         withScreen(ApiRequestHistoryActivity::class.java) { screen ->
-            assertTrue("request history title", screen.waitForText(R.string.api_debug_history_page_title))
+            assertTrue("request history title", screen.waitForText(FoundationR.string.api_debug_history_page_title))
         }
     }
 
     @Test
     fun contactsScreenRenders() {
         withScreen(ContactsActivity::class.java) { screen ->
-            assertTrue("contacts title", screen.waitForText(R.string.develop_settings_assistant_module_contacts))
+            assertTrue("contacts title", screen.waitForText(FoundationR.string.develop_settings_assistant_module_contacts))
         }
     }
 
@@ -135,7 +137,7 @@ class DevelopScreensTest {
         withScreen(AppListActivity::class.java) { screen ->
             assertTrue("search field must be editable", screen.setText(AppListSearchTag, "zzz_no_such_app_zzz"))
             // The query is applied locally, so no package query has to succeed for this.
-            assertTrue("filtered empty state", screen.waitForText(R.string.develop_settings_assistant_apps_empty))
+            assertTrue("filtered empty state", screen.waitForText(FoundationR.string.develop_settings_assistant_apps_empty))
         }
     }
 
@@ -145,7 +147,7 @@ class DevelopScreensTest {
             assertTrue("pdf row must be clickable", screen.clickTagScrolling("btn_pdf_reader"))
             val reader = awaitResumed(PdfReaderActivity::class.java)
             try {
-                assertTrue("pdf reader empty hint", reader.waitForText(R.string.pdf_reader_empty_hint))
+                assertTrue("pdf reader empty hint", reader.waitForText(FoundationR.string.pdf_reader_empty_hint))
             } finally {
                 reader.closeScreen()
             }
@@ -158,7 +160,7 @@ class DevelopScreensTest {
             assertTrue("api debug row must be clickable", screen.clickTagScrolling("btn_api_debug"))
             val tool = awaitResumed(ApiDebugToolActivity::class.java)
             try {
-                assertTrue("api debug title", tool.waitForText(R.string.api_debug_tool_title))
+                assertTrue("api debug title", tool.waitForText(FoundationR.string.api_debug_tool_title))
             } finally {
                 tool.closeScreen()
             }
@@ -179,7 +181,7 @@ class DevelopScreensTest {
             assertTrue("system info card must be clickable", screen.clickTagScrolling("assistant_open_module_system_info"))
             val info = awaitResumed(DeviceInfoActivity::class.java)
             try {
-                assertTrue("device info title", info.waitForText(R.string.title_activity_device_info))
+                assertTrue("device info title", info.waitForText(FoundationR.string.title_activity_device_info))
             } finally {
                 info.closeScreen()
             }
@@ -194,7 +196,7 @@ class DevelopScreensTest {
             assertTrue("typed url must reach the field", screen.waitForText("not-a-url"))
             assertTrue("send action must be clickable", screen.clickTag("btn_send"))
             // Rejected before any request leaves the device.
-            assertTrue("invalid-url error", screen.waitForText(R.string.api_debug_error_invalid_url))
+            assertTrue("invalid-url error", screen.waitForText(FoundationR.string.api_debug_error_invalid_url))
         }
     }
 }

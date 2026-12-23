@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -144,7 +146,7 @@ class DevelopSettingsActivity : BaseAircraftActivity() {
         if (granted) {
             showQrToolNotification()
         } else {
-            ThemedMessage.makeText(this, R.string.develop_settings_notification_permission_denied, ThemedMessage.LENGTH_SHORT).show()
+            ThemedMessage.makeText(this, FoundationR.string.develop_settings_notification_permission_denied, ThemedMessage.LENGTH_SHORT).show()
         }
     }
 
@@ -199,29 +201,29 @@ class DevelopSettingsActivity : BaseAircraftActivity() {
         DevTools.onInvincibleChanged?.invoke(enabled)
         invincible = enabled
 
-        val msg = if (enabled) R.string.invincible_mode_on else R.string.invincible_mode_off
+        val msg = if (enabled) FoundationR.string.invincible_mode_on else FoundationR.string.invincible_mode_off
         ThemedMessage.makeText(this, msg, ThemedMessage.LENGTH_SHORT).show()
     }
 
     private fun showNotificationConfirmationDialog() {
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.develop_settings_notification_dialog_title)
-            .setMessage(R.string.develop_settings_notification_dialog_message)
-            .setPositiveButton(R.string.develop_settings_notification_dialog_ok) { _, _ ->
+            .setTitle(FoundationR.string.develop_settings_notification_dialog_title)
+            .setMessage(FoundationR.string.develop_settings_notification_dialog_message)
+            .setPositiveButton(FoundationR.string.develop_settings_notification_dialog_ok) { _, _ ->
                 createQrToolNotification()
             }
-            .setNegativeButton(R.string.history_cancel, null)
+            .setNegativeButton(FoundationR.string.history_cancel, null)
             .showThemed()
     }
 
     private fun showCrashConfirmationDialog() {
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.develop_settings_crash_dialog_title)
-            .setMessage(R.string.develop_settings_crash_dialog_message)
-            .setPositiveButton(R.string.develop_settings_crash_dialog_confirm) { _, _ ->
+            .setTitle(FoundationR.string.develop_settings_crash_dialog_title)
+            .setMessage(FoundationR.string.develop_settings_crash_dialog_message)
+            .setPositiveButton(FoundationR.string.develop_settings_crash_dialog_confirm) { _, _ ->
                 throw RuntimeException("Test Crash")
             }
-            .setNegativeButton(R.string.history_cancel, null)
+            .setNegativeButton(FoundationR.string.history_cancel, null)
             .showThemed()
     }
 
@@ -238,8 +240,8 @@ class DevelopSettingsActivity : BaseAircraftActivity() {
     }
 
     private fun showQrToolNotification() {
-        val appName = getString(R.string.app_name)
-        val message = getString(R.string.develop_settings_notification_message, appName)
+        val appName = getString(FoundationR.string.app_name)
+        val message = getString(FoundationR.string.develop_settings_notification_message, appName)
         val pendingIntent = PendingIntent.getActivity(
             this,
             QR_TOOL_NOTIFICATION_REQUEST_CODE,
@@ -251,16 +253,16 @@ class DevelopSettingsActivity : BaseAircraftActivity() {
         notificationManager.createNotificationChannel(
             NotificationChannel(
                 QR_TOOL_NOTIFICATION_CHANNEL_ID,
-                getString(R.string.develop_settings_notification_channel_name),
+                getString(FoundationR.string.develop_settings_notification_channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = getString(R.string.develop_settings_notification_channel_description)
+                description = getString(FoundationR.string.develop_settings_notification_channel_description)
             }
         )
 
         val notification = NotificationCompat.Builder(this, QR_TOOL_NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(getString(R.string.develop_settings_notification_title))
+            .setContentTitle(getString(FoundationR.string.develop_settings_notification_title))
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setContentIntent(pendingIntent)
@@ -303,7 +305,7 @@ internal fun DevelopSettingsScreen(
     val context = LocalContext.current
     // Resolved in composition so the focus-lost toast stays configuration-aware (lint).
     val transitionAppliedTemplate = stringResource(
-        R.string.develop_settings_supper_banner_transition_applied
+        FoundationR.string.develop_settings_supper_banner_transition_applied
     )
 
     Column(
@@ -330,7 +332,7 @@ internal fun DevelopSettingsScreen(
                 onVersionBadgeClick = onVersionBadgeClick
             )
 
-            SectionHeader(R.string.develop_settings_section_supper_banner, BannerAccent, BannerSectionLabel)
+            SectionHeader(FoundationR.string.develop_settings_section_supper_banner, BannerAccent, BannerSectionLabel)
 
             Surface(
                 modifier = Modifier
@@ -342,12 +344,12 @@ internal fun DevelopSettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     BadgePill(
-                        text = stringResource(R.string.develop_settings_supper_banner_badge),
+                        text = stringResource(FoundationR.string.develop_settings_supper_banner_badge),
                         tint = BannerSectionLabel
                     )
 
                     Text(
-                        text = stringResource(R.string.develop_settings_supper_banner_title),
+                        text = stringResource(FoundationR.string.develop_settings_supper_banner_title),
                         color = Color.White,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
@@ -356,7 +358,7 @@ internal fun DevelopSettingsScreen(
                     )
 
                     Text(
-                        text = stringResource(R.string.develop_settings_supper_banner_summary),
+                        text = stringResource(FoundationR.string.develop_settings_supper_banner_summary),
                         color = TextSubtle,
                         fontSize = 12.sp,
                         lineHeight = 15.sp,
@@ -426,13 +428,13 @@ internal fun DevelopSettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         LabeledSwitch(
-                            label = stringResource(R.string.develop_settings_supper_banner_auto_play),
+                            label = stringResource(FoundationR.string.develop_settings_supper_banner_auto_play),
                             checked = autoPlay,
                             onCheckedChange = { autoPlay = it },
                             modifier = Modifier.weight(1f)
                         )
                         LabeledSwitch(
-                            label = stringResource(R.string.develop_settings_supper_banner_show_info),
+                            label = stringResource(FoundationR.string.develop_settings_supper_banner_show_info),
                             checked = showInfo,
                             onCheckedChange = { showInfo = it },
                             modifier = Modifier.weight(1f)
@@ -445,7 +447,7 @@ internal fun DevelopSettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         LabeledSwitch(
-                            label = stringResource(R.string.develop_settings_supper_banner_show_indicator),
+                            label = stringResource(FoundationR.string.develop_settings_supper_banner_show_indicator),
                             checked = showIndicator,
                             onCheckedChange = { showIndicator = it },
                             modifier = Modifier.weight(1f)
@@ -470,7 +472,7 @@ internal fun DevelopSettingsScreen(
                 }
             }
 
-            SectionHeader(R.string.develop_settings_section_gameplay, AccentGreen, SectionLabel)
+            SectionHeader(FoundationR.string.develop_settings_section_gameplay, AccentGreen, SectionLabel)
 
             Surface(
                 modifier = Modifier
@@ -495,14 +497,14 @@ internal fun DevelopSettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.develop_settings_invincible_title),
+                                text = stringResource(FoundationR.string.develop_settings_invincible_title),
                                 color = Color.White,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace
                             )
                             Text(
-                                text = stringResource(R.string.develop_settings_invincible_description),
+                                text = stringResource(FoundationR.string.develop_settings_invincible_description),
                                 color = TextSubtle,
                                 fontSize = 12.sp,
                                 lineHeight = 15.sp,
@@ -518,7 +520,7 @@ internal fun DevelopSettingsScreen(
                         )
                     }
                     Text(
-                        text = stringResource(R.string.develop_settings_invincible_hint),
+                        text = stringResource(FoundationR.string.develop_settings_invincible_hint),
                         color = HintMuted,
                         fontSize = 11.sp,
                         lineHeight = 14.sp,
@@ -528,7 +530,7 @@ internal fun DevelopSettingsScreen(
                 }
             }
 
-            SectionHeader(R.string.develop_settings_section_tools, ToolsAccent, ToolsSectionLabel)
+            SectionHeader(FoundationR.string.develop_settings_section_tools, ToolsAccent, ToolsSectionLabel)
 
             Surface(
                 modifier = Modifier
@@ -541,14 +543,14 @@ internal fun DevelopSettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Text(
-                        text = stringResource(R.string.internal_tools_card_title),
+                        text = stringResource(FoundationR.string.internal_tools_card_title),
                         color = Color.White,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
                     )
                     Text(
-                        text = stringResource(R.string.internal_tools_card_summary),
+                        text = stringResource(FoundationR.string.internal_tools_card_summary),
                         color = TextSubtle,
                         fontSize = 12.sp,
                         lineHeight = 15.sp,
@@ -558,64 +560,64 @@ internal fun DevelopSettingsScreen(
 
                     // Each row names its own tool, so the panel header stays a neutral group label.
                     InternalToolRow(
-                        titleRes = R.string.internal_tool_rich_text_title,
-                        summaryRes = R.string.internal_tool_rich_text_summary,
+                        titleRes = FoundationR.string.internal_tool_rich_text_title,
+                        summaryRes = FoundationR.string.internal_tool_rich_text_summary,
                         onClick = onOpenRichText,
                         modifier = Modifier.testTag("btn_test_rich_text")
                     )
                     ToolRowDivider()
                     InternalToolRow(
-                        titleRes = R.string.pdf_reader_button,
-                        summaryRes = R.string.pdf_reader_summary,
+                        titleRes = FoundationR.string.pdf_reader_button,
+                        summaryRes = FoundationR.string.pdf_reader_summary,
                         onClick = onOpenPdfReader,
                         modifier = Modifier.testTag("btn_pdf_reader")
                     )
                     ToolRowDivider()
                     InternalToolRow(
-                        titleRes = R.string.develop_settings_notification_button,
-                        summaryRes = R.string.develop_settings_notification_summary,
+                        titleRes = FoundationR.string.develop_settings_notification_button,
+                        summaryRes = FoundationR.string.develop_settings_notification_summary,
                         onClick = onNotificationTest,
                         modifier = Modifier.testTag("btn_notification")
                     )
                     ToolRowDivider()
                     InternalToolRow(
-                        titleRes = R.string.develop_settings_camera_scan_button,
-                        summaryRes = R.string.develop_settings_camera_scan_summary,
+                        titleRes = FoundationR.string.develop_settings_camera_scan_button,
+                        summaryRes = FoundationR.string.develop_settings_camera_scan_summary,
                         onClick = onOpenCameraScan,
                         modifier = Modifier.testTag("btn_camera_scan")
                     )
                     ToolRowDivider()
                     InternalToolRow(
-                        titleRes = R.string.develop_settings_card_scan_button,
-                        summaryRes = R.string.develop_settings_card_scan_summary,
+                        titleRes = FoundationR.string.develop_settings_card_scan_button,
+                        summaryRes = FoundationR.string.develop_settings_card_scan_summary,
                         onClick = onOpenCardScan,
                         modifier = Modifier.testTag("btn_card_scan")
                     )
                     ToolRowDivider()
                     InternalToolRow(
-                        titleRes = R.string.internal_tool_nfc_title,
-                        summaryRes = R.string.internal_tool_nfc_summary,
+                        titleRes = FoundationR.string.internal_tool_nfc_title,
+                        summaryRes = FoundationR.string.internal_tool_nfc_summary,
                         onClick = onOpenNfc,
                         modifier = Modifier.testTag("btn_nfc_card")
                     )
                     ToolRowDivider()
                     InternalToolRow(
-                        titleRes = R.string.internal_tool_nfc_tag_title,
-                        summaryRes = R.string.internal_tool_nfc_tag_summary,
+                        titleRes = FoundationR.string.internal_tool_nfc_tag_title,
+                        summaryRes = FoundationR.string.internal_tool_nfc_tag_summary,
                         onClick = onOpenNfcTag,
                         modifier = Modifier.testTag("btn_nfc_tag")
                     )
                     ToolRowDivider()
                     InternalToolRow(
-                        titleRes = R.string.develop_settings_api_debug_button,
-                        summaryRes = R.string.develop_settings_api_debug_summary,
+                        titleRes = FoundationR.string.develop_settings_api_debug_button,
+                        summaryRes = FoundationR.string.develop_settings_api_debug_summary,
                         onClick = onOpenApiDebug,
                         modifier = Modifier.testTag("btn_api_debug")
                     )
                 }
             }
 
-            SectionHeader(R.string.develop_settings_section_danger, DangerRed, Color(0xFFFF9EA8))
+            SectionHeader(FoundationR.string.develop_settings_section_danger, DangerRed, Color(0xFFFF9EA8))
 
             Surface(
                 modifier = Modifier
@@ -627,11 +629,11 @@ internal fun DevelopSettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     BadgePill(
-                        text = stringResource(R.string.develop_settings_danger_badge),
+                        text = stringResource(FoundationR.string.develop_settings_danger_badge),
                         tint = DangerBadgeText
                     )
                     Text(
-                        text = stringResource(R.string.develop_settings_crash_title),
+                        text = stringResource(FoundationR.string.develop_settings_crash_title),
                         color = Color.White,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
@@ -639,7 +641,7 @@ internal fun DevelopSettingsScreen(
                         modifier = Modifier.padding(top = 10.dp)
                     )
                     Text(
-                        text = stringResource(R.string.develop_settings_crash_summary),
+                        text = stringResource(FoundationR.string.develop_settings_crash_summary),
                         color = CrashSummary,
                         fontSize = 12.sp,
                         lineHeight = 15.sp,
@@ -647,7 +649,7 @@ internal fun DevelopSettingsScreen(
                         modifier = Modifier.padding(top = 6.dp)
                     )
                     RejectButton(
-                        textRes = R.string.test_crash,
+                        textRes = FoundationR.string.test_crash,
                         onClick = onTestCrash,
                         modifier = Modifier
                             .padding(top = 14.dp)
@@ -661,8 +663,8 @@ internal fun DevelopSettingsScreen(
 
 /** Same 7-item set as the legacy setupSupperBanner(): five local backgrounds + two network images. */
 private fun buildBannerItems(context: android.content.Context): List<SupperBannerItem> {
-    val localDescription = context.getString(R.string.develop_settings_supper_banner_local_description)
-    val networkDescription = context.getString(R.string.develop_settings_supper_banner_network_description)
+    val localDescription = context.getString(FoundationR.string.develop_settings_supper_banner_local_description)
+    val networkDescription = context.getString(FoundationR.string.develop_settings_supper_banner_network_description)
     return listOf(
         "background.jpg" to R.drawable.background,
         "background_1.jpg" to R.drawable.background_1,
@@ -706,12 +708,12 @@ private fun DevelopHeader(onBack: () -> Unit) {
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_header_back),
-                contentDescription = stringResource(R.string.history_cancel),
+                contentDescription = stringResource(FoundationR.string.history_cancel),
                 tint = AccentGreen
             )
         }
         Text(
-            text = stringResource(R.string.develop_settings_title),
+            text = stringResource(FoundationR.string.develop_settings_title),
             modifier = Modifier.align(Alignment.Center),
             color = AccentGreen,
             fontSize = 16.sp,
@@ -732,10 +734,10 @@ private fun HeroPanel(invincible: Boolean, onVersionBadgeClick: () -> Unit) {
             .padding(horizontal = 18.dp, vertical = 18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BadgePill(text = stringResource(R.string.develop_settings_debug_badge), tint = AccentGreen)
+            BadgePill(text = stringResource(FoundationR.string.develop_settings_debug_badge), tint = AccentGreen)
             Spacer(modifier = Modifier.width(8.dp))
             BadgePill(
-                text = stringResource(R.string.device_info_fmt_version, DevTools.hostVersionName(LocalContext.current)),
+                text = stringResource(FoundationR.string.device_info_fmt_version, DevTools.hostVersionName(LocalContext.current)),
                 tint = TextBright,
                 onClick = onVersionBadgeClick,
                 modifier = Modifier.testTag("version_badge")
@@ -743,7 +745,7 @@ private fun HeroPanel(invincible: Boolean, onVersionBadgeClick: () -> Unit) {
         }
 
         Text(
-            text = stringResource(R.string.develop_settings_title),
+            text = stringResource(FoundationR.string.develop_settings_title),
             color = Color.White,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
@@ -752,7 +754,7 @@ private fun HeroPanel(invincible: Boolean, onVersionBadgeClick: () -> Unit) {
         )
 
         Text(
-            text = stringResource(R.string.develop_settings_banner_summary),
+            text = stringResource(FoundationR.string.develop_settings_banner_summary),
             color = TextBody,
             fontSize = 13.sp,
             lineHeight = 17.sp,
@@ -776,7 +778,7 @@ private fun HeroPanel(invincible: Boolean, onVersionBadgeClick: () -> Unit) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.develop_settings_runtime_label),
+                    text = stringResource(FoundationR.string.develop_settings_runtime_label),
                     color = RuntimeLabel,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -786,9 +788,9 @@ private fun HeroPanel(invincible: Boolean, onVersionBadgeClick: () -> Unit) {
                 Text(
                     text = stringResource(
                         if (invincible) {
-                            R.string.develop_settings_invincible_runtime_on
+                            FoundationR.string.develop_settings_invincible_runtime_on
                         } else {
-                            R.string.develop_settings_invincible_runtime_off
+                            FoundationR.string.develop_settings_invincible_runtime_off
                         }
                     ),
                     color = Color.White,
@@ -803,9 +805,9 @@ private fun HeroPanel(invincible: Boolean, onVersionBadgeClick: () -> Unit) {
             Text(
                 text = stringResource(
                     if (active) {
-                        R.string.develop_settings_invincible_status_on
+                        FoundationR.string.develop_settings_invincible_status_on
                     } else {
-                        R.string.develop_settings_invincible_status_off
+                        FoundationR.string.develop_settings_invincible_status_off
                     }
                 ),
                 color = Color.White,
@@ -940,7 +942,7 @@ private fun EffectDropdown(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.develop_settings_supper_banner_effect),
+                    text = stringResource(FoundationR.string.develop_settings_supper_banner_effect),
                     color = TextBright,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
@@ -980,17 +982,17 @@ private fun EffectDropdown(
 }
 
 private fun effectLabel(effect: SupperBannerEffect): Int = when (effect) {
-    SupperBannerEffect.NONE -> R.string.develop_settings_supper_banner_effect_none
-    SupperBannerEffect.FADE -> R.string.develop_settings_supper_banner_effect_fade
-    SupperBannerEffect.ZOOM_OUT -> R.string.develop_settings_supper_banner_effect_zoom_out
-    SupperBannerEffect.DEPTH -> R.string.develop_settings_supper_banner_effect_depth
-    SupperBannerEffect.CUBE -> R.string.develop_settings_supper_banner_effect_cube
-    SupperBannerEffect.ROTATION_GATE -> R.string.develop_settings_supper_banner_effect_rotation_gate
-    SupperBannerEffect.COVERFLOW -> R.string.develop_settings_supper_banner_effect_coverflow
-    SupperBannerEffect.STACK -> R.string.develop_settings_supper_banner_effect_stack
-    SupperBannerEffect.PARALLAX -> R.string.develop_settings_supper_banner_effect_parallax
-    SupperBannerEffect.ACCORDION -> R.string.develop_settings_supper_banner_effect_accordion
-    SupperBannerEffect.SHADER -> R.string.develop_settings_supper_banner_effect_shader
+    SupperBannerEffect.NONE -> FoundationR.string.develop_settings_supper_banner_effect_none
+    SupperBannerEffect.FADE -> FoundationR.string.develop_settings_supper_banner_effect_fade
+    SupperBannerEffect.ZOOM_OUT -> FoundationR.string.develop_settings_supper_banner_effect_zoom_out
+    SupperBannerEffect.DEPTH -> FoundationR.string.develop_settings_supper_banner_effect_depth
+    SupperBannerEffect.CUBE -> FoundationR.string.develop_settings_supper_banner_effect_cube
+    SupperBannerEffect.ROTATION_GATE -> FoundationR.string.develop_settings_supper_banner_effect_rotation_gate
+    SupperBannerEffect.COVERFLOW -> FoundationR.string.develop_settings_supper_banner_effect_coverflow
+    SupperBannerEffect.STACK -> FoundationR.string.develop_settings_supper_banner_effect_stack
+    SupperBannerEffect.PARALLAX -> FoundationR.string.develop_settings_supper_banner_effect_parallax
+    SupperBannerEffect.ACCORDION -> FoundationR.string.develop_settings_supper_banner_effect_accordion
+    SupperBannerEffect.SHADER -> FoundationR.string.develop_settings_supper_banner_effect_shader
 }
 
 @Composable
@@ -1004,7 +1006,7 @@ private fun TransitionField(
         value = value,
         onValueChange = { input -> onValueChange(input.filter(Char::isDigit)) },
         modifier = modifier.onFocusChanged { focus -> if (!focus.isFocused) onFocusLost() },
-        placeholder = { Text(stringResource(R.string.develop_settings_supper_banner_transition_hint)) },
+        placeholder = { Text(stringResource(FoundationR.string.develop_settings_supper_banner_transition_hint)) },
         singleLine = true,
         textStyle = androidx.compose.ui.text.TextStyle(
             color = Color.White,

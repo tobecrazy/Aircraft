@@ -1,5 +1,7 @@
 package com.young.ondeviceai.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
@@ -313,12 +315,12 @@ private fun ChatTopBar(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_ondeviceai_back),
-                contentDescription = stringResource(R.string.ai_model_settings_back),
+                contentDescription = stringResource(FoundationR.string.ai_model_settings_back),
                 tint = if (uiState.isGenerating) TextSubtle.copy(alpha = 0.4f) else AccentGreen
             )
         }
         Text(
-            text = stringResource(R.string.ai_chat_title),
+            text = stringResource(FoundationR.string.ai_chat_title),
             color = AccentGreen,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
@@ -337,7 +339,7 @@ private fun ChatTopBar(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_ai_chat_tune),
-                contentDescription = stringResource(R.string.ai_chat_config_title),
+                contentDescription = stringResource(FoundationR.string.ai_chat_config_title),
                 tint = TextBody
             )
         }
@@ -350,7 +352,7 @@ private fun ChatTopBar(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_ai_chat_history),
-                contentDescription = stringResource(R.string.ai_chat_history_title),
+                contentDescription = stringResource(FoundationR.string.ai_chat_history_title),
                 tint = TextBright
             )
         }
@@ -406,7 +408,7 @@ private fun SkillChipRow(
         // Metadata is not a gate; only a text-only model has something to warn about.
         if (uiState.hasModel && !uiState.modelHasVision) {
             Text(
-                text = stringResource(R.string.ai_chat_skill_no_vision),
+                text = stringResource(FoundationR.string.ai_chat_skill_no_vision),
                 color = TextSubtle,
                 fontSize = 11.sp,
                 lineHeight = 15.sp,
@@ -440,7 +442,7 @@ private fun ChatModelRow(
             modifier = Modifier.testTag("btn_chat_model")
         ) {
             Text(
-                text = stringResource(R.string.ai_chat_model_label) + ": " +
+                text = stringResource(FoundationR.string.ai_chat_model_label) + ": " +
                     (uiState.chatModelName?.removeSuffix(MODEL_SUFFIX) ?: "-") + "  ▾",
                 color = TextSubtle,
                 fontSize = 12.sp,
@@ -480,7 +482,7 @@ private fun ChatEmptyState(uiState: OnDeviceAiChatUiState) {
     ) {
         Spacer(modifier = Modifier.weight(1f))
         Text(
-            text = stringResource(R.string.ai_chat_title),
+            text = stringResource(FoundationR.string.ai_chat_title),
             color = TextBright,
             fontSize = 38.sp,
             lineHeight = 44.sp,
@@ -490,7 +492,7 @@ private fun ChatEmptyState(uiState: OnDeviceAiChatUiState) {
         )
         Spacer(modifier = Modifier.height(14.dp))
         Text(
-            text = stringResource(R.string.ai_chat_subtitle),
+            text = stringResource(FoundationR.string.ai_chat_subtitle),
             color = TextSubtle,
             fontSize = 15.sp,
             lineHeight = 22.sp,
@@ -500,7 +502,7 @@ private fun ChatEmptyState(uiState: OnDeviceAiChatUiState) {
             Spacer(modifier = Modifier.height(22.dp))
             Text(
                 text = stringResource(
-                    if (uiState.isSupported) R.string.ai_chat_no_model else R.string.ai_model_settings_unsupported
+                    if (uiState.isSupported) FoundationR.string.ai_chat_no_model else FoundationR.string.ai_model_settings_unsupported
                 ),
                 color = FlashCritical,
                 fontSize = 12.sp,
@@ -576,7 +578,7 @@ private fun ChatTurnList(turns: List<ChatTurn>, onOpenQrDetails: (String) -> Uni
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_ai_chat_arrow_down),
-                    contentDescription = stringResource(R.string.ai_chat_jump_latest),
+                    contentDescription = stringResource(FoundationR.string.ai_chat_jump_latest),
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -600,7 +602,7 @@ private fun QrCodeImage(content: String, onClick: () -> Unit) {
             .clip(QrShape)
             .clickable(
                 role = Role.Button,
-                onClickLabel = stringResource(R.string.ai_chat_qr_open_details),
+                onClickLabel = stringResource(FoundationR.string.ai_chat_qr_open_details),
                 onClick = onClick
             )
     ) {
@@ -614,7 +616,7 @@ private fun QrCodeImage(content: String, onClick: () -> Unit) {
         } else {
             Image(
                 bitmap = bitmap.asImageBitmap(),
-                contentDescription = stringResource(R.string.ai_chat_qr_code),
+                contentDescription = stringResource(FoundationR.string.ai_chat_qr_code),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .size(200.dp)
@@ -694,7 +696,7 @@ private fun ChatBubble(turn: ChatTurn, onOpenQrDetails: (String) -> Unit) {
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = stringResource(R.string.ai_chat_thinking),
+                        text = stringResource(FoundationR.string.ai_chat_thinking),
                         color = TextSubtle,
                         fontSize = 13.sp,
                         fontFamily = FontFamily.Monospace
@@ -764,7 +766,7 @@ private fun ChatComposer(
                         Box(contentAlignment = Alignment.CenterStart) {
                             if (uiState.draft.isEmpty()) {
                                 Text(
-                                    text = stringResource(R.string.ai_chat_input_hint),
+                                    text = stringResource(FoundationR.string.ai_chat_input_hint),
                                     color = TextSubtle,
                                     fontSize = 15.sp
                                 )
@@ -776,7 +778,7 @@ private fun ChatComposer(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircleIconButton(
                         iconRes = R.drawable.ic_ai_chat_plus,
-                        description = stringResource(R.string.ai_chat_attach),
+                        description = stringResource(FoundationR.string.ai_chat_attach),
                         // A text-only chat model cannot read the image at all.
                         enabled = uiState.hasModel && uiState.isSupported &&
                             uiState.modelHasVision && !uiState.isGenerating,
@@ -788,7 +790,7 @@ private fun ChatComposer(
                     if (uiState.isGenerating) {
                         CircleIconButton(
                             iconRes = R.drawable.ic_ai_chat_stop,
-                            description = stringResource(R.string.ai_chat_stop),
+                            description = stringResource(FoundationR.string.ai_chat_stop),
                             enabled = true,
                             filled = true,
                             tag = "btn_ai_chat_stop",
@@ -797,7 +799,7 @@ private fun ChatComposer(
                     } else {
                         CircleIconButton(
                             iconRes = R.drawable.ic_ai_chat_send,
-                            description = stringResource(R.string.ai_chat_send),
+                            description = stringResource(FoundationR.string.ai_chat_send),
                             enabled = uiState.canSend,
                             filled = true,
                             tag = "btn_ai_chat_send",
@@ -849,7 +851,7 @@ private fun AttachmentPreview(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_ai_chat_close),
-                contentDescription = stringResource(R.string.ai_chat_remove_image),
+                contentDescription = stringResource(FoundationR.string.ai_chat_remove_image),
                 tint = TextSubtle,
                 modifier = Modifier.size(16.dp)
             )

@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -98,7 +100,7 @@ fun GameHudOverlay(
         )
         Box(modifier = Modifier.align(Alignment.TopEnd).padding(top = 84.dp, end = 18.dp)) {
             Text(
-                text = stringResource(R.string.game_hud_pause),
+                text = stringResource(FoundationR.string.game_hud_pause),
                 color = accent,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -156,7 +158,7 @@ private fun MissionBriefingCard(
             .padding(start = 18.dp, top = 14.dp, end = 18.dp, bottom = 14.dp)
     ) {
         Text(
-            text = stringResource(R.string.game_hud_tip_badge),
+            text = stringResource(FoundationR.string.game_hud_tip_badge),
             color = Color(0xFFF3FFF8),
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
@@ -170,7 +172,7 @@ private fun MissionBriefingCard(
                 .padding(start = 10.dp, top = 5.dp, end = 10.dp, bottom = 5.dp)
         )
         Text(
-            text = stringResource(R.string.game_hud_tip_title),
+            text = stringResource(FoundationR.string.game_hud_tip_title),
             color = Color(0xFFF0FFF7),
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
@@ -181,7 +183,7 @@ private fun MissionBriefingCard(
                 .fillMaxWidth()
         )
         Text(
-            text = stringResource(R.string.game_hud_tip_subtitle),
+            text = stringResource(FoundationR.string.game_hud_tip_subtitle),
             color = Color.White.copy(alpha = 0xB8 / 255f),
             fontSize = 12.sp,
             fontFamily = FontFamily.Monospace,
@@ -265,7 +267,7 @@ private fun PauseOverlay(
                     .padding(24.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.game_hud_pause_badge),
+                    text = stringResource(FoundationR.string.game_hud_pause_badge),
                     color = Color(0xFFD6FFE9),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -282,7 +284,7 @@ private fun PauseOverlay(
                         .padding(start = 12.dp, top = 6.dp, end = 12.dp, bottom = 6.dp)
                 )
                 Text(
-                    text = stringResource(R.string.pause_title),
+                    text = stringResource(FoundationR.string.pause_title),
                     color = Color(0xFFF4FFF9),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
@@ -294,7 +296,7 @@ private fun PauseOverlay(
                         .fillMaxWidth()
                 )
                 Text(
-                    text = stringResource(R.string.game_hud_pause_summary),
+                    text = stringResource(FoundationR.string.game_hud_pause_summary),
                     color = Color(0xB8E0C8),
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center,
@@ -315,7 +317,7 @@ private fun PauseOverlay(
                         .heightIn(min = 50.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.pause_resume),
+                        text = stringResource(FoundationR.string.pause_resume),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -334,7 +336,7 @@ private fun PauseOverlay(
                         .heightIn(min = 50.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.pause_quit),
+                        text = stringResource(FoundationR.string.pause_quit),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )

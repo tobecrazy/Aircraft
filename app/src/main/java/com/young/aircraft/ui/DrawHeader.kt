@@ -1,5 +1,7 @@
 package com.young.aircraft.ui
 
+import com.young.foundation.R as FoundationR
+
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -105,7 +107,7 @@ class DrawHeader(
             labelPaint
         )
         canvas.drawText(
-            context.getString(R.string.level, gameView.level.toString()),
+            context.getString(FoundationR.string.level, gameView.level.toString()),
             leftCard.left + ScreenUtils.dpToPx(context, 12.0f),
             leftCard.top + ScreenUtils.dpToPx(context, 38.0f),
             titlePaint
@@ -115,7 +117,7 @@ class DrawHeader(
             else Color.parseColor(AircraftConstants.HudColors.VALUE_LIGHT)
         canvas.drawText(
             context.getString(
-                R.string.kills_count,
+                FoundationR.string.kills_count,
                 gameView.enemiesDestroyedThisLevel,
                 requiredKills
             ),
@@ -137,7 +139,7 @@ class DrawHeader(
             labelPaint
         )
         canvas.drawText(
-            context.getString(R.string.time_remaining, remainingSec),
+            context.getString(FoundationR.string.time_remaining, remainingSec),
             timerCard.centerX(),
             timerCard.top + ScreenUtils.dpToPx(context, 34.0f),
             emphasisPaint

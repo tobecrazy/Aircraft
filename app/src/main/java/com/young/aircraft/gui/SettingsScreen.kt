@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -135,7 +137,7 @@ fun SettingsScreen(
     onThemeSelected: (String) -> Unit = {}
 ) {
     Column(modifier = modifier.fillMaxSize().background(ScreenBg)) {
-        SettingsHeader(title = stringResource(R.string.title_activity_settings), onBack = onBack)
+        SettingsHeader(title = stringResource(FoundationR.string.title_activity_settings), onBack = onBack)
         Box(Modifier.fillMaxWidth().height(1.dp).background(DividerGreen))
         Column(
             modifier = Modifier
@@ -150,58 +152,58 @@ fun SettingsScreen(
             ) {
                 HeroCard(state)
                 NavRow(
-                    title = stringResource(R.string.game_settings_title),
-                    summary = stringResource(R.string.game_settings_summary),
+                    title = stringResource(FoundationR.string.game_settings_title),
+                    summary = stringResource(FoundationR.string.game_settings_summary),
                     topMargin = 16,
                     onClick = { onNavigate(SettingsDestination.GAME_SETTINGS) }
                 )
                 ThemeCard(state.theme, onThemeSelected)
                 SectionLabel(
-                    label = stringResource(R.string.settings_support_header),
+                    label = stringResource(FoundationR.string.settings_support_header),
                     topMargin = 22,
                     startContent = {
-                        SmallChip(text = stringResource(R.string.other_settings_header))
+                        SmallChip(text = stringResource(FoundationR.string.other_settings_header))
                     }
                 )
                 NavRow(
-                    title = stringResource(R.string.language_settings_title),
-                    summary = stringResource(R.string.language_settings_summary),
+                    title = stringResource(FoundationR.string.language_settings_title),
+                    summary = stringResource(FoundationR.string.language_settings_summary),
                     topMargin = 10,
                     onClick = { onNavigate(SettingsDestination.LANGUAGE) }
                 )
                 NavRow(
-                    title = stringResource(R.string.device_info_title),
-                    summary = stringResource(R.string.device_info_summary),
+                    title = stringResource(FoundationR.string.device_info_title),
+                    summary = stringResource(FoundationR.string.device_info_summary),
                     topMargin = 10,
                     onClick = { onNavigate(SettingsDestination.DEVICE_INFO) }
                 )
                 NavRow(
-                    title = stringResource(R.string.qr_code_tool_title),
-                    summary = stringResource(R.string.qr_code_tool_summary),
+                    title = stringResource(FoundationR.string.qr_code_tool_title),
+                    summary = stringResource(FoundationR.string.qr_code_tool_summary),
                     onClick = { onNavigate(SettingsDestination.QR_CODE_TOOL) }
                 )
                 NavRow(
-                    title = stringResource(R.string.on_device_ai_model_title),
-                    summary = stringResource(R.string.on_device_ai_model_summary),
+                    title = stringResource(FoundationR.string.on_device_ai_model_title),
+                    summary = stringResource(FoundationR.string.on_device_ai_model_summary),
                     onClick = { onNavigate(SettingsDestination.ON_DEVICE_AI_MODEL) }
                 )
                 NavRow(
-                    title = stringResource(R.string.flashlight_title),
-                    summary = stringResource(R.string.flashlight_summary),
+                    title = stringResource(FoundationR.string.flashlight_title),
+                    summary = stringResource(FoundationR.string.flashlight_summary),
                     onClick = { onNavigate(SettingsDestination.FLASHLIGHT) }
                 )
                 NavRow(
-                    title = stringResource(R.string.puzzle_game_title),
-                    summary = stringResource(R.string.puzzle_game_summary),
+                    title = stringResource(FoundationR.string.puzzle_game_title),
+                    summary = stringResource(FoundationR.string.puzzle_game_summary),
                     onClick = { onNavigate(SettingsDestination.PUZZLE) }
                 )
                 NavRow(
-                    title = stringResource(R.string.clear_cache_title),
-                    summary = stringResource(R.string.clear_cache_summary),
+                    title = stringResource(FoundationR.string.clear_cache_title),
+                    summary = stringResource(FoundationR.string.clear_cache_summary),
                     onClick = onClearCache
                 ) {
                     Text(
-                        text = stringResource(R.string.clear_cache_chip),
+                        text = stringResource(FoundationR.string.clear_cache_chip),
                         color = DangerText,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -215,12 +217,12 @@ fun SettingsScreen(
                 }
                 if (state.showDevelopSettings) {
                     NavRow(
-                        title = stringResource(R.string.develop_settings_title),
-                        summary = stringResource(R.string.develop_settings_summary),
+                        title = stringResource(FoundationR.string.develop_settings_title),
+                        summary = stringResource(FoundationR.string.develop_settings_summary),
                         onClick = { onNavigate(SettingsDestination.DEVELOP_SETTINGS) }
                     ) {
                         Text(
-                            text = stringResource(R.string.develop_settings_debug_badge),
+                            text = stringResource(FoundationR.string.develop_settings_debug_badge),
                             color = DangerText,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -234,12 +236,12 @@ fun SettingsScreen(
                         Chevron(Modifier.padding(start = 12.dp))
                     }
                     NavRow(
-                        title = stringResource(R.string.develop_settings_assistant_tools_button),
-                        summary = stringResource(R.string.android_dev_assistant_tools_summary),
+                        title = stringResource(FoundationR.string.develop_settings_assistant_tools_button),
+                        summary = stringResource(FoundationR.string.android_dev_assistant_tools_summary),
                         onClick = { onNavigate(SettingsDestination.ASSISTANT_TOOLS) }
                     ) {
                         Text(
-                            text = stringResource(R.string.develop_settings_debug_badge),
+                            text = stringResource(FoundationR.string.develop_settings_debug_badge),
                             color = DangerText,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -254,31 +256,31 @@ fun SettingsScreen(
                     }
                 }
                 SectionLabel(
-                    label = stringResource(R.string.settings_project_header),
+                    label = stringResource(FoundationR.string.settings_project_header),
                     topMargin = 22,
                     startContent = {
-                        SmallChip(text = stringResource(R.string.about_us_title))
+                        SmallChip(text = stringResource(FoundationR.string.about_us_title))
                     }
                 )
                 NavRow(
-                    title = stringResource(R.string.about_aircraft_title),
-                    summary = stringResource(R.string.about_aircraft_summary),
+                    title = stringResource(FoundationR.string.about_aircraft_title),
+                    summary = stringResource(FoundationR.string.about_aircraft_summary),
                     topMargin = 10,
                     onClick = { onNavigate(SettingsDestination.ABOUT_AIRCRAFT) }
                 )
                 NavRow(
-                    title = stringResource(R.string.about_me_title),
-                    summary = stringResource(R.string.about_me_summary),
+                    title = stringResource(FoundationR.string.about_me_title),
+                    summary = stringResource(FoundationR.string.about_me_summary),
                     onClick = { onNavigate(SettingsDestination.ABOUT_ME) }
                 )
                 NavRow(
-                    title = stringResource(R.string.privacy_policy_title),
-                    summary = stringResource(R.string.privacy_policy_summary),
+                    title = stringResource(FoundationR.string.privacy_policy_title),
+                    summary = stringResource(FoundationR.string.privacy_policy_summary),
                     onClick = { onNavigate(SettingsDestination.PRIVACY_POLICY) }
                 )
                 NavRow(
-                    title = stringResource(R.string.privacy_data_title),
-                    summary = stringResource(R.string.privacy_data_summary),
+                    title = stringResource(FoundationR.string.privacy_data_title),
+                    summary = stringResource(FoundationR.string.privacy_data_summary),
                     bottomMargin = 20,
                     onClick = { onNavigate(SettingsDestination.DATA_AND_PRIVACY) }
                 )
@@ -288,20 +290,20 @@ fun SettingsScreen(
 }
 
 private val ThemeOptions = listOf(
-    SettingsRepository.THEME_GREEN to R.string.theme_green,
-    SettingsRepository.THEME_BLUE to R.string.theme_blue,
-    SettingsRepository.THEME_PURPLE to R.string.theme_purple,
-    SettingsRepository.THEME_YELLOW to R.string.theme_yellow,
-    SettingsRepository.THEME_RED to R.string.theme_red,
-    SettingsRepository.THEME_DYNAMIC to R.string.theme_dynamic
+    SettingsRepository.THEME_GREEN to FoundationR.string.theme_green,
+    SettingsRepository.THEME_BLUE to FoundationR.string.theme_blue,
+    SettingsRepository.THEME_PURPLE to FoundationR.string.theme_purple,
+    SettingsRepository.THEME_YELLOW to FoundationR.string.theme_yellow,
+    SettingsRepository.THEME_RED to FoundationR.string.theme_red,
+    SettingsRepository.THEME_DYNAMIC to FoundationR.string.theme_dynamic
 )
 
 @Composable
 private fun ThemeCard(selectedTheme: String, onSelected: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val selectedLabel = ThemeOptions.firstOrNull { it.first == selectedTheme }?.second ?: R.string.theme_green
-    SectionLabel(label = stringResource(R.string.theme_settings_title), topMargin = 22)
+    val selectedLabel = ThemeOptions.firstOrNull { it.first == selectedTheme }?.second ?: FoundationR.string.theme_green
+    SectionLabel(label = stringResource(FoundationR.string.theme_settings_title), topMargin = 22)
     BoxWithConstraints(Modifier.padding(top = 10.dp).fillMaxWidth()) {
         val rowWidth = maxWidth
         NavRow(
@@ -390,7 +392,7 @@ internal fun SettingsHeader(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_header_back),
-                contentDescription = stringResource(R.string.history_cancel),
+                contentDescription = stringResource(FoundationR.string.history_cancel),
                 tint = AccentGreen
             )
         }
@@ -416,9 +418,9 @@ private fun HeroCard(state: SettingsUiState) {
             .border(1.dp, HeroBorder, RoundedCornerShape(18.dp))
             .padding(horizontal = 18.dp, vertical = 18.dp)
     ) {
-        SmallChip(text = stringResource(R.string.title_activity_settings))
+        SmallChip(text = stringResource(FoundationR.string.title_activity_settings))
         Text(
-            text = stringResource(R.string.settings_banner_title),
+            text = stringResource(FoundationR.string.settings_banner_title),
             color = TitleWhite,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
@@ -426,7 +428,7 @@ private fun HeroCard(state: SettingsUiState) {
             modifier = Modifier.padding(top = 14.dp)
         )
         Text(
-            text = stringResource(R.string.settings_banner_summary),
+            text = stringResource(FoundationR.string.settings_banner_summary),
             color = BannerSummaryColor,
             fontSize = 13.sp,
             fontFamily = Mono,
@@ -441,16 +443,16 @@ private fun HeroCard(state: SettingsUiState) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val difficultyLabel = when (state.difficulty) {
-                GameDifficulty.EASY -> stringResource(R.string.difficulty_easy)
-                GameDifficulty.HARD -> stringResource(R.string.difficulty_hard)
-                else -> stringResource(R.string.difficulty_normal)
+                GameDifficulty.EASY -> stringResource(FoundationR.string.difficulty_easy)
+                GameDifficulty.HARD -> stringResource(FoundationR.string.difficulty_hard)
+                else -> stringResource(FoundationR.string.difficulty_normal)
             }
             StatusChip(
-                text = stringResource(R.string.settings_profile_chip, difficultyLabel),
+                text = stringResource(FoundationR.string.settings_profile_chip, difficultyLabel),
                 active = true
             )
             StatusChip(
-                text = stringResource(R.string.settings_sound_profile_chip, state.enabledSoundCount, state.soundOptionCount),
+                text = stringResource(FoundationR.string.settings_sound_profile_chip, state.enabledSoundCount, state.soundOptionCount),
                 active = state.enabledSoundCount > 0
             )
         }
@@ -468,14 +470,14 @@ internal fun DifficultyCard(state: SettingsUiState, onSelected: (GameDifficulty)
             .padding(16.dp)
     ) {
         Text(
-            text = stringResource(R.string.settings_difficulty_card_title),
+            text = stringResource(FoundationR.string.settings_difficulty_card_title),
             color = TitleWhite,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = Mono
         )
         Text(
-            text = stringResource(R.string.settings_difficulty_card_summary),
+            text = stringResource(FoundationR.string.settings_difficulty_card_summary),
             color = SummaryColor,
             fontSize = 12.sp,
             fontFamily = Mono,
@@ -496,7 +498,7 @@ internal fun DifficultyCard(state: SettingsUiState, onSelected: (GameDifficulty)
                 badgeText = "1.2x",
                 badgeColor = EasyColor,
                 badgeBg = Color(0x3300FF88),
-                descRes = R.string.difficulty_easy_desc,
+                descRes = FoundationR.string.difficulty_easy_desc,
                 onClick = onSelected,
                 modifier = Modifier
                     .weight(1f)
@@ -508,7 +510,7 @@ internal fun DifficultyCard(state: SettingsUiState, onSelected: (GameDifficulty)
                 badgeText = "1.0x",
                 badgeColor = NormalColor,
                 badgeBg = Color(0x33FFFF00),
-                descRes = R.string.difficulty_normal_desc,
+                descRes = FoundationR.string.difficulty_normal_desc,
                 onClick = onSelected,
                 modifier = Modifier
                     .weight(1f)
@@ -520,7 +522,7 @@ internal fun DifficultyCard(state: SettingsUiState, onSelected: (GameDifficulty)
                 badgeText = "0.8x",
                 badgeColor = HardColor,
                 badgeBg = Color(0x33FF4444),
-                descRes = R.string.difficulty_hard_desc,
+                descRes = FoundationR.string.difficulty_hard_desc,
                 onClick = onSelected,
                 modifier = Modifier
                     .weight(1f)
@@ -528,14 +530,14 @@ internal fun DifficultyCard(state: SettingsUiState, onSelected: (GameDifficulty)
             )
         }
         val (dotColor, labelRes) = when (state.difficulty) {
-            GameDifficulty.EASY -> EasyColor to R.string.difficulty_easy
-            GameDifficulty.HARD -> HardColor to R.string.difficulty_hard
-            else -> NormalColor to R.string.difficulty_normal
+            GameDifficulty.EASY -> EasyColor to FoundationR.string.difficulty_easy
+            GameDifficulty.HARD -> HardColor to FoundationR.string.difficulty_hard
+            else -> NormalColor to FoundationR.string.difficulty_normal
         }
         Row(modifier = Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(6.dp).background(dotColor, CircleShape))
             Text(
-                text = stringResource(R.string.difficulty_current, stringResource(labelRes)),
+                text = stringResource(FoundationR.string.difficulty_current, stringResource(labelRes)),
                 color = ActiveLabelColor,
                 fontSize = 11.sp,
                 fontFamily = Mono,
@@ -610,9 +612,9 @@ private fun DifficultyOption(
 }
 
 private fun GameDifficulty.labelRes(): Int = when (this) {
-    GameDifficulty.EASY -> R.string.difficulty_easy
-    GameDifficulty.HARD -> R.string.difficulty_hard
-    else -> R.string.difficulty_normal
+    GameDifficulty.EASY -> FoundationR.string.difficulty_easy
+    GameDifficulty.HARD -> FoundationR.string.difficulty_hard
+    else -> FoundationR.string.difficulty_normal
 }
 
 @Composable
@@ -650,7 +652,7 @@ internal fun ToggleRow(
             )
         }
         Text(
-            text = stringResource(if (checked) R.string.settings_state_on else R.string.settings_state_off),
+            text = stringResource(if (checked) FoundationR.string.settings_state_on else FoundationR.string.settings_state_off),
             color = TitleWhite,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
@@ -697,14 +699,14 @@ internal fun MusicFormatCard(state: SettingsUiState, onFormatSelected: (String) 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.bgm_format_title),
+                    text = stringResource(FoundationR.string.bgm_format_title),
                     color = TitleWhite,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = Mono
                 )
                 Text(
-                    text = stringResource(R.string.bgm_format_summary),
+                    text = stringResource(FoundationR.string.bgm_format_summary),
                     color = SummaryColor,
                     fontSize = 11.sp,
                     fontFamily = Mono,
@@ -712,7 +714,7 @@ internal fun MusicFormatCard(state: SettingsUiState, onFormatSelected: (String) 
                 )
             }
             Text(
-                text = stringResource(if (isOgg) R.string.bgm_format_ogg else R.string.bgm_format_mp3),
+                text = stringResource(if (isOgg) FoundationR.string.bgm_format_ogg else FoundationR.string.bgm_format_mp3),
                 color = TitleWhite,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -731,14 +733,14 @@ internal fun MusicFormatCard(state: SettingsUiState, onFormatSelected: (String) 
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             BgmFormatOption(
-                text = stringResource(R.string.bgm_format_mp3),
+                text = stringResource(FoundationR.string.bgm_format_mp3),
                 selected = !isOgg,
                 enabled = state.bgSoundEnabled,
                 onClick = { onFormatSelected(SettingsRepository.BGM_FORMAT_MP3) },
                 modifier = Modifier.weight(1f)
             )
             BgmFormatOption(
-                text = stringResource(R.string.bgm_format_ogg),
+                text = stringResource(FoundationR.string.bgm_format_ogg),
                 selected = isOgg,
                 enabled = state.bgSoundEnabled,
                 onClick = { onFormatSelected(SettingsRepository.BGM_FORMAT_OGG) },

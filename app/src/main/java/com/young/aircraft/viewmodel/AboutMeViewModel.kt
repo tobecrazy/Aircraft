@@ -1,5 +1,7 @@
 package com.young.aircraft.viewmodel
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -14,14 +16,14 @@ class AboutMeViewModel(
 
     class Factory(context: Context) : ViewModelProvider.Factory {
         private val ctx = context.applicationContext
-        private val repoUrl = ctx.getString(R.string.about_me_project_repo_url)
+        private val repoUrl = ctx.getString(FoundationR.string.about_me_project_repo_url)
         private val repoLine = ctx.getString(
-            R.string.about_me_project_repo_line,
-            ctx.getString(R.string.about_github_label),
+            FoundationR.string.about_me_project_repo_line,
+            ctx.getString(FoundationR.string.about_github_label),
             repoUrl
         )
-        private val developerContent = ctx.getString(R.string.about_me_content)
-        private val projectContent = ctx.getString(R.string.about_me_project_content, repoLine)
+        private val developerContent = ctx.getString(FoundationR.string.about_me_content)
+        private val projectContent = ctx.getString(FoundationR.string.about_me_project_content, repoLine)
 
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

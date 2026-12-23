@@ -1,9 +1,10 @@
 package com.young.aircraft.viewmodel
 
+import com.young.foundation.AppLog
+
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
-import com.young.aircraft.utils.AppLog
 import com.young.aircraft.utils.CrashReporter
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

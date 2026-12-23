@@ -1,5 +1,7 @@
 package com.young.nfctools.ui
 
+import com.young.foundation.R as FoundationR
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -103,16 +105,16 @@ fun NfcCardScreen(
             ) {
                 when (state) {
                     NfcReadState.Unsupported -> StatusPanel(
-                        title = stringResource(R.string.nfc_state_unsupported_title),
-                        message = stringResource(R.string.nfc_state_unsupported_message),
+                        title = stringResource(FoundationR.string.nfc_state_unsupported_title),
+                        message = stringResource(FoundationR.string.nfc_state_unsupported_message),
                         primaryLabel = null,
                         onPrimary = null,
                         onFallbackToOcr = onFallbackToOcr
                     )
                     NfcReadState.Disabled -> StatusPanel(
-                        title = stringResource(R.string.nfc_state_disabled_title),
-                        message = stringResource(R.string.nfc_state_disabled_message),
-                        primaryLabel = stringResource(R.string.nfc_open_settings),
+                        title = stringResource(FoundationR.string.nfc_state_disabled_title),
+                        message = stringResource(FoundationR.string.nfc_state_disabled_message),
+                        primaryLabel = stringResource(FoundationR.string.nfc_open_settings),
                         onPrimary = onOpenNfcSettings,
                         onFallbackToOcr = onFallbackToOcr
                     )
@@ -151,12 +153,12 @@ private fun NfcHeader(onBack: () -> Unit) {
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_nfc_back),
-                contentDescription = stringResource(R.string.nfc_back),
+                contentDescription = stringResource(FoundationR.string.nfc_back),
                 tint = AccentGreen
             )
         }
         Text(
-            text = stringResource(R.string.nfc_card_title),
+            text = stringResource(FoundationR.string.nfc_card_title),
             modifier = Modifier.align(Alignment.Center),
             color = AccentGreen,
             fontSize = 16.sp,
@@ -175,7 +177,7 @@ private fun WaitingPanel(onFallbackToOcr: () -> Unit) {
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
         Text(
-            text = stringResource(R.string.nfc_waiting_title),
+            text = stringResource(FoundationR.string.nfc_waiting_title),
             color = Color.White,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
@@ -186,7 +188,7 @@ private fun WaitingPanel(onFallbackToOcr: () -> Unit) {
                 .padding(top = 16.dp)
         )
         Text(
-            text = stringResource(R.string.nfc_card_subtitle),
+            text = stringResource(FoundationR.string.nfc_card_subtitle),
             color = TextSubtle,
             fontSize = 12.sp,
             lineHeight = 16.sp,
@@ -197,7 +199,7 @@ private fun WaitingPanel(onFallbackToOcr: () -> Unit) {
                 .padding(top = 8.dp)
         )
         Text(
-            text = stringResource(R.string.nfc_waiting_hint),
+            text = stringResource(FoundationR.string.nfc_waiting_hint),
             color = TextSubtle,
             fontSize = 11.sp,
             lineHeight = 15.sp,
@@ -208,7 +210,7 @@ private fun WaitingPanel(onFallbackToOcr: () -> Unit) {
                 .padding(top = 14.dp)
         )
         FallbackButton(
-            label = stringResource(R.string.nfc_fallback_ocr),
+            label = stringResource(FoundationR.string.nfc_fallback_ocr),
             onClick = onFallbackToOcr,
             modifier = Modifier.padding(top = 18.dp)
         )
@@ -231,7 +233,7 @@ private fun ReadingPanel() {
             strokeWidth = 2.dp
         )
         Text(
-            text = stringResource(R.string.nfc_reading_title),
+            text = stringResource(FoundationR.string.nfc_reading_title),
             color = TextBright,
             fontSize = 13.sp,
             fontFamily = FontFamily.Monospace,
@@ -288,7 +290,7 @@ private fun StatusPanel(
             }
         }
         FallbackButton(
-            label = stringResource(R.string.nfc_fallback_ocr),
+            label = stringResource(FoundationR.string.nfc_fallback_ocr),
             onClick = onFallbackToOcr,
             modifier = Modifier.padding(top = 10.dp)
         )
@@ -326,7 +328,7 @@ private fun FailurePanel(
                 contentColor = DarkText
             )
         ) {
-            Text(stringResource(R.string.nfc_retry), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(FoundationR.string.nfc_retry), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
 
         if (highlighted) {
@@ -344,14 +346,14 @@ private fun FailurePanel(
                 )
             ) {
                 Text(
-                    text = stringResource(R.string.nfc_fallback_ocr),
+                    text = stringResource(FoundationR.string.nfc_fallback_ocr),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
         } else {
             FallbackButton(
-                label = stringResource(R.string.nfc_fallback_ocr),
+                label = stringResource(FoundationR.string.nfc_fallback_ocr),
                 onClick = onFallbackToOcr,
                 modifier = Modifier.padding(top = 10.dp)
             )
@@ -363,7 +365,7 @@ private fun FailurePanel(
 private fun SuccessPanel(card: CardInfo, onCopy: (String) -> Unit, onRetry: () -> Unit) {
     var revealed by remember(card.pan) { mutableStateOf(false) }
     var copiedMessage by remember { mutableStateOf<String?>(null) }
-    val copiedText = stringResource(R.string.nfc_copied)
+    val copiedText = stringResource(FoundationR.string.nfc_copied)
     val copy: (String) -> Unit = { text ->
         onCopy(text)
         copiedMessage = copiedText
@@ -387,7 +389,7 @@ private fun SuccessPanel(card: CardInfo, onCopy: (String) -> Unit, onRetry: () -
             )
             Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = stringResource(R.string.nfc_success_title),
+                text = stringResource(FoundationR.string.nfc_success_title),
                 color = TextSubtle,
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace
@@ -395,7 +397,7 @@ private fun SuccessPanel(card: CardInfo, onCopy: (String) -> Unit, onRetry: () -
         }
 
         Text(
-            text = stringResource(R.string.nfc_label_card_number),
+            text = stringResource(FoundationR.string.nfc_label_card_number),
             color = TextSubtle,
             fontSize = 11.sp,
             fontFamily = FontFamily.Monospace,
@@ -419,7 +421,7 @@ private fun SuccessPanel(card: CardInfo, onCopy: (String) -> Unit, onRetry: () -
         ) {
             Text(
                 text = stringResource(
-                    if (revealed) R.string.nfc_hide_number else R.string.nfc_show_number
+                    if (revealed) FoundationR.string.nfc_hide_number else FoundationR.string.nfc_show_number
                 ),
                 color = AccentGreen,
                 fontSize = 12.sp,
@@ -434,14 +436,14 @@ private fun SuccessPanel(card: CardInfo, onCopy: (String) -> Unit, onRetry: () -
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = stringResource(R.string.nfc_label_expiry),
+                text = stringResource(FoundationR.string.nfc_label_expiry),
                 color = TextSubtle,
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = card.expiryMmYy ?: stringResource(R.string.nfc_expiry_unknown),
+                text = card.expiryMmYy ?: stringResource(FoundationR.string.nfc_expiry_unknown),
                 color = TextBright,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
@@ -464,7 +466,7 @@ private fun SuccessPanel(card: CardInfo, onCopy: (String) -> Unit, onRetry: () -
             )
         ) {
             Text(
-                text = stringResource(R.string.nfc_copy_all),
+                text = stringResource(FoundationR.string.nfc_copy_all),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -484,7 +486,7 @@ private fun SuccessPanel(card: CardInfo, onCopy: (String) -> Unit, onRetry: () -
                 border = BorderStroke(1.dp, AccentGreen.copy(alpha = 0.5f))
             ) {
                 Text(
-                    text = stringResource(R.string.nfc_copy_number),
+                    text = stringResource(FoundationR.string.nfc_copy_number),
                     color = AccentGreen,
                     fontSize = 12.sp
                 )
@@ -501,7 +503,7 @@ private fun SuccessPanel(card: CardInfo, onCopy: (String) -> Unit, onRetry: () -
                 border = BorderStroke(1.dp, AccentGreen.copy(alpha = 0.5f))
             ) {
                 Text(
-                    text = stringResource(R.string.nfc_copy_expiry),
+                    text = stringResource(FoundationR.string.nfc_copy_expiry),
                     color = AccentGreen,
                     fontSize = 12.sp
                 )
@@ -523,7 +525,7 @@ private fun SuccessPanel(card: CardInfo, onCopy: (String) -> Unit, onRetry: () -
         }
 
         Text(
-            text = stringResource(R.string.nfc_privacy_note),
+            text = stringResource(FoundationR.string.nfc_privacy_note),
             color = TextSubtle,
             fontSize = 11.sp,
             lineHeight = 15.sp,
@@ -538,7 +540,7 @@ private fun SuccessPanel(card: CardInfo, onCopy: (String) -> Unit, onRetry: () -
                 .testTag("btn_read_again")
         ) {
             Text(
-                text = stringResource(R.string.nfc_read_again),
+                text = stringResource(FoundationR.string.nfc_read_again),
                 color = AccentGreen,
                 fontSize = 12.sp,
                 fontFamily = FontFamily.Monospace
@@ -565,13 +567,13 @@ private fun FallbackButton(label: String, onClick: () -> Unit, modifier: Modifie
 @Composable
 private fun failureMessage(reason: ReadFailure): String = stringResource(
     when (reason) {
-        ReadFailure.CARD_LOST -> R.string.nfc_failure_card_lost
-        ReadFailure.TIMEOUT -> R.string.nfc_failure_timeout
-        ReadFailure.NOT_SUPPORTED -> R.string.nfc_failure_not_supported
-        ReadFailure.NO_PAYMENT_APP -> R.string.nfc_failure_no_payment_app
-        ReadFailure.RESTRICTED -> R.string.nfc_failure_restricted
-        ReadFailure.INVALID_CARD -> R.string.nfc_failure_invalid_card
-        ReadFailure.READ_ERROR -> R.string.nfc_failure_read_error
+        ReadFailure.CARD_LOST -> FoundationR.string.nfc_failure_card_lost
+        ReadFailure.TIMEOUT -> FoundationR.string.nfc_failure_timeout
+        ReadFailure.NOT_SUPPORTED -> FoundationR.string.nfc_failure_not_supported
+        ReadFailure.NO_PAYMENT_APP -> FoundationR.string.nfc_failure_no_payment_app
+        ReadFailure.RESTRICTED -> FoundationR.string.nfc_failure_restricted
+        ReadFailure.INVALID_CARD -> FoundationR.string.nfc_failure_invalid_card
+        ReadFailure.READ_ERROR -> FoundationR.string.nfc_failure_read_error
     }
 )
 

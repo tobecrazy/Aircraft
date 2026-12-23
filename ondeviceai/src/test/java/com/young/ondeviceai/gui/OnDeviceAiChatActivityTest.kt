@@ -1,5 +1,7 @@
 package com.young.ondeviceai.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.graphics.Bitmap
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
@@ -98,7 +100,7 @@ class OnDeviceAiChatActivityTest {
         show(OnDeviceAiChatUiState(hasModel = true, modelChecked = true))
 
         composeRule.onNodeWithTag("txt_ai_chat_title").assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.ai_chat_subtitle)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_chat_subtitle)).assertIsDisplayed()
         composeRule.onNodeWithTag("btn_ai_chat_send").assertIsNotEnabled()
     }
 
@@ -261,7 +263,7 @@ class OnDeviceAiChatActivityTest {
         composeRule.onNodeWithTag("btn_ai_chat_send").assertDoesNotExist()
         composeRule.onNodeWithTag("btn_ai_chat_stop").performClick()
         assertEquals(1, stops)
-        composeRule.onNodeWithText(string(R.string.ai_chat_thinking)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_chat_thinking)).assertIsDisplayed()
         composeRule.onNodeWithTag("btn_ai_chat_attach").assertIsNotEnabled()
 
         composeRule.onNodeWithTag("btn_back").assertIsNotEnabled()
@@ -298,8 +300,8 @@ class OnDeviceAiChatActivityTest {
         )
 
         composeRule.onNodeWithTag("btn_ai_chat_config").performClick()
-        composeRule.onNodeWithText(string(R.string.ai_chat_config_title)).assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.ai_chat_config_tab_models)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_chat_config_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_chat_config_tab_models)).assertIsDisplayed()
         composeRule.onNodeWithTag("tab_config_prompt").performClick()
         composeRule.onNodeWithTag("input_system_prompt").assertIsDisplayed()
 
@@ -324,7 +326,7 @@ class OnDeviceAiChatActivityTest {
 
         composeRule.onNodeWithTag("btn_ai_chat_history").performClick()
         composeRule.onNodeWithTag("txt_history_title").assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.ai_chat_history_image_chat)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_chat_history_image_chat)).assertIsDisplayed()
 
         // Opening a chat closes the panel so the transcript is visible.
         composeRule.onNodeWithTag("row_history_1").performClick()

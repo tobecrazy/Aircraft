@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import android.content.Intent
 import android.os.Looper
@@ -72,7 +74,7 @@ class SettingsActivityTest {
     @Test
     fun `back button finishes activity`() {
         composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.history_cancel)
+            composeRule.activity.getString(FoundationR.string.history_cancel)
         ).performClick()
         composeRule.waitForIdle()
 
@@ -82,11 +84,11 @@ class SettingsActivityTest {
     @Test
     fun `selecting theme persists across activity recreation`() {
         listOf(
-            SettingsRepository.THEME_BLUE to R.string.theme_blue,
-            SettingsRepository.THEME_PURPLE to R.string.theme_purple,
-            SettingsRepository.THEME_YELLOW to R.string.theme_yellow,
-            SettingsRepository.THEME_RED to R.string.theme_red,
-            SettingsRepository.THEME_GREEN to R.string.theme_green
+            SettingsRepository.THEME_BLUE to FoundationR.string.theme_blue,
+            SettingsRepository.THEME_PURPLE to FoundationR.string.theme_purple,
+            SettingsRepository.THEME_YELLOW to FoundationR.string.theme_yellow,
+            SettingsRepository.THEME_RED to FoundationR.string.theme_red,
+            SettingsRepository.THEME_GREEN to FoundationR.string.theme_green
         ).forEach { (theme, label) ->
             val text = composeRule.activity.getString(label)
             // Theme options live behind the dropdown; open it before picking.
@@ -103,11 +105,11 @@ class SettingsActivityTest {
     private fun currentThemeLabel(): String {
         val theme = repository().getTheme()
         val label = listOf(
-            SettingsRepository.THEME_GREEN to R.string.theme_green,
-            SettingsRepository.THEME_BLUE to R.string.theme_blue,
-            SettingsRepository.THEME_PURPLE to R.string.theme_purple,
-            SettingsRepository.THEME_YELLOW to R.string.theme_yellow,
-            SettingsRepository.THEME_RED to R.string.theme_red
+            SettingsRepository.THEME_GREEN to FoundationR.string.theme_green,
+            SettingsRepository.THEME_BLUE to FoundationR.string.theme_blue,
+            SettingsRepository.THEME_PURPLE to FoundationR.string.theme_purple,
+            SettingsRepository.THEME_YELLOW to FoundationR.string.theme_yellow,
+            SettingsRepository.THEME_RED to FoundationR.string.theme_red
         ).first { it.first == theme }.second
         return composeRule.activity.getString(label)
     }
@@ -116,17 +118,17 @@ class SettingsActivityTest {
     fun `clicking navigation rows starts correct activities`() {
         val activity = composeRule.activity
         val cases = mapOf(
-            activity.getString(R.string.game_settings_title) to GameSettingsActivity::class.java,
-            activity.getString(R.string.language_settings_title) to LanguageSettingsActivity::class.java,
-            activity.getString(R.string.device_info_title) to DeviceInfoActivity::class.java,
-            activity.getString(R.string.flashlight_title) to FlashlightActivity::class.java,
-            activity.getString(R.string.qr_code_tool_title) to QRCodeToolActivity::class.java,
-            activity.getString(R.string.on_device_ai_model_title) to OnDeviceAiSettingsActivity::class.java,
-            activity.getString(R.string.develop_settings_title) to DevelopSettingsActivity::class.java,
-            activity.getString(R.string.puzzle_game_title) to PuzzleActivity::class.java,
-            activity.getString(R.string.about_aircraft_title) to AboutAircraftActivity::class.java,
-            activity.getString(R.string.privacy_policy_title) to PrivacyPolicyActivity::class.java,
-            activity.getString(R.string.develop_settings_assistant_tools_button) to AndroidDevAssistantToolsActivity::class.java
+            activity.getString(FoundationR.string.game_settings_title) to GameSettingsActivity::class.java,
+            activity.getString(FoundationR.string.language_settings_title) to LanguageSettingsActivity::class.java,
+            activity.getString(FoundationR.string.device_info_title) to DeviceInfoActivity::class.java,
+            activity.getString(FoundationR.string.flashlight_title) to FlashlightActivity::class.java,
+            activity.getString(FoundationR.string.qr_code_tool_title) to QRCodeToolActivity::class.java,
+            activity.getString(FoundationR.string.on_device_ai_model_title) to OnDeviceAiSettingsActivity::class.java,
+            activity.getString(FoundationR.string.develop_settings_title) to DevelopSettingsActivity::class.java,
+            activity.getString(FoundationR.string.puzzle_game_title) to PuzzleActivity::class.java,
+            activity.getString(FoundationR.string.about_aircraft_title) to AboutAircraftActivity::class.java,
+            activity.getString(FoundationR.string.privacy_policy_title) to PrivacyPolicyActivity::class.java,
+            activity.getString(FoundationR.string.develop_settings_assistant_tools_button) to AndroidDevAssistantToolsActivity::class.java
         )
         cases.forEach { (rowText, target) ->
             composeRule.onNodeWithText(rowText).performScrollTo().performClick()
@@ -140,7 +142,7 @@ class SettingsActivityTest {
 
     @Test
     fun `clicking clear cache row shows confirmation dialog`() {
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.clear_cache_title)).performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(FoundationR.string.clear_cache_title)).performClick()
         // Size computation runs on the IO dispatcher; give it a beat, then drain the main looper.
         Thread.sleep(100)
         shadowOf(Looper.getMainLooper()).idle()
@@ -157,16 +159,16 @@ class SettingsActivityTest {
             .rootSemanticsNode
         val nodes = findAllNodes(root).mapNotNull { it.displayText() }
 
-        assertTrue(nodes.contains(composeRule.activity.getString(R.string.clear_cache_badge)))
+        assertTrue(nodes.contains(composeRule.activity.getString(FoundationR.string.clear_cache_badge)))
         val sizeLabelIndex =
-            nodes.indexOfFirst { it == composeRule.activity.getString(R.string.clear_cache_size_label) }
+            nodes.indexOfFirst { it == composeRule.activity.getString(FoundationR.string.clear_cache_size_label) }
         assertTrue(sizeLabelIndex >= 0)
         // The size value is the node right after its label (DFS order).
         assertFalse(nodes.getOrNull(sizeLabelIndex + 1).isNullOrBlank())
-        assertTrue(nodes.contains(composeRule.activity.getString(R.string.clear_cache_keep_value)))
+        assertTrue(nodes.contains(composeRule.activity.getString(FoundationR.string.clear_cache_keep_value)))
 
         // Regression: Cancel dismisses even though showClearCacheDialog passes no onNegative.
-        assertTrue("Cancel button should dismiss the dialog", root.clickOnText(composeRule.activity.getString(R.string.history_cancel)))
+        assertTrue("Cancel button should dismiss the dialog", root.clickOnText(composeRule.activity.getString(FoundationR.string.history_cancel)))
         shadowOf(Looper.getMainLooper()).idle()
         assertFalse(shownDialog.isShowing)
     }

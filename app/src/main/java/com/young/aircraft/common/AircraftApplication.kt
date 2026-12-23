@@ -1,5 +1,9 @@
 package com.young.aircraft.common
 
+import com.young.foundation.AppLog
+
+import com.young.foundation.R as FoundationR
+
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Application
@@ -25,7 +29,6 @@ import com.young.developtools.DevTools
 import com.young.developtools.gui.ShowImageDetailsActivity
 import com.young.developtools.service.FlashlightService
 import com.young.developtools.utils.DeveloperMode
-import com.young.developtools.utils.DevLog
 import com.young.ondeviceai.utils.OnDeviceAiHost
 import com.young.aircraft.data.GameState
 import com.young.aircraft.gui.MainActivity
@@ -34,7 +37,6 @@ import com.young.aircraft.gui.dialogs.showUpdateAvailableDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.app.AlertDialog
 import com.young.aircraft.gui.dialogs.showThemed
-import com.young.aircraft.utils.AppLog
 import com.young.aircraft.utils.CrashReporter
 import com.young.aircraft.utils.GameInterruptionShield
 import kotlinx.coroutines.CoroutineScope
@@ -71,7 +73,6 @@ class AircraftApplication : Application() {
         GameInterruptionShield.restoreAfterProcessDeath(this)
         LogSettings.defaultEnabled = BuildConfig.DEBUG
         AppLog.enabled = BuildConfig.DEBUG
-        DevLog.enabled = BuildConfig.DEBUG
         wireDevTools()
         wireOnDeviceAi()
         AircraftRemoteConfig.onConfigActivated = {
@@ -189,7 +190,7 @@ class AircraftApplication : Application() {
     private fun showWelcomeDialog(activity: Activity) {
         if (activity is MandatoryUpdateActivity || activity is MainActivity || activity.isFinishing) return
         if (foregroundActivity.get() !== activity) return
-        val localMessage = activity.getString(R.string.welcome_message)
+        val localMessage = activity.getString(FoundationR.string.welcome_message)
         val tokenConfig = AircraftRemoteConfig.getTokenConfig()
         if (tokenConfig != null && tokenConfig.showWelcome) {
             if (welcomedConfigId == tokenConfig.id) return
@@ -218,7 +219,7 @@ class AircraftApplication : Application() {
         // cannot render Material dialogs (e.g. plain test Activities).
         try {
             MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.remote_welcome_title)
+                .setTitle(FoundationR.string.remote_welcome_title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null)
                 .setCancelable(true)

@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import com.young.aircraft.R
@@ -20,16 +22,16 @@ class SettingsAndAboutScreensTest {
     @Test
     fun settingsScreenRenders() {
         withScreen(SettingsActivity::class.java) { screen ->
-            assertTrue("settings title", screen.waitForText(R.string.title_activity_settings))
-            assertTrue("game settings entry", screen.waitForText(R.string.game_settings_title))
+            assertTrue("settings title", screen.waitForText(FoundationR.string.title_activity_settings))
+            assertTrue("game settings entry", screen.waitForText(FoundationR.string.game_settings_title))
         }
     }
 
     @Test
     fun settingsRowOpensGameSettings() {
         withScreen(SettingsActivity::class.java) { screen ->
-            assertTrue("game settings entry", screen.waitForText(R.string.game_settings_title))
-            assertTrue("entry must be clickable", screen.clickText(R.string.game_settings_title))
+            assertTrue("game settings entry", screen.waitForText(FoundationR.string.game_settings_title))
+            assertTrue("entry must be clickable", screen.clickText(FoundationR.string.game_settings_title))
 
             val next = awaitResumed(GameSettingsActivity::class.java, timeoutMs = 60_000)
             assertNotNull("GameSettingsActivity must resume after the row tap", next)
@@ -40,8 +42,8 @@ class SettingsAndAboutScreensTest {
     @Test
     fun settingsRowOpensOnDeviceAiModel() {
         withScreen(SettingsActivity::class.java) { screen ->
-            assertTrue("model entry", screen.waitForText(R.string.on_device_ai_model_title))
-            assertTrue("entry must be clickable", screen.clickText(R.string.on_device_ai_model_title))
+            assertTrue("model entry", screen.waitForText(FoundationR.string.on_device_ai_model_title))
+            assertTrue("entry must be clickable", screen.clickText(FoundationR.string.on_device_ai_model_title))
 
             val next = awaitResumed(OnDeviceAiSettingsActivity::class.java, timeoutMs = 60_000)
             assertNotNull("OnDeviceAiSettingsActivity must resume after the row tap", next)
@@ -52,16 +54,16 @@ class SettingsAndAboutScreensTest {
     @Test
     fun gameSettingsScreenRenders() {
         withScreen(GameSettingsActivity::class.java) { screen ->
-            assertTrue("game settings title", screen.waitForText(R.string.game_settings_title))
-            assertTrue("sound entry", screen.waitForText(R.string.background_sound_title))
+            assertTrue("game settings title", screen.waitForText(FoundationR.string.game_settings_title))
+            assertTrue("sound entry", screen.waitForText(FoundationR.string.background_sound_title))
         }
     }
 
     @Test
     fun languageSettingsScreenRenders() {
         withScreen(LanguageSettingsActivity::class.java) { screen ->
-            assertTrue("language title", screen.waitForText(R.string.language_settings_title))
-            assertTrue("english entry", screen.waitForText(R.string.language_english))
+            assertTrue("language title", screen.waitForText(FoundationR.string.language_settings_title))
+            assertTrue("english entry", screen.waitForText(FoundationR.string.language_english))
         }
     }
 
@@ -70,16 +72,16 @@ class SettingsAndAboutScreensTest {
         withScreen(HistoryActivity::class.java) { screen ->
             // The header reads LEADERBOARD; the summary card renders in both the
             // empty and the populated state.
-            assertTrue("history header", screen.waitForText(R.string.leaderboard_title))
-            assertTrue("history summary", screen.waitForText(R.string.history_summary_title))
+            assertTrue("history header", screen.waitForText(FoundationR.string.leaderboard_title))
+            assertTrue("history summary", screen.waitForText(FoundationR.string.history_summary_title))
         }
     }
 
     @Test
     fun aboutAircraftScreenRenders() {
         withScreen(AboutAircraftActivity::class.java) { screen ->
-            assertTrue("about title", screen.waitForText(R.string.about_aircraft_title))
-            assertTrue("update entry", screen.waitForText(R.string.about_check_update_title))
+            assertTrue("about title", screen.waitForText(FoundationR.string.about_aircraft_title))
+            assertTrue("update entry", screen.waitForText(FoundationR.string.about_check_update_title))
         }
     }
 
@@ -101,7 +103,7 @@ class SettingsAndAboutScreensTest {
             }
             assertTrue(
                 "eighth tap reports the developer-mode state",
-                screen.waitForViewText(R.string.develop_settings_already_enabled)
+                screen.waitForViewText(FoundationR.string.develop_settings_already_enabled)
             )
         }
     }
@@ -109,7 +111,7 @@ class SettingsAndAboutScreensTest {
     @Test
     fun aboutMeScreenRenders() {
         withScreen(AboutMeActivity::class.java) { screen ->
-            assertTrue("about me title", screen.waitForText(R.string.about_me_title))
+            assertTrue("about me title", screen.waitForText(FoundationR.string.about_me_title))
         }
     }
 }

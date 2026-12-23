@@ -1,5 +1,7 @@
 package com.young.aircraft.utils
 
+import com.young.foundation.AppLog
+
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 
 /**

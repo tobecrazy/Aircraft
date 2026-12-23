@@ -1,5 +1,7 @@
 package com.young.aircraft.utils
 
+import com.young.foundation.AppLog
+
 import android.app.Application
 import org.junit.After
 import org.junit.Assert.assertEquals

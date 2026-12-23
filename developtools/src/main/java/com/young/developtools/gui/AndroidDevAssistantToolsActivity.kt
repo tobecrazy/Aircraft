@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -223,14 +225,14 @@ class AndroidDevAssistantToolsActivity : BaseAircraftActivity() {
     private fun setModuleEnabled(module: String, enabled: Boolean) {
         assistantPrefs.edit { putBoolean(module, enabled) }
         val msg =
-            if (enabled) R.string.develop_settings_assistant_module_on
-            else R.string.develop_settings_assistant_module_off
+            if (enabled) FoundationR.string.develop_settings_assistant_module_on
+            else FoundationR.string.develop_settings_assistant_module_off
         ThemedMessage.makeText(this, msg, ThemedMessage.LENGTH_SHORT).show()
     }
 
     internal fun openModule(prefKey: String) {
         if (!isModuleEnabled(prefKey)) {
-            ThemedMessage.makeText(this, R.string.develop_settings_assistant_module_off, ThemedMessage.LENGTH_SHORT).show()
+            ThemedMessage.makeText(this, FoundationR.string.develop_settings_assistant_module_off, ThemedMessage.LENGTH_SHORT).show()
             return
         }
         when (prefKey) {
@@ -240,7 +242,7 @@ class AndroidDevAssistantToolsActivity : BaseAircraftActivity() {
                 val launched = launchSafely(Intent(Settings.ACTION_SETTINGS)) ||
                     launchSafely(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
                 if (!launched) {
-                    ThemedMessage.makeText(this, R.string.develop_settings_assistant_unavailable, ThemedMessage.LENGTH_SHORT).show()
+                    ThemedMessage.makeText(this, FoundationR.string.develop_settings_assistant_unavailable, ThemedMessage.LENGTH_SHORT).show()
                 }
             }
 
@@ -253,7 +255,7 @@ class AndroidDevAssistantToolsActivity : BaseAircraftActivity() {
                 if (opener != null) {
                     opener(this)
                 } else {
-                    ThemedMessage.makeText(this, R.string.develop_settings_assistant_unavailable, ThemedMessage.LENGTH_SHORT).show()
+                    ThemedMessage.makeText(this, FoundationR.string.develop_settings_assistant_unavailable, ThemedMessage.LENGTH_SHORT).show()
                 }
             }
 
@@ -265,14 +267,14 @@ class AndroidDevAssistantToolsActivity : BaseAircraftActivity() {
 
     /** Swap the [UNKNOWN] sentinel for the localized word. */
     private fun localize(value: String): String =
-        if (value == UNKNOWN) getString(R.string.develop_settings_assistant_unknown) else value
+        if (value == UNKNOWN) getString(FoundationR.string.develop_settings_assistant_unknown) else value
 
     private fun showKernelInfoDialog() {
         val info = readKernelInfo()
         showInfoDialog(
-            title = getString(R.string.develop_settings_assistant_kernel_dialog_title),
+            title = getString(FoundationR.string.develop_settings_assistant_kernel_dialog_title),
             body = getString(
-                R.string.develop_settings_assistant_kernel_dialog_message,
+                FoundationR.string.develop_settings_assistant_kernel_dialog_message,
                 localize(info.release),
                 localize(info.machine),
                 localize(info.fullVersion)
@@ -283,11 +285,11 @@ class AndroidDevAssistantToolsActivity : BaseAircraftActivity() {
     private fun showBrowserEngineDialog() {
         val info = readBrowserEngineInfo(this)
         val browsers = info.installedBrowsers.joinToString("\n")
-            .ifBlank { getString(R.string.develop_settings_assistant_browser_none) }
+            .ifBlank { getString(FoundationR.string.develop_settings_assistant_browser_none) }
         showInfoDialog(
-            title = getString(R.string.develop_settings_assistant_browser_dialog_title),
+            title = getString(FoundationR.string.develop_settings_assistant_browser_dialog_title),
             body = getString(
-                R.string.develop_settings_assistant_browser_dialog_message,
+                FoundationR.string.develop_settings_assistant_browser_dialog_message,
                 localize(info.webViewPackage),
                 localize(info.webViewVersion),
                 localize(info.chromiumMajor),
@@ -309,8 +311,8 @@ class AndroidDevAssistantToolsActivity : BaseAircraftActivity() {
                 title = title,
                 body = body,
                 closeText = getString(android.R.string.ok),
-                copyText = getString(R.string.qr_code_tool_copy),
-                copiedText = getString(R.string.qr_code_tool_copied)
+                copyText = getString(FoundationR.string.qr_code_tool_copy),
+                copiedText = getString(FoundationR.string.qr_code_tool_copied)
             )
         }
     }
@@ -339,45 +341,45 @@ class AndroidDevAssistantToolsActivity : BaseAircraftActivity() {
         internal val ASSISTANT_MODULES = listOf(
             AssistantModule(
                 prefKey = MODULE_SYSTEM_INFO,
-                labelRes = R.string.develop_settings_assistant_module_system_info,
-                descriptionRes = R.string.android_dev_assistant_tools_system_info,
-                actionRes = R.string.develop_settings_assistant_action_system_info
+                labelRes = FoundationR.string.develop_settings_assistant_module_system_info,
+                descriptionRes = FoundationR.string.android_dev_assistant_tools_system_info,
+                actionRes = FoundationR.string.develop_settings_assistant_action_system_info
             ),
             AssistantModule(
                 prefKey = MODULE_QUICK_SETTINGS,
-                labelRes = R.string.develop_settings_assistant_module_quick_settings,
-                descriptionRes = R.string.android_dev_assistant_tools_quick_settings,
-                actionRes = R.string.develop_settings_assistant_action_quick_settings
+                labelRes = FoundationR.string.develop_settings_assistant_module_quick_settings,
+                descriptionRes = FoundationR.string.android_dev_assistant_tools_quick_settings,
+                actionRes = FoundationR.string.develop_settings_assistant_action_quick_settings
             ),
             AssistantModule(
                 prefKey = MODULE_APP_BROWSER,
-                labelRes = R.string.develop_settings_assistant_module_app_browser,
-                descriptionRes = R.string.android_dev_assistant_tools_app_browser,
-                actionRes = R.string.develop_settings_assistant_action_app_browser
+                labelRes = FoundationR.string.develop_settings_assistant_module_app_browser,
+                descriptionRes = FoundationR.string.android_dev_assistant_tools_app_browser,
+                actionRes = FoundationR.string.develop_settings_assistant_action_app_browser
             ),
             AssistantModule(
                 prefKey = MODULE_CONTACTS,
-                labelRes = R.string.develop_settings_assistant_module_contacts,
-                descriptionRes = R.string.android_dev_assistant_tools_contacts,
-                actionRes = R.string.develop_settings_assistant_action_contacts
+                labelRes = FoundationR.string.develop_settings_assistant_module_contacts,
+                descriptionRes = FoundationR.string.android_dev_assistant_tools_contacts,
+                actionRes = FoundationR.string.develop_settings_assistant_action_contacts
             ),
             AssistantModule(
                 prefKey = MODULE_ACTIVITY_MONITOR,
-                labelRes = R.string.develop_settings_assistant_module_activity_monitor,
-                descriptionRes = R.string.android_dev_assistant_tools_activity_monitor,
-                actionRes = R.string.develop_settings_assistant_action_activity_monitor
+                labelRes = FoundationR.string.develop_settings_assistant_module_activity_monitor,
+                descriptionRes = FoundationR.string.android_dev_assistant_tools_activity_monitor,
+                actionRes = FoundationR.string.develop_settings_assistant_action_activity_monitor
             ),
             AssistantModule(
                 prefKey = MODULE_KERNEL_INFO,
-                labelRes = R.string.develop_settings_assistant_module_kernel_info,
-                descriptionRes = R.string.android_dev_assistant_tools_kernel_info,
-                actionRes = R.string.develop_settings_assistant_action_kernel_info
+                labelRes = FoundationR.string.develop_settings_assistant_module_kernel_info,
+                descriptionRes = FoundationR.string.android_dev_assistant_tools_kernel_info,
+                actionRes = FoundationR.string.develop_settings_assistant_action_kernel_info
             ),
             AssistantModule(
                 prefKey = MODULE_BROWSER_ENGINE,
-                labelRes = R.string.develop_settings_assistant_module_browser_engine,
-                descriptionRes = R.string.android_dev_assistant_tools_browser_engine,
-                actionRes = R.string.develop_settings_assistant_action_browser_engine
+                labelRes = FoundationR.string.develop_settings_assistant_module_browser_engine,
+                descriptionRes = FoundationR.string.android_dev_assistant_tools_browser_engine,
+                actionRes = FoundationR.string.develop_settings_assistant_action_browser_engine
             )
         )
     }
@@ -480,13 +482,13 @@ private fun LogSwitchRow(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.android_dev_assistant_logs_title),
+                    text = stringResource(FoundationR.string.android_dev_assistant_logs_title),
                     color = TextBright,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace
                 )
                 Text(
-                    text = stringResource(R.string.android_dev_assistant_logs_summary),
+                    text = stringResource(FoundationR.string.android_dev_assistant_logs_summary),
                     color = Color.White,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
@@ -516,12 +518,12 @@ private fun AssistantHeader(onBack: () -> Unit) {
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_header_back),
-                contentDescription = stringResource(R.string.history_cancel),
+                contentDescription = stringResource(FoundationR.string.history_cancel),
                 tint = AccentGreen
             )
         }
         Text(
-            text = stringResource(R.string.android_dev_assistant_tools_title),
+            text = stringResource(FoundationR.string.android_dev_assistant_tools_title),
             modifier = Modifier
                 .align(Alignment.Center)
                 .fillMaxWidth()
@@ -550,7 +552,7 @@ private fun IntroPanel(modifier: Modifier = Modifier) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = stringResource(R.string.develop_settings_assistant_badge),
+                text = stringResource(FoundationR.string.develop_settings_assistant_badge),
                 color = BadgeText,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -561,7 +563,7 @@ private fun IntroPanel(modifier: Modifier = Modifier) {
             )
 
             Text(
-                text = stringResource(R.string.android_dev_assistant_tools_summary),
+                text = stringResource(FoundationR.string.android_dev_assistant_tools_summary),
                 color = TextBright,
                 fontSize = 12.sp,
                 lineHeight = 18.sp,

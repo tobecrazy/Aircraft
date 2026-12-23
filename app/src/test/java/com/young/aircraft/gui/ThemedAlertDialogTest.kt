@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.test.core.app.ActivityScenario
@@ -33,10 +35,10 @@ class ThemedAlertDialogTest {
         ActivityScenario.launch(HistoryActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val dialog = MaterialAlertDialogBuilder(activity)
-                    .setTitle(R.string.history_delete_title)
-                    .setMessage(R.string.history_delete_message)
-                    .setPositiveButton(R.string.history_delete, null)
-                    .setNegativeButton(R.string.history_cancel, null)
+                    .setTitle(FoundationR.string.history_delete_title)
+                    .setMessage(FoundationR.string.history_delete_message)
+                    .setPositiveButton(FoundationR.string.history_delete, null)
+                    .setNegativeButton(FoundationR.string.history_cancel, null)
                     .showThemed()
 
                 assertNotNull(dialog)

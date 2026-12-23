@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.res.Configuration
 import androidx.activity.compose.setContent
 import androidx.lifecycle.ViewModelProvider
@@ -78,8 +80,8 @@ class DeviceInfoFontScaleTest {
                 assertTrue("version chip must wrap below the android chip", versionChip.top >= androidChip.bottom)
 
                 // The reading stacks under the CPU heading, left-aligned.
-                val cpuLabel = bounds(activity.getString(R.string.device_info_cpu)).boundsInRoot
-                val overallPct = bounds(activity.getString(R.string.device_info_fmt_pct_est, 44)).boundsInRoot
+                val cpuLabel = bounds(activity.getString(FoundationR.string.device_info_cpu)).boundsInRoot
+                val overallPct = bounds(activity.getString(FoundationR.string.device_info_fmt_pct_est, 44)).boundsInRoot
                 assertTrue("cpu reading must be laid out", overallPct.width > 0f)
                 assertTrue("cpu reading must sit below the CPU heading", overallPct.top >= cpuLabel.bottom)
                 assertTrue("stacked reading must align left", overallPct.left <= cpuLabel.left + 1f)

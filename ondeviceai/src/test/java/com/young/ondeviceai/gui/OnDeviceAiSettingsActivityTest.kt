@@ -1,5 +1,7 @@
 package com.young.ondeviceai.gui
 
+import com.young.foundation.R as FoundationR
+
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -85,9 +87,9 @@ class OnDeviceAiSettingsActivityTest {
             onDelete = { deleted += it },
         )
 
-        composeRule.onNodeWithText(string(R.string.ai_model_settings_status_unusable)).assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.ai_model_settings_status_active)).assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.ai_model_settings_status_missing)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_model_settings_status_unusable)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_model_settings_status_active)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_model_settings_status_missing)).assertIsDisplayed()
         composeRule.onNodeWithTag("btn_delete_other.litertlm").assertDoesNotExist()
 
         composeRule.onNodeWithTag("btn_delete_$E2B").performClick()
@@ -111,8 +113,8 @@ class OnDeviceAiSettingsActivityTest {
         composeRule.onNodeWithTag("btn_use_$E4B").assertDoesNotExist() // failed to load
         composeRule.onNodeWithTag("btn_use_$QWEN").assertDoesNotExist() // no image input
         composeRule.onNodeWithTag("btn_delete_$QWEN").assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.ai_model_settings_problem_no_vision)).assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.ai_model_settings_note_other)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_model_settings_problem_no_vision)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_model_settings_note_other)).assertIsDisplayed()
 
         composeRule.onNodeWithTag("btn_use_$OTHER").performClick()
         assertEquals(listOf(OTHER), switched)
@@ -168,7 +170,7 @@ class OnDeviceAiSettingsActivityTest {
     fun `an import in progress shows its percentage and locks import and delete`() {
         show(OnDeviceAiSettingsUiState(models = models, importProgress = 42))
 
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.ai_model_settings_importing, 42))
+        composeRule.onNodeWithText(composeRule.activity.getString(FoundationR.string.ai_model_settings_importing, 42))
             .assertIsDisplayed()
         composeRule.onNodeWithTag("btn_import_ai_model").assertIsNotEnabled()
         composeRule.onNodeWithTag("btn_delete_$E2B").assertIsNotEnabled()
@@ -185,7 +187,7 @@ class OnDeviceAiSettingsActivityTest {
         )
 
         composeRule.onNodeWithTag("btn_download_$E4B").assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.ai_model_settings_status_missing)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_model_settings_status_missing)).assertIsDisplayed()
         composeRule.onNodeWithTag("btn_delete_$E4B").assertDoesNotExist()
 
         composeRule.onNodeWithTag("btn_download_$E4B").performClick()
@@ -210,7 +212,7 @@ class OnDeviceAiSettingsActivityTest {
             onDownload = { downloads += it },
         )
 
-        composeRule.onNodeWithText(string(R.string.ai_model_settings_resume)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_model_settings_resume)).assertIsDisplayed()
         composeRule.onNodeWithTag("btn_download_$E4B").performClick()
         assertEquals(listOf(E4B), downloads)
     }
@@ -232,7 +234,7 @@ class OnDeviceAiSettingsActivityTest {
             ),
         )
 
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.ai_model_settings_downloading, 42))
+        composeRule.onNodeWithText(composeRule.activity.getString(FoundationR.string.ai_model_settings_downloading, 42))
             .assertIsDisplayed()
         composeRule.onNodeWithTag("btn_download_$E4B").assertDoesNotExist()
         composeRule.onNodeWithTag("btn_import_ai_model").assertIsNotEnabled()
@@ -247,7 +249,7 @@ class OnDeviceAiSettingsActivityTest {
         )
 
         composeRule.onNodeWithTag("txt_ai_cache_size").assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.ai_model_settings_cache_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_model_settings_cache_title)).assertIsDisplayed()
         composeRule.onNodeWithTag("btn_clear_download_cache").performClick()
         assertEquals(1, cleared)
     }
@@ -291,7 +293,7 @@ class OnDeviceAiSettingsActivityTest {
             onDownload = { downloads += it },
         )
 
-        composeRule.onNodeWithText(string(R.string.ai_model_settings_checksum_outdated)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_model_settings_checksum_outdated)).assertIsDisplayed()
         composeRule.onNodeWithTag("txt_ai_checksum_$E2B", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag("btn_update_$E2B").performClick()
         assertEquals(listOf(E2B), downloads)
@@ -307,7 +309,7 @@ class OnDeviceAiSettingsActivityTest {
             ),
         )
 
-        composeRule.onNodeWithText(string(R.string.ai_model_settings_checksum_ok)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_model_settings_checksum_ok)).assertIsDisplayed()
         composeRule.onNodeWithTag("btn_update_$E2B").assertDoesNotExist()
     }
 
@@ -320,7 +322,7 @@ class OnDeviceAiSettingsActivityTest {
             ),
         )
 
-        composeRule.onNodeWithText(string(R.string.ai_model_settings_checksum_checking)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(FoundationR.string.ai_model_settings_checksum_checking)).assertIsDisplayed()
     }
 
     @Test

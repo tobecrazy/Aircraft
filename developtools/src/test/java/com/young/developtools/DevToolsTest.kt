@@ -1,8 +1,9 @@
 package com.young.developtools
 
+import com.young.foundation.AppLog
+
 import androidx.test.core.app.ApplicationProvider
 import com.young.developtools.repository.InMemoryApiHistoryStore
-import com.young.developtools.utils.DevLog
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -27,7 +28,7 @@ class DevToolsTest {
         DevTools.onInvincibleChanged = null
         DevTools.historyStoreProvider = null
         DevTools.onLogEnabledChanged = null
-        DevLog.enabled = false
+        AppLog.enabled = false
     }
 
     @After
@@ -36,7 +37,7 @@ class DevToolsTest {
         DevTools.onInvincibleChanged = null
         DevTools.historyStoreProvider = null
         DevTools.onLogEnabledChanged = null
-        DevLog.enabled = false
+        AppLog.enabled = false
     }
 
     @Test
@@ -66,21 +67,6 @@ class DevToolsTest {
         assertNull(store.getById(id))
         store.clear()
         assertTrue(store.observeAll().first().isEmpty())
-    }
-
-    @Test
-    fun `setEnabledAndForward fans out to the host hook when wired`() {
-        var forwarded: Boolean? = null
-        DevTools.onLogEnabledChanged = { forwarded = it }
-
-        DevLog.setEnabledAndForward(true)
-        assertTrue(DevLog.enabled)
-        assertEquals(true, forwarded)
-
-        DevTools.onLogEnabledChanged = null
-        DevLog.setEnabledAndForward(false)
-        assertEquals(false, DevLog.enabled)
-        assertEquals(true, forwarded)
     }
 
     @Test

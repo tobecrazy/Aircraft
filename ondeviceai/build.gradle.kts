@@ -1,5 +1,4 @@
 import aircraft.buildlogic.registerLogCheck
-import aircraft.buildlogic.registerStringUsageCheck
 
 plugins {
     id("aircraft.android.library")
@@ -14,23 +13,19 @@ android {
         consumerProguardFiles("consumer-rules.pro")
     }
 
-    buildFeatures {
-        // Used by AiLog: debug builds default the log switch on.
-        buildConfig = true
-    }
 }
 
-// android.util.Log is only legal inside AiLog.kt.
+// Production logging comes from :foundation.
 registerLogCheck(
     "checkAiLogUsage",
-    "/utils/AiLog.kt",
-    "Use AiLog instead of android.util.Log in ondeviceai production sources"
+    "/utils/AppLog.kt",
+    "Use foundation AppLog instead of android.util.Log in ondeviceai production sources"
 )
 
-// Fails on keys in values/strings.xml that no shipped source references.
-registerStringUsageCheck("checkAiStringUsage")
+tasks.configureEach { if (name.startsWith("lint")) dependsOn(":foundation:checkFoundationStringUsage") }
 
 dependencies {
+    implementation(project(":foundation"))
     implementation(libs.litertlm.android)
     // QR encoding for the chat's QR skill; small, no native code.
     implementation(libs.zxing)

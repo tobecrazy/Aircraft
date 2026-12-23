@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -47,22 +49,22 @@ class AboutMeActivityTest {
 
         composeRule.waitForIdle()
 
-        val titleNodes = composeRule.onAllNodesWithText(activity.getString(R.string.about_me_title))
+        val titleNodes = composeRule.onAllNodesWithText(activity.getString(FoundationR.string.about_me_title))
             .fetchSemanticsNodes()
         assertTrue(titleNodes.isNotEmpty())
         composeRule.onNodeWithTag("about_me_list")
-            .performScrollToNode(hasText(activity.getString(R.string.about_me_developer_section_title)))
-        composeRule.onNodeWithText(activity.getString(R.string.about_me_developer_section_title))
-            .assertTextEquals(activity.getString(R.string.about_me_developer_section_title))
+            .performScrollToNode(hasText(activity.getString(FoundationR.string.about_me_developer_section_title)))
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.about_me_developer_section_title))
+            .assertTextEquals(activity.getString(FoundationR.string.about_me_developer_section_title))
         composeRule.onNodeWithTag("about_me_list")
-            .performScrollToNode(hasText(activity.getString(R.string.about_me_project_section_title)))
-        composeRule.onNodeWithText(activity.getString(R.string.about_me_project_section_title))
-            .assertTextEquals(activity.getString(R.string.about_me_project_section_title))
+            .performScrollToNode(hasText(activity.getString(FoundationR.string.about_me_project_section_title)))
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.about_me_project_section_title))
+            .assertTextEquals(activity.getString(FoundationR.string.about_me_project_section_title))
 
         // The repo URL lives in the hero card; scroll to it so its lazy item is composed
         composeRule.onNodeWithTag("about_me_list")
-            .performScrollToNode(hasText(activity.getString(R.string.about_me_project_repo_url)))
-        val repoNodes = composeRule.onAllNodesWithText(activity.getString(R.string.about_me_project_repo_url))
+            .performScrollToNode(hasText(activity.getString(FoundationR.string.about_me_project_repo_url)))
+        val repoNodes = composeRule.onAllNodesWithText(activity.getString(FoundationR.string.about_me_project_repo_url))
             .fetchSemanticsNodes()
         assertTrue(repoNodes.isNotEmpty())
     }
@@ -70,7 +72,7 @@ class AboutMeActivityTest {
     @Test
     fun `back arrow finishes activity`() {
         composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.history_back)
+            composeRule.activity.getString(FoundationR.string.history_back)
         ).performClick()
         composeRule.waitForIdle()
 
@@ -90,7 +92,7 @@ class AboutMeActivityTest {
         val nextIntent = shadowOf(activity).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, nextIntent.action)
         assertEquals(
-            activity.getString(R.string.about_me_project_repo_url),
+            activity.getString(FoundationR.string.about_me_project_repo_url),
             nextIntent.dataString
         )
     }
@@ -111,15 +113,15 @@ class AboutMeActivityTest {
 
     private fun assertLocalizedProjectCopy(context: Context, expectedRepoLine: String) {
         val repoLine = context.getString(
-            R.string.about_me_project_repo_line,
-            context.getString(R.string.about_github_label),
-            context.getString(R.string.about_me_project_repo_url)
+            FoundationR.string.about_me_project_repo_line,
+            context.getString(FoundationR.string.about_github_label),
+            context.getString(FoundationR.string.about_me_project_repo_url)
         )
-        val projectContent = context.getString(R.string.about_me_project_content, repoLine)
+        val projectContent = context.getString(FoundationR.string.about_me_project_content, repoLine)
 
         assertEquals(expectedRepoLine, repoLine)
         assertTrue(projectContent.contains(repoLine))
-        assertTrue(context.getString(R.string.about_me_content).isNotBlank())
+        assertTrue(context.getString(FoundationR.string.about_me_content).isNotBlank())
     }
 
     private fun Context.localizedFor(locale: Locale): Context {

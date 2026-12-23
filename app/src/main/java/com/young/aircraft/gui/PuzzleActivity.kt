@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -494,7 +496,7 @@ private fun PuzzleStartupScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = stringResource(R.string.puzzle_load_failed),
+                    text = stringResource(FoundationR.string.puzzle_load_failed),
                     modifier = Modifier.padding(top = 12.dp),
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White
@@ -513,12 +515,12 @@ private fun PuzzleStartupScreen(
                         contentColor = AccentGreen
                     )
                 ) {
-                    Text(stringResource(R.string.puzzle_retry))
+                    Text(stringResource(FoundationR.string.puzzle_retry))
                 }
             } else {
                 CircularProgressIndicator(color = AccentGreen)
                 Text(
-                    text = stringResource(R.string.puzzle_loading),
+                    text = stringResource(FoundationR.string.puzzle_loading),
                     modifier = Modifier.padding(top = 16.dp),
                     style = MaterialTheme.typography.bodyLarge,
                     color = Color.White
@@ -530,9 +532,9 @@ private fun PuzzleStartupScreen(
 
 @Composable
 private fun puzzleImageFailureMessage(category: PuzzleImageFailure): String = when (category) {
-    PuzzleImageFailure.NETWORK -> stringResource(R.string.puzzle_failure_network)
-    PuzzleImageFailure.FEED_EMPTY -> stringResource(R.string.puzzle_failure_feed)
-    PuzzleImageFailure.DOWNLOAD_FAILED -> stringResource(R.string.puzzle_load_failed_hint)
+    PuzzleImageFailure.NETWORK -> stringResource(FoundationR.string.puzzle_failure_network)
+    PuzzleImageFailure.FEED_EMPTY -> stringResource(FoundationR.string.puzzle_failure_feed)
+    PuzzleImageFailure.DOWNLOAD_FAILED -> stringResource(FoundationR.string.puzzle_load_failed_hint)
 }
 
 @Composable
@@ -713,7 +715,7 @@ private fun PuzzleScreen(
                 }
 
                 PuzzleActionRow(
-                    scanLabel = stringResource(R.string.puzzle_hint_button, session.scansRemaining),
+                    scanLabel = stringResource(FoundationR.string.puzzle_hint_button, session.scansRemaining),
                     scanEnabled = imageReady && !roundOver &&
                         session.scansRemaining > 0 && scanRemainingSec == 0,
                     onScanRequested = {
@@ -737,11 +739,11 @@ private fun PuzzleScreen(
 
             PuzzleOverlay.GUIDE -> AlertDialog(
                 onDismissRequest = onGuideDismissed,
-                title = { Text(stringResource(R.string.puzzle_guide_title)) },
-                text = { Text(stringResource(R.string.puzzle_guide_message)) },
+                title = { Text(stringResource(FoundationR.string.puzzle_guide_title)) },
+                text = { Text(stringResource(FoundationR.string.puzzle_guide_message)) },
                 confirmButton = {
                     TextButton(onClick = onGuideDismissed) {
-                        Text(stringResource(R.string.puzzle_guide_confirm))
+                        Text(stringResource(FoundationR.string.puzzle_guide_confirm))
                     }
                 }
             )
@@ -750,8 +752,8 @@ private fun PuzzleScreen(
                 onDismissRequest = {},
                 title = {
                     Text(
-                        if (session.level >= PUZZLE_LEVEL_COUNT) stringResource(R.string.hall_of_heroes_title)
-                        else stringResource(R.string.puzzle_cleared_title)
+                        if (session.level >= PUZZLE_LEVEL_COUNT) stringResource(FoundationR.string.hall_of_heroes_title)
+                        else stringResource(FoundationR.string.puzzle_cleared_title)
                     )
                 },
                 text = {
@@ -774,14 +776,14 @@ private fun PuzzleScreen(
                         }
                     ) {
                         Text(
-                            if (session.level >= PUZZLE_LEVEL_COUNT) stringResource(R.string.hall_of_heroes_record_button)
-                            else stringResource(R.string.puzzle_continue)
+                            if (session.level >= PUZZLE_LEVEL_COUNT) stringResource(FoundationR.string.hall_of_heroes_record_button)
+                            else stringResource(FoundationR.string.puzzle_continue)
                         )
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { onSaveAndExit(session.saveTargetLevel, session.totalScore) }) {
-                        Text(stringResource(R.string.puzzle_save))
+                        Text(stringResource(FoundationR.string.puzzle_save))
                     }
                 }
             )
@@ -793,23 +795,23 @@ private fun PuzzleScreen(
 
             PuzzleOverlay.TIMEOUT -> AlertDialog(
                 onDismissRequest = {},
-                title = { Text(stringResource(R.string.puzzle_time_up_title)) },
+                title = { Text(stringResource(FoundationR.string.puzzle_time_up_title)) },
                 text = {
                     Text(
                         stringResource(
-                            if (session.reviveFailed) R.string.puzzle_revive_failed
-                            else R.string.puzzle_time_up_message
+                            if (session.reviveFailed) FoundationR.string.puzzle_revive_failed
+                            else FoundationR.string.puzzle_time_up_message
                         )
                     )
                 },
                 confirmButton = {
                     TextButton(onClick = { dispatch(PuzzleSessionEvent.RetryRequested) }) {
-                        Text(stringResource(R.string.puzzle_retry))
+                        Text(stringResource(FoundationR.string.puzzle_retry))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { onSaveAndExit(session.saveTargetLevel, session.totalScore) }) {
-                        Text(stringResource(R.string.puzzle_save_and_exit))
+                        Text(stringResource(FoundationR.string.puzzle_save_and_exit))
                     }
                 }
             )
@@ -821,18 +823,18 @@ private fun PuzzleScreen(
 
 @Composable
 private fun PuzzleReviveDialog(level: Int, onAnswer: (Boolean) -> Unit) {
-    val questions = stringArrayResource(R.array.puzzle_revive_questions)
-    val options = stringArrayResource(R.array.puzzle_revive_options)
-    val answers = stringArrayResource(R.array.puzzle_revive_answers)
+    val questions = stringArrayResource(FoundationR.array.puzzle_revive_questions)
+    val options = stringArrayResource(FoundationR.array.puzzle_revive_options)
+    val answers = stringArrayResource(FoundationR.array.puzzle_revive_answers)
     val questionIndex = (level - 1).mod(questions.size)
     val correctIndex = answers[questionIndex].toInt()
 
     AlertDialog(
         onDismissRequest = {},
-        title = { Text(stringResource(R.string.puzzle_revive_title)) },
+        title = { Text(stringResource(FoundationR.string.puzzle_revive_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.puzzle_revive_prompt, PUZZLE_REVIVE_SECONDS))
+                Text(stringResource(FoundationR.string.puzzle_revive_prompt, PUZZLE_REVIVE_SECONDS))
                 Text(questions[questionIndex], style = MaterialTheme.typography.titleSmall)
                 repeat(3) { optionIndex ->
                     OutlinedButton(
@@ -850,7 +852,7 @@ private fun PuzzleReviveDialog(level: Int, onAnswer: (Boolean) -> Unit) {
 
 @Composable
 private fun PuzzleResultSummary(session: PuzzleSessionState) {
-    val starDescription = stringResource(R.string.puzzle_round_stars, session.roundStars)
+    val starDescription = stringResource(FoundationR.string.puzzle_round_stars, session.roundStars)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(
             modifier = Modifier
@@ -871,18 +873,18 @@ private fun PuzzleResultSummary(session: PuzzleSessionState) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = stringResource(R.string.puzzle_round_score, session.roundScore),
+                text = stringResource(FoundationR.string.puzzle_round_score, session.roundScore),
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
         }
-        Text(stringResource(R.string.puzzle_cleared_message, session.moves, formatTime(session.elapsedSeconds)))
+        Text(stringResource(FoundationR.string.puzzle_cleared_message, session.moves, formatTime(session.elapsedSeconds)))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.puzzle_result_scans, session.scansUsed))
-            Text(stringResource(R.string.puzzle_result_retries, session.retries))
+            Text(stringResource(FoundationR.string.puzzle_result_scans, session.scansUsed))
+            Text(stringResource(FoundationR.string.puzzle_result_retries, session.retries))
         }
-        Text(stringResource(R.string.puzzle_total_score, session.totalScore))
+        Text(stringResource(FoundationR.string.puzzle_total_score, session.totalScore))
     }
 }
 
@@ -930,7 +932,7 @@ private fun PuzzleActionRow(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_puzzle_undo),
-                contentDescription = stringResource(R.string.puzzle_undo_icon_desc),
+                contentDescription = stringResource(FoundationR.string.puzzle_undo_icon_desc),
                 tint = AccentGreen
             )
         }
@@ -943,7 +945,7 @@ private fun PuzzleActionRow(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_puzzle_save),
-                contentDescription = stringResource(R.string.puzzle_save_icon_desc),
+                contentDescription = stringResource(FoundationR.string.puzzle_save_icon_desc),
                 tint = AccentGreen
             )
         }
@@ -963,13 +965,13 @@ private fun PuzzleStaleBanner(onRefresh: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = stringResource(R.string.puzzle_image_stale),
+                text = stringResource(FoundationR.string.puzzle_image_stale),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelMedium,
                 color = TextSubtle
             )
             TextButton(onClick = onRefresh) {
-                Text(stringResource(R.string.puzzle_refresh_image), color = AccentGreen)
+                Text(stringResource(FoundationR.string.puzzle_refresh_image), color = AccentGreen)
             }
         }
     }
@@ -1001,7 +1003,7 @@ private fun PuzzleScanOverlay(
             ) {
                 AsyncImage(
                     model = imageUrl,
-                    contentDescription = stringResource(R.string.puzzle_hint_image_desc),
+                    contentDescription = stringResource(FoundationR.string.puzzle_hint_image_desc),
                     modifier = Modifier
                         .size(240.dp)
                         .clip(RoundedCornerShape(16.dp))
@@ -1010,7 +1012,7 @@ private fun PuzzleScanOverlay(
                 )
             }
             Text(
-                text = stringResource(R.string.puzzle_scan_remaining, remainingSec.coerceAtLeast(1)),
+                text = stringResource(FoundationR.string.puzzle_scan_remaining, remainingSec.coerceAtLeast(1)),
                 color = AccentGreen,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier
@@ -1019,7 +1021,7 @@ private fun PuzzleScanOverlay(
                     .semantics { liveRegion = LiveRegionMode.Polite }
             )
             Text(
-                text = stringResource(R.string.puzzle_hint_active),
+                text = stringResource(FoundationR.string.puzzle_hint_active),
                 color = TextSubtle,
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(top = 4.dp)
@@ -1028,7 +1030,7 @@ private fun PuzzleScanOverlay(
                 onClick = onClose,
                 modifier = Modifier.padding(top = 10.dp)
             ) {
-                Text(stringResource(R.string.puzzle_scan_close), color = Color.White)
+                Text(stringResource(FoundationR.string.puzzle_scan_close), color = Color.White)
             }
         }
     }
@@ -1316,7 +1318,7 @@ private fun PuzzlePiece(
         ) {
             AsyncImage(
                 model = imageModel,
-                contentDescription = stringResource(R.string.puzzle_tile_desc, piece.id),
+                contentDescription = stringResource(FoundationR.string.puzzle_tile_desc, piece.id),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
@@ -1339,7 +1341,7 @@ private fun PuzzleTopBarHeader(onBack: () -> Unit) {
     CenterAlignedTopAppBar(
         title = {
             Text(
-                text = stringResource(R.string.puzzle_game_title),
+                text = stringResource(FoundationR.string.puzzle_game_title),
                 color = AccentGreen,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
@@ -1351,7 +1353,7 @@ private fun PuzzleTopBarHeader(onBack: () -> Unit) {
             IconButton(onClick = onBack) {
                 Icon(
                     painter = painterResource(R.drawable.ic_header_back),
-                    contentDescription = stringResource(R.string.history_back),
+                    contentDescription = stringResource(FoundationR.string.history_back),
                     tint = AccentGreen
                 )
             }
@@ -1392,12 +1394,12 @@ private fun PuzzleTopBar(
             ) {
                 Column {
                     Text(
-                        text = stringResource(R.string.puzzle_top_bar_title),
+                        text = stringResource(FoundationR.string.puzzle_top_bar_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = Color.White
                     )
                     Text(
-                        text = stringResource(R.string.puzzle_level_progress, level, maxLevel),
+                        text = stringResource(FoundationR.string.puzzle_level_progress, level, maxLevel),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSubtle
                     )
@@ -1406,7 +1408,7 @@ private fun PuzzleTopBar(
                 // Expose the remaining duration to assistive technology, too; the chip is
                 // intentionally non-interactive, so it must not read as a button.
                 val timerText = formatTime(remainingSec)
-                val timerDescription = stringResource(R.string.puzzle_timer_desc, timerText)
+                val timerDescription = stringResource(FoundationR.string.puzzle_timer_desc, timerText)
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = Color.Transparent,
@@ -1424,7 +1426,7 @@ private fun PuzzleTopBar(
             }
 
             Text(
-                stringResource(R.string.puzzle_piece_progress, placedCount, totalPieces),
+                stringResource(FoundationR.string.puzzle_piece_progress, placedCount, totalPieces),
                 style = MaterialTheme.typography.labelMedium,
                 color = TextSubtle
             )
@@ -1441,8 +1443,8 @@ private fun PuzzleTopBar(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                PuzzleStatCard(stringResource(R.string.puzzle_stat_moves), moves.toString(), Modifier.weight(1f))
-                PuzzleStatCard(stringResource(R.string.puzzle_stat_score), score.toString(), Modifier.weight(1f))
+                PuzzleStatCard(stringResource(FoundationR.string.puzzle_stat_moves), moves.toString(), Modifier.weight(1f))
+                PuzzleStatCard(stringResource(FoundationR.string.puzzle_stat_score), score.toString(), Modifier.weight(1f))
             }
         }
     }
@@ -1469,7 +1471,7 @@ private fun PuzzleLevelImageStatus(
             when (load) {
                 is PuzzleImageLoadState.Failed -> {
                     Text(
-                        text = stringResource(R.string.puzzle_load_failed),
+                        text = stringResource(FoundationR.string.puzzle_load_failed),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White
                     )
@@ -1485,14 +1487,14 @@ private fun PuzzleLevelImageStatus(
                             contentColor = AccentGreen
                         )
                     ) {
-                        Text(stringResource(R.string.puzzle_retry))
+                        Text(stringResource(FoundationR.string.puzzle_retry))
                     }
                 }
 
                 else -> {
                     CircularProgressIndicator(color = AccentGreen)
                     Text(
-                        text = stringResource(R.string.puzzle_loading),
+                        text = stringResource(FoundationR.string.puzzle_loading),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSubtle
                     )

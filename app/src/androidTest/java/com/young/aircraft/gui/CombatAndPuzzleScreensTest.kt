@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
@@ -33,7 +35,7 @@ class CombatAndPuzzleScreensTest {
         withScreen(MainActivity::class.java) { game ->
             // The HUD overlay (Compose) and the canvas (GameCoreView) must both
             // be live — that coexistence is deliberate in MainActivity.
-            assertTrue("pause action", game.waitForText(R.string.game_hud_pause))
+            assertTrue("pause action", game.waitForText(FoundationR.string.game_hud_pause))
             assertTrue("GameCoreView must be attached to the window", game.hasGameCoreView())
             game.parkBeforeClose()
         }
@@ -43,11 +45,11 @@ class CombatAndPuzzleScreensTest {
     fun pauseActionShowsPausePanel() {
         markTutorialSeen()
         withScreen(MainActivity::class.java) { game ->
-            assertTrue("pause action", game.waitForText(R.string.game_hud_pause))
-            assertTrue("pause action must be clickable", game.clickText(R.string.game_hud_pause))
+            assertTrue("pause action", game.waitForText(FoundationR.string.game_hud_pause))
+            assertTrue("pause action must be clickable", game.clickText(FoundationR.string.game_hud_pause))
 
-            assertTrue("pause panel badge", game.waitForText(R.string.game_hud_pause_badge))
-            assertTrue("resume action", game.waitForText(R.string.pause_resume))
+            assertTrue("pause panel badge", game.waitForText(FoundationR.string.game_hud_pause_badge))
+            assertTrue("resume action", game.waitForText(FoundationR.string.pause_resume))
             game.parkBeforeClose()
         }
     }
@@ -56,9 +58,9 @@ class CombatAndPuzzleScreensTest {
     fun resumeActionHidesPausePanel() {
         markTutorialSeen()
         withScreen(MainActivity::class.java) { game ->
-            assertTrue("pause action", game.waitForText(R.string.game_hud_pause))
-            assertTrue("pause action must be clickable", game.clickText(R.string.game_hud_pause))
-            assertTrue("pause panel badge", game.waitForText(R.string.game_hud_pause_badge))
+            assertTrue("pause action", game.waitForText(FoundationR.string.game_hud_pause))
+            assertTrue("pause action must be clickable", game.clickText(FoundationR.string.game_hud_pause))
+            assertTrue("pause panel badge", game.waitForText(FoundationR.string.game_hud_pause_badge))
             // Let the panel's fade-in settle before resuming. Invoking the click
             // while the enter transition is still running overlaps enter/exit
             // transitions, and on the SwiftShader CI emulator (single frames up
@@ -66,12 +68,12 @@ class CombatAndPuzzleScreensTest {
             // semantics tree far longer than the default window.
             Thread.sleep(500)
 
-            assertTrue("resume action must be clickable", game.clickText(R.string.pause_resume))
+            assertTrue("resume action must be clickable", game.clickText(FoundationR.string.pause_resume))
             // Resuming must tear the panel down again, not just flip a label.
             // The badge leaves the semantics tree only after the exit animation
             // finishes, so the wait must tolerate starved Compose frames.
             assertTrue("resume hides the panel",
-                game.waitForNoText(R.string.game_hud_pause_badge, timeoutMs = 30_000))
+                game.waitForNoText(FoundationR.string.game_hud_pause_badge, timeoutMs = 30_000))
             game.parkBeforeClose()
         }
     }
@@ -83,14 +85,14 @@ class CombatAndPuzzleScreensTest {
      * loop leaves nothing to tear down.
      */
     private fun MainActivity.parkBeforeClose() {
-        clickText(R.string.game_hud_pause)
+        clickText(FoundationR.string.game_hud_pause)
         Thread.sleep(300)
     }
 
     @Test
     fun puzzleScreenShowsTopBar() {
         withScreen(PuzzleActivity::class.java) { puzzle ->
-            assertTrue("puzzle title", puzzle.waitForText(R.string.puzzle_top_bar_title))
+            assertTrue("puzzle title", puzzle.waitForText(FoundationR.string.puzzle_top_bar_title))
         }
     }
 }

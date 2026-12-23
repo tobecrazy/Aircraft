@@ -1,7 +1,8 @@
 package com.young.aircraft.common
 
+import com.young.foundation.AppLog
+
 import com.young.aircraft.BuildConfig
-import com.young.aircraft.utils.AppLog
 import com.young.aircraft.utils.CrashReporter
 import java.util.concurrent.TimeUnit
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig

@@ -1,5 +1,7 @@
 package com.young.ondeviceai.viewmodel
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -246,7 +248,7 @@ class OnDeviceAiChatViewModel(
                 it.copy(
                     isLoadingImage = false,
                     attachment = attachment ?: it.attachment,
-                    message = if (attachment == null) AiSettingsMessage(R.string.ai_chat_image_failed) else it.message,
+                    message = if (attachment == null) AiSettingsMessage(FoundationR.string.ai_chat_image_failed) else it.message,
                 )
             }
         }
@@ -317,7 +319,7 @@ class OnDeviceAiChatViewModel(
                     appendDelta(replyTurnId, delta)
                 }
                 if (reply.isNullOrBlank() && turnText(replyTurnId).isBlank()) {
-                    errorRes = R.string.ai_chat_no_reply
+                    errorRes = FoundationR.string.ai_chat_no_reply
                 }
                 // Models that omit tool calls still get deterministic behavior for
                 // explicit requests; ordinary questions never trigger device actions.
@@ -326,7 +328,7 @@ class OnDeviceAiChatViewModel(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
-                errorRes = if (turnText(replyTurnId).isBlank()) R.string.ai_chat_reply_failed else null
+                errorRes = if (turnText(replyTurnId).isBlank()) FoundationR.string.ai_chat_reply_failed else null
             } finally {
                 streamingTurnId = null
                 // Keeps a stopped reply's partial text; only marks it finished.

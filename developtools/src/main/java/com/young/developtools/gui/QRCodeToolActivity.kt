@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -162,10 +164,10 @@ class QRCodeToolActivity : BaseAircraftActivity() {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
         } ?: false
         if (saved) {
-            ThemedMessage.makeText(this, R.string.qr_code_tool_save_success, ThemedMessage.LENGTH_SHORT).show()
+            ThemedMessage.makeText(this, FoundationR.string.qr_code_tool_save_success, ThemedMessage.LENGTH_SHORT).show()
             viewModel.onSaveSuccess(uri)
         } else {
-            ThemedMessage.makeText(this, R.string.qr_code_tool_save_failed, ThemedMessage.LENGTH_SHORT).show()
+            ThemedMessage.makeText(this, FoundationR.string.qr_code_tool_save_failed, ThemedMessage.LENGTH_SHORT).show()
         }
     }
 
@@ -192,7 +194,7 @@ class QRCodeToolActivity : BaseAircraftActivity() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) startScanning() else ThemedMessage.makeText(
-            this, R.string.qr_code_tool_camera_permission_denied, ThemedMessage.LENGTH_SHORT
+            this, FoundationR.string.qr_code_tool_camera_permission_denied, ThemedMessage.LENGTH_SHORT
         ).show()
     }
 
@@ -259,12 +261,12 @@ class QRCodeToolActivity : BaseAircraftActivity() {
             )
         ) {
             MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.qr_code_tool_camera_rationale_title)
-                .setMessage(R.string.qr_code_tool_camera_rationale_message)
-                .setPositiveButton(R.string.qr_code_tool_camera_rationale_ok) { _, _ ->
+                .setTitle(FoundationR.string.qr_code_tool_camera_rationale_title)
+                .setMessage(FoundationR.string.qr_code_tool_camera_rationale_message)
+                .setPositiveButton(FoundationR.string.qr_code_tool_camera_rationale_ok) { _, _ ->
                     cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                 }
-                .setNegativeButton(R.string.history_cancel, null)
+                .setNegativeButton(FoundationR.string.history_cancel, null)
                 .showThemed()
         } else {
             cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
@@ -299,7 +301,7 @@ class QRCodeToolActivity : BaseAircraftActivity() {
             runOnUiThread {
                 ThemedMessage.makeText(
                     this,
-                    R.string.qr_code_tool_camera_error,
+                    FoundationR.string.qr_code_tool_camera_error,
                     ThemedMessage.LENGTH_SHORT
                 ).show()
                 stopScanning()
@@ -359,7 +361,7 @@ class QRCodeToolActivity : BaseAircraftActivity() {
                     runOnUiThread {
                         ThemedMessage.makeText(
                             this@QRCodeToolActivity,
-                            R.string.qr_code_tool_camera_error,
+                            FoundationR.string.qr_code_tool_camera_error,
                             ThemedMessage.LENGTH_SHORT
                         ).show()
                         stopScanning()
@@ -371,7 +373,7 @@ class QRCodeToolActivity : BaseAircraftActivity() {
             runOnUiThread {
                 ThemedMessage.makeText(
                     this,
-                    R.string.qr_code_tool_camera_error,
+                    FoundationR.string.qr_code_tool_camera_error,
                     ThemedMessage.LENGTH_SHORT
                 ).show()
                 stopScanning()
@@ -425,7 +427,7 @@ class QRCodeToolActivity : BaseAircraftActivity() {
                     runOnUiThread {
                         ThemedMessage.makeText(
                             this@QRCodeToolActivity,
-                            R.string.qr_code_tool_camera_error,
+                            FoundationR.string.qr_code_tool_camera_error,
                             ThemedMessage.LENGTH_SHORT
                         ).show()
                         stopScanning()
@@ -465,7 +467,7 @@ class QRCodeToolActivity : BaseAircraftActivity() {
     private fun copyScanResult(result: String) {
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("QR Result", result))
-        ThemedMessage.makeText(this, R.string.qr_code_tool_copied, ThemedMessage.LENGTH_SHORT).show()
+        ThemedMessage.makeText(this, FoundationR.string.qr_code_tool_copied, ThemedMessage.LENGTH_SHORT).show()
     }
 
     private fun releaseCamera() {
@@ -515,11 +517,11 @@ class QRCodeToolActivity : BaseAircraftActivity() {
                     putExtra(Intent.EXTRA_STREAM, uri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                startActivity(Intent.createChooser(shareIntent, getString(R.string.qr_code_tool_share_button)))
+                startActivity(Intent.createChooser(shareIntent, getString(FoundationR.string.qr_code_tool_share_button)))
             } catch (_: Exception) {
                 ThemedMessage.makeText(
                     this@QRCodeToolActivity,
-                    R.string.qr_code_tool_save_failed,
+                    FoundationR.string.qr_code_tool_save_failed,
                     ThemedMessage.LENGTH_SHORT
                 ).show()
             }
@@ -546,7 +548,7 @@ class QRCodeToolActivity : BaseAircraftActivity() {
                 if (bitmap == null) {
                     ThemedMessage.makeText(
                         this@QRCodeToolActivity,
-                        R.string.qr_code_tool_pick_failed,
+                        FoundationR.string.qr_code_tool_pick_failed,
                         ThemedMessage.LENGTH_SHORT
                     ).show()
                     return@launch
@@ -555,12 +557,12 @@ class QRCodeToolActivity : BaseAircraftActivity() {
                 if (result != null) {
                     onScanResult(result)
                 } else {
-                    ThemedMessage.makeText(this@QRCodeToolActivity, R.string.qr_code_tool_invalid_qr, ThemedMessage.LENGTH_SHORT).show()
+                    ThemedMessage.makeText(this@QRCodeToolActivity, FoundationR.string.qr_code_tool_invalid_qr, ThemedMessage.LENGTH_SHORT).show()
                 }
             } catch (_: Exception) {
                 ThemedMessage.makeText(
                     this@QRCodeToolActivity,
-                    R.string.qr_code_tool_pick_failed,
+                    FoundationR.string.qr_code_tool_pick_failed,
                     ThemedMessage.LENGTH_SHORT
                 ).show()
             }
@@ -572,11 +574,11 @@ class QRCodeToolActivity : BaseAircraftActivity() {
     private fun generateFromEditor() {
         val content = richEditorView?.plainText?.trim().orEmpty()
         if (content.isEmpty()) {
-            ThemedMessage.makeText(this, R.string.qr_code_tool_no_content, ThemedMessage.LENGTH_SHORT).show()
+            ThemedMessage.makeText(this, FoundationR.string.qr_code_tool_no_content, ThemedMessage.LENGTH_SHORT).show()
             return
         }
         if (viewModel.generateQrCode(content) == null) {
-            ThemedMessage.makeText(this, R.string.qr_code_tool_content_too_long, ThemedMessage.LENGTH_SHORT).show()
+            ThemedMessage.makeText(this, FoundationR.string.qr_code_tool_content_too_long, ThemedMessage.LENGTH_SHORT).show()
         }
     }
 
@@ -678,7 +680,7 @@ internal fun QrCodeToolScreen(
             if (!state.isScanning) {
                 val accent = MaterialTheme.colorScheme.primary
                 QrActionButton(
-                    text = stringResource(R.string.qr_code_tool_generate_button),
+                    text = stringResource(FoundationR.string.qr_code_tool_generate_button),
                     // The XML tinted the primary gradient with the live accent, flattening it.
                     container = Brush.horizontalGradient(listOf(accent, accent)),
                     pressedContainer = Brush.horizontalGradient(listOf(accent.copy(alpha = 0.72f), accent.copy(alpha = 0.72f))),
@@ -692,7 +694,7 @@ internal fun QrCodeToolScreen(
                         .testTag("btn_generate_qr")
                 )
                 QrActionButton(
-                    text = stringResource(R.string.qr_code_tool_pick_gallery),
+                    text = stringResource(FoundationR.string.qr_code_tool_pick_gallery),
                     container = SecondaryButtonGradient,
                     pressedContainer = SecondaryButtonGradientPressed,
                     stroke = SecondaryButtonStroke,
@@ -707,8 +709,8 @@ internal fun QrCodeToolScreen(
             }
             QrActionButton(
                 text = stringResource(
-                    if (state.isScanning) R.string.qr_code_tool_stop_scan
-                    else R.string.qr_code_tool_scan_button
+                    if (state.isScanning) FoundationR.string.qr_code_tool_stop_scan
+                    else FoundationR.string.qr_code_tool_scan_button
                 ),
                 container = if (state.isScanning) {
                     Brush.horizontalGradient(listOf(Color(0xFFD46262), Color(0xFF913737)))
@@ -747,12 +749,12 @@ private fun QrToolHeader(onBack: () -> Unit) {
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_header_back),
-                contentDescription = stringResource(R.string.history_cancel),
+                contentDescription = stringResource(FoundationR.string.history_cancel),
                 tint = AccentGreen
             )
         }
         Text(
-            text = stringResource(R.string.qr_code_tool_title),
+            text = stringResource(FoundationR.string.qr_code_tool_title),
             modifier = Modifier.align(Alignment.Center),
             color = AccentGreen,
             fontSize = 16.sp,
@@ -842,13 +844,13 @@ private fun HeroCard(state: QRCodeToolUiState) {
             .padding(horizontal = 18.dp, vertical = 18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            StatusPill(text = stringResource(R.string.qr_code_tool_hero_badge), tinted = false)
+            StatusPill(text = stringResource(FoundationR.string.qr_code_tool_hero_badge), tinted = false)
             Spacer(modifier = Modifier.weight(1f))
             val hasPreview = state.generatedBitmap != null
             StatusPill(
                 text = stringResource(
-                    if (hasPreview) R.string.qr_code_tool_status_generated
-                    else R.string.qr_code_tool_status_ready
+                    if (hasPreview) FoundationR.string.qr_code_tool_status_generated
+                    else FoundationR.string.qr_code_tool_status_ready
                 ),
                 tinted = true,
                 textColor = MaterialTheme.colorScheme.primary
@@ -856,7 +858,7 @@ private fun HeroCard(state: QRCodeToolUiState) {
         }
 
         Text(
-            text = stringResource(R.string.qr_code_tool_title),
+            text = stringResource(FoundationR.string.qr_code_tool_title),
             color = Color.White,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
@@ -865,7 +867,7 @@ private fun HeroCard(state: QRCodeToolUiState) {
         )
 
         Text(
-            text = stringResource(R.string.qr_code_tool_hero_description),
+            text = stringResource(FoundationR.string.qr_code_tool_hero_description),
             color = TextBody,
             fontSize = 13.sp,
             lineHeight = 17.sp,
@@ -880,13 +882,13 @@ private fun HeroCard(state: QRCodeToolUiState) {
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             HintCard(
-                label = stringResource(R.string.qr_code_tool_scan_section),
-                hint = stringResource(R.string.qr_code_tool_scan_card_hint),
+                label = stringResource(FoundationR.string.qr_code_tool_scan_section),
+                hint = stringResource(FoundationR.string.qr_code_tool_scan_card_hint),
                 modifier = Modifier.weight(1f)
             )
             HintCard(
-                label = stringResource(R.string.qr_code_tool_generate_section),
-                hint = stringResource(R.string.qr_code_tool_generate_card_hint),
+                label = stringResource(FoundationR.string.qr_code_tool_generate_section),
+                hint = stringResource(FoundationR.string.qr_code_tool_generate_card_hint),
                 modifier = Modifier.weight(1f)
             )
         }
@@ -935,12 +937,12 @@ private fun PreviewCard(
             .border(1.dp, Color(0x2200FF88), RoundedCornerShape(12.dp))
             .padding(16.dp)
     ) {
-        StatusPill(text = stringResource(R.string.qr_code_tool_preview_section), tinted = false)
+        StatusPill(text = stringResource(FoundationR.string.qr_code_tool_preview_section), tinted = false)
 
         Text(
             text = stringResource(
-                if (hasQr) R.string.qr_code_tool_preview_generated_title
-                else R.string.qr_code_tool_preview_idle_title
+                if (hasQr) FoundationR.string.qr_code_tool_preview_generated_title
+                else FoundationR.string.qr_code_tool_preview_idle_title
             ),
             color = Color.White,
             fontSize = 18.sp,
@@ -951,10 +953,10 @@ private fun PreviewCard(
 
         Text(
             text = if (hasQr) {
-                stringResource(R.string.qr_code_tool_preview_generated_hint) + "\n" +
-                    stringResource(R.string.qr_code_tool_save_hint)
+                stringResource(FoundationR.string.qr_code_tool_preview_generated_hint) + "\n" +
+                    stringResource(FoundationR.string.qr_code_tool_save_hint)
             } else {
-                stringResource(R.string.qr_code_tool_preview_idle_hint)
+                stringResource(FoundationR.string.qr_code_tool_preview_idle_hint)
             },
             color = TextSubtle,
             fontSize = 12.sp,
@@ -975,7 +977,7 @@ private fun PreviewCard(
             ) {
                 Image(
                     bitmap = bitmap.asImageBitmap(),
-                    contentDescription = stringResource(R.string.qr_code_tool_qr_placeholder),
+                    contentDescription = stringResource(FoundationR.string.qr_code_tool_qr_placeholder),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .align(Alignment.Center)
@@ -983,7 +985,7 @@ private fun PreviewCard(
                         .padding(16.dp)
                         .combinedClickable(
                             role = Role.Button,
-                            onLongClickLabel = stringResource(R.string.qr_code_tool_save_button),
+                            onLongClickLabel = stringResource(FoundationR.string.qr_code_tool_save_button),
                             onClick = {},
                             onLongClick = onSave
                         )
@@ -992,7 +994,7 @@ private fun PreviewCard(
 
                 QrIconOverlay(
                     iconRes = R.drawable.ic_qr_save,
-                    contentDescription = stringResource(R.string.qr_code_tool_save_button),
+                    contentDescription = stringResource(FoundationR.string.qr_code_tool_save_button),
                     onClick = onSave,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -1000,7 +1002,7 @@ private fun PreviewCard(
                 )
                 QrIconOverlay(
                     iconRes = android.R.drawable.ic_menu_share,
-                    contentDescription = stringResource(R.string.qr_code_tool_share_button),
+                    contentDescription = stringResource(FoundationR.string.qr_code_tool_share_button),
                     onClick = onShare,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -1053,7 +1055,7 @@ private fun GenerateSectionHeader(topPadding: androidx.compose.ui.unit.Dp = 22.d
                 .background(MaterialTheme.colorScheme.primary)
         )
         Text(
-            text = stringResource(R.string.qr_code_tool_generate_section),
+            text = stringResource(FoundationR.string.qr_code_tool_generate_section),
             color = Color(0x66FFFFFF),
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
@@ -1083,7 +1085,7 @@ private fun EditorCard(
             .padding(16.dp)
     ) {
         Text(
-            text = stringResource(R.string.qr_code_tool_editor_helper),
+            text = stringResource(FoundationR.string.qr_code_tool_editor_helper),
             color = TextSubtle,
             fontSize = 12.sp,
             lineHeight = 16.sp,
@@ -1094,7 +1096,7 @@ private fun EditorCard(
             factory = { context ->
                 RichTextEditorView(context).apply {
                     onMessage = onEditorMessage
-                    setHint(context.getString(R.string.qr_code_tool_input_hint))
+                    setHint(context.getString(FoundationR.string.qr_code_tool_input_hint))
                     setEditorBackground(R.drawable.qr_tool_preview_frame_bg)
                     setEditorHeight((192 * context.resources.displayMetrics.density).toInt())
                     markdownActiveColor = editorAccent
@@ -1162,7 +1164,7 @@ private fun ScanPane(
             )
 
             StatusPill(
-                text = stringResource(R.string.qr_code_tool_scan_section),
+                text = stringResource(FoundationR.string.qr_code_tool_scan_section),
                 tinted = false,
                 modifier = Modifier.align(Alignment.TopStart)
             )
@@ -1174,20 +1176,20 @@ private fun ScanPane(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 StatusPill(
-                    text = stringResource(R.string.qr_code_tool_scanning),
+                    text = stringResource(FoundationR.string.qr_code_tool_scanning),
                     tinted = true,
                     textColor = accent,
                     fontSize = 11.sp
                 )
                 Text(
-                    text = stringResource(R.string.qr_code_tool_scan_hint),
+                    text = stringResource(FoundationR.string.qr_code_tool_scan_hint),
                     color = TextBright,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                     fontFamily = FontFamily.Monospace
                 )
                 QrActionButton(
-                    text = stringResource(R.string.qr_code_tool_pick_gallery),
+                    text = stringResource(FoundationR.string.qr_code_tool_pick_gallery),
                     container = SecondaryButtonGradient,
                     pressedContainer = SecondaryButtonGradientPressed,
                     stroke = SecondaryButtonStroke,
@@ -1301,7 +1303,7 @@ private fun ScanResultSheetContent(
         )
 
         Text(
-            text = stringResource(R.string.qr_code_tool_scan_result),
+            text = stringResource(FoundationR.string.qr_code_tool_scan_result),
             color = accent,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
@@ -1321,7 +1323,7 @@ private fun ScanResultSheetContent(
                 .padding(horizontal = 14.dp, vertical = 14.dp)
         ) {
             Text(
-                text = stringResource(R.string.qr_code_tool_scan_result_label),
+                text = stringResource(FoundationR.string.qr_code_tool_scan_result_label),
                 color = accent.copy(alpha = 0x99 / 255f),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
@@ -1340,7 +1342,7 @@ private fun ScanResultSheetContent(
         }
 
         SheetButton(
-            text = stringResource(R.string.qr_code_tool_copy_result),
+            text = stringResource(FoundationR.string.qr_code_tool_copy_result),
             container = accent.copy(alpha = 0.6f),
             textColor = CopyButtonText,
             onClick = { onCopy(result) },

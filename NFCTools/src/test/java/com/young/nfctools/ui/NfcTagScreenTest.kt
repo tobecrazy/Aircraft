@@ -1,5 +1,7 @@
 package com.young.nfctools.ui
 
+import com.young.foundation.R as FoundationR
+
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsEnabled
@@ -53,7 +55,7 @@ class NfcTagScreenTest {
         )
 
         composeRule.onNodeWithTag("txt_nfc_tag_capacity")
-            .assertTextEquals(composeRule.activity.getString(R.string.nfc_tag_capacity, 48, 137))
+            .assertTextEquals(composeRule.activity.getString(FoundationR.string.nfc_tag_capacity, 48, 137))
         composeRule.onNodeWithTag("txt_nfc_tag_writable").assertExists()
         composeRule.onNodeWithTag("btn_open_link").assertExists()
     }
@@ -73,7 +75,7 @@ class NfcTagScreenTest {
 
         composeRule.onNodeWithTag("btn_open_link").assertDoesNotExist()
         composeRule.onNodeWithTag("txt_nfc_tag_writable")
-            .assertTextEquals(composeRule.activity.getString(R.string.nfc_tag_locked))
+            .assertTextEquals(composeRule.activity.getString(FoundationR.string.nfc_tag_locked))
     }
 
     @Test
@@ -152,7 +154,7 @@ class NfcTagScreenTest {
 
         composeRule.onNodeWithTag("txt_nfc_tag_write_failure").assertExists()
         composeRule.onNodeWithText(
-            composeRule.activity.getString(R.string.nfc_tag_failure_too_large, 300, 137)
+            composeRule.activity.getString(FoundationR.string.nfc_tag_failure_too_large, 300, 137)
         ).assertExists()
     }
 

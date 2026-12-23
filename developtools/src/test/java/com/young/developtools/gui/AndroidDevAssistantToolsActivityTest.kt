@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
@@ -157,7 +159,7 @@ class AndroidDevAssistantToolsActivityTest {
             .getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val copied = clip.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
         val expected = composeTestRule.activity.getString(
-            R.string.develop_settings_assistant_kernel_dialog_message,
+            FoundationR.string.develop_settings_assistant_kernel_dialog_message,
             readKernelInfo().release,
             readKernelInfo().machine,
             readKernelInfo().fullVersion

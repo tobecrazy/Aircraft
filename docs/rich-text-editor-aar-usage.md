@@ -8,12 +8,14 @@ From the repository root:
 
 ```bash
 ./gradlew :richtexteditor:assembleRelease
+./gradlew :foundation:assembleRelease
 ```
 
 The release artifact is generated at:
 
 ```text
 richtexteditor/build/outputs/aar/richtexteditor-release.aar
+foundation/build/outputs/aar/foundation-release.aar
 ```
 
 For local debug validation, build:
@@ -24,11 +26,12 @@ For local debug validation, build:
 
 ## Add to Another Android App
 
-Copy the AAR into the consuming app, for example `app/libs/richtexteditor-release.aar`, then add:
+Copy both AARs into the consuming app, for example `app/libs/`, then add:
 
 ```groovy
 dependencies {
     implementation files("libs/richtexteditor-release.aar")
+    implementation files("libs/foundation-release.aar")
     implementation "androidx.core:core-ktx:1.19.0"
 }
 ```

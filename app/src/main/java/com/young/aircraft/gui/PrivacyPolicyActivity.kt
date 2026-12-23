@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -297,12 +299,12 @@ internal fun PrivacyPolicyScreen(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_header_back),
-                    contentDescription = stringResource(R.string.history_back),
+                    contentDescription = stringResource(FoundationR.string.history_back),
                     tint = AccentGreen
                 )
             }
             Text(
-                text = stringResource(R.string.privacy_policy_title),
+                text = stringResource(FoundationR.string.privacy_policy_title),
                 modifier = Modifier.align(Alignment.Center),
                 color = AccentGreen,
                 fontSize = 16.sp,
@@ -350,7 +352,7 @@ internal fun PrivacyPolicyScreen(
                                 .background(AccentGreen)
                         )
                         Text(
-                            text = stringResource(R.string.privacy_policy_document_header),
+                            text = stringResource(FoundationR.string.privacy_policy_document_header),
                             color = SectionLabel,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -386,10 +388,10 @@ private fun HeroPanel(currentPage: String, onLanguageSelected: (String) -> Unit)
             .border(1.dp, HeroBorder, RoundedCornerShape(18.dp))
             .padding(horizontal = 18.dp, vertical = 18.dp)
     ) {
-        ChipPill(text = stringResource(R.string.privacy_policy_badge), tint = TextBright)
+        ChipPill(text = stringResource(FoundationR.string.privacy_policy_badge), tint = TextBright)
 
         Text(
-            text = stringResource(R.string.privacy_policy_banner_title),
+            text = stringResource(FoundationR.string.privacy_policy_banner_title),
             color = Color.White,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
@@ -398,7 +400,7 @@ private fun HeroPanel(currentPage: String, onLanguageSelected: (String) -> Unit)
         )
 
         Text(
-            text = stringResource(R.string.privacy_policy_summary),
+            text = stringResource(FoundationR.string.privacy_policy_summary),
             color = TextBody,
             fontSize = 13.sp,
             lineHeight = 17.sp,
@@ -414,7 +416,7 @@ private fun HeroPanel(currentPage: String, onLanguageSelected: (String) -> Unit)
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             LanguageSelector(currentPage = currentPage, onLanguageSelected = onLanguageSelected)
-            ChipPill(text = stringResource(R.string.privacy_policy_source_chip), tint = TextBright)
+            ChipPill(text = stringResource(FoundationR.string.privacy_policy_source_chip), tint = TextBright)
         }
     }
 }
@@ -427,9 +429,9 @@ private fun HeroPanel(currentPage: String, onLanguageSelected: (String) -> Unit)
 @Composable
 private fun LanguageSelector(currentPage: String, onLanguageSelected: (String) -> Unit) {
     val options = listOf(
-        AircraftConstants.PrivacyPolicy.ASSET_ZH to stringResource(R.string.policy_lang_hans),
-        AircraftConstants.PrivacyPolicy.ASSET_ZH_HANT to stringResource(R.string.policy_lang_hant),
-        AircraftConstants.PrivacyPolicy.ASSET_EN to stringResource(R.string.policy_lang_en)
+        AircraftConstants.PrivacyPolicy.ASSET_ZH to stringResource(FoundationR.string.policy_lang_hans),
+        AircraftConstants.PrivacyPolicy.ASSET_ZH_HANT to stringResource(FoundationR.string.policy_lang_hant),
+        AircraftConstants.PrivacyPolicy.ASSET_EN to stringResource(FoundationR.string.policy_lang_en)
     )
     // FlowRow keeps every segment on one line: at large font scales the row
     // wraps the last language instead of squeezing it into stacked characters.
@@ -532,7 +534,7 @@ private fun LoadingOverlay(modifier: Modifier = Modifier) {
                 .border(3.dp, AccentGreen, androidx.compose.foundation.shape.CircleShape)
         )
         Text(
-            text = stringResource(R.string.privacy_policy_loading),
+            text = stringResource(FoundationR.string.privacy_policy_loading),
             color = TextBright,
             fontSize = 12.sp,
             fontFamily = FontFamily.Monospace,
@@ -550,7 +552,7 @@ private fun ErrorOverlay(onRetry: () -> Unit, modifier: Modifier = Modifier) {
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
     ) {
         Text(
-            text = stringResource(R.string.privacy_policy_error_title),
+            text = stringResource(FoundationR.string.privacy_policy_error_title),
             color = Color.White,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
@@ -558,7 +560,7 @@ private fun ErrorOverlay(onRetry: () -> Unit, modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center
         )
         Text(
-            text = stringResource(R.string.privacy_policy_error_message),
+            text = stringResource(FoundationR.string.privacy_policy_error_message),
             color = TextBody,
             fontSize = 12.sp,
             fontFamily = FontFamily.Monospace,
@@ -575,7 +577,7 @@ private fun ErrorOverlay(onRetry: () -> Unit, modifier: Modifier = Modifier) {
                 .testTag("btn_retry")
         ) {
             Text(
-                text = stringResource(R.string.privacy_policy_retry),
+                text = stringResource(FoundationR.string.privacy_policy_retry),
                 color = AccentGreen,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,

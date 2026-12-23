@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -90,7 +92,7 @@ class OnboardingActivityTest {
         composeRule.waitForIdle()
 
         // After navigating to page 2, the power-ups title should be visible
-        val powerupsTitle = composeRule.activity.getString(R.string.onboarding_powerups_title)
+        val powerupsTitle = composeRule.activity.getString(FoundationR.string.onboarding_powerups_title)
         composeRule.onNodeWithText(powerupsTitle).assertExists()
     }
 
@@ -124,7 +126,7 @@ class OnboardingActivityTest {
         composeRule.onNodeWithTag("btn_next").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.onboarding_time_freeze))
+        composeRule.onNodeWithText(composeRule.activity.getString(FoundationR.string.onboarding_time_freeze))
             .assertExists()
     }
 

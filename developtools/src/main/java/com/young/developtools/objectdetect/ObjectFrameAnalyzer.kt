@@ -1,11 +1,14 @@
 package com.young.developtools.objectdetect
 
+import com.young.foundation.AppLog
+
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import android.os.SystemClock
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.young.developtools.R
-import com.young.developtools.utils.DevLog
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -87,10 +90,10 @@ internal class ObjectFrameAnalyzer(
                 )
             )
         } catch (t: Throwable) {
-            DevLog.e(TAG, "Object detection failed", t)
+            AppLog.e(TAG, "Object detection failed", t)
             loadAttempted = true
             releaseDetector()
-            onError(R.string.camera_scan_object_error)
+            onError(FoundationR.string.camera_scan_object_error)
         } finally {
             image.close()
         }
@@ -132,12 +135,12 @@ internal class ObjectFrameAnalyzer(
         return try {
             YoloV8Detector.load(context, confidenceThreshold = confidenceThreshold).also { detector = it }
         } catch (e: ObjectDetectionException) {
-            DevLog.e(TAG, "Cannot start object detection: ${e.reason}", e)
+            AppLog.e(TAG, "Cannot start object detection: ${e.reason}", e)
             onError(
                 when (e.reason) {
-                    ObjectDetectionError.MODEL_MISSING -> R.string.camera_scan_object_model_missing
-                    ObjectDetectionError.ENGINE_UNAVAILABLE -> R.string.camera_scan_object_engine_missing
-                    ObjectDetectionError.MODEL_INVALID -> R.string.camera_scan_object_error
+                    ObjectDetectionError.MODEL_MISSING -> FoundationR.string.camera_scan_object_model_missing
+                    ObjectDetectionError.ENGINE_UNAVAILABLE -> FoundationR.string.camera_scan_object_engine_missing
+                    ObjectDetectionError.MODEL_INVALID -> FoundationR.string.camera_scan_object_error
                 }
             )
             null

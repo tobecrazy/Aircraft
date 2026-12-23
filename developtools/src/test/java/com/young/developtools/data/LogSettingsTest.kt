@@ -1,9 +1,11 @@
 package com.young.developtools.data
 
+import com.young.foundation.AppLog
+import com.young.developtools.DevTools
+
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.young.developtools.utils.DevLog
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -27,28 +29,34 @@ class LogSettingsTest {
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         context.filesDir.resolve("datastore").deleteRecursively()
-        DevLog.enabled = false
+        AppLog.enabled = false
+        DevTools.onLogEnabledChanged = null
         LogSettings.defaultEnabled = false
     }
 
     @After
     fun tearDown() {
         LogSettings.defaultEnabled = false
-        DevLog.enabled = false
+        AppLog.enabled = false
+        DevTools.onLogEnabledChanged = null
     }
 
     @Test
     fun `setEnabled persists and flips the runtime switch on the same call`() = runBlocking {
         val settings = LogSettings(context)
+        var forwarded: Boolean? = null
+        DevTools.onLogEnabledChanged = { forwarded = it }
 
         settings.setEnabled(true)
 
-        assertTrue("switch must land before the write lands", DevLog.enabled)
+        assertTrue("switch must land before the write lands", AppLog.enabled)
+        assertTrue(forwarded == true)
         assertTrue(settings.enabledFlow.first())
 
         settings.setEnabled(false)
 
-        assertFalse(DevLog.enabled)
+        assertFalse(AppLog.enabled)
+        assertTrue(forwarded == false)
         assertFalse(settings.enabledFlow.first())
     }
 

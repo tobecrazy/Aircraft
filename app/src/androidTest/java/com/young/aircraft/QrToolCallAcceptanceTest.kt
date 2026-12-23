@@ -1,5 +1,7 @@
 package com.young.aircraft
 
+import com.young.foundation.AppLog
+
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.young.ondeviceai.data.ChatConfig
@@ -68,7 +70,7 @@ class QrToolCallAcceptanceTest {
             withTimeout(TOOL_WAIT_MS) {
                 while (generated.get() == null) delay(POLL_MS)
             }
-            // Release builds run with AiLog disabled, so the outcome is printed:
+            // Release builds run with AppLog disabled, so the outcome is printed:
             // lengths and a match flag only, never the content.
             println(
                 "ACCEPT tool-chars=" + (generated.get()?.length ?: 0) +

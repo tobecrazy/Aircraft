@@ -1,10 +1,11 @@
 package com.young.aircraft.viewmodel
 
+import com.young.foundation.AppLog
+
 import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
-import com.young.aircraft.utils.AppLog
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

@@ -1,5 +1,4 @@
 import aircraft.buildlogic.registerLogCheck
-import aircraft.buildlogic.registerStringUsageCheck
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -83,11 +82,10 @@ android {
 registerLogCheck(
     "checkAppLogUsage",
     "/utils/AppLog.kt",
-    "Use AppLog instead of android.util.Log in production sources"
+    "Use foundation AppLog instead of android.util.Log in production sources"
 )
 
-// Fails on keys in values/strings.xml that no shipped source references.
-registerStringUsageCheck("checkAppStringUsage")
+tasks.configureEach { if (name.startsWith("lint")) dependsOn(":foundation:checkFoundationStringUsage") }
 
 // Generates the repo-root app-update.json served to clients as the Remote
 // Config fallback (jsDelivr @main). latest_version tracks versionName;
@@ -147,6 +145,7 @@ tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.co
 }
 
 dependencies {
+    implementation(project(":foundation"))
     implementation(project(":richtexteditor"))
     implementation(project(":supperbanner"))
     implementation(project(":developtools"))

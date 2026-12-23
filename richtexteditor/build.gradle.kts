@@ -11,7 +11,10 @@ android {
     }
 }
 
+tasks.configureEach { if (name.startsWith("lint")) dependsOn(":foundation:checkFoundationStringUsage") }
+
 dependencies {
+    implementation(project(":foundation"))
     implementation(libs.androidx.appcompat.richtext)
     implementation(libs.androidx.core.ktx)
 

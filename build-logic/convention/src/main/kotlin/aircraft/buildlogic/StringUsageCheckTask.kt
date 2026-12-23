@@ -17,7 +17,7 @@ import javax.xml.parsers.DocumentBuilderFactory
  * platform strings such as `android.R.string.ok`.
  */
 internal val stringReferencePattern =
-    Regex("""(?:@string/|(?<!android\.)\bR\.string\.)([A-Za-z0-9_]+)""")
+    Regex("""(?:@string/|(?<!android\.)\b(?:R|[A-Za-z_][A-Za-z0-9_]*R)\.string\.)([A-Za-z0-9_]+)""")
 
 /** Keys declared by a `strings.xml`, ignoring other value types in the same file. */
 internal fun readStringKeys(stringsXml: File): Set<String> {
@@ -47,33 +47,40 @@ abstract class StringUsageCheckTask : DefaultTask() {
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val localeStrings: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sources: ConfigurableFileCollection
 
     @TaskAction
     fun verify() {
-        val unused = findUnusedStringKeys(stringsXml.get().asFile, sources.files)
+        val defaults = readStringKeys(stringsXml.get().asFile)
+        val unused = (defaults - collectStringReferences(sources.files)).sorted()
         check(unused.isEmpty()) {
             "Strings declared but never referenced (remove them or use them):\n" +
                 unused.joinToString("\n") { " - $it" }
         }
+        val missing = localeStrings.files.flatMap { locale ->
+            (defaults - readStringKeys(locale)).map { "${locale.parentFile.name}: $it" }
+        }.sorted()
+        check(missing.isEmpty()) { "Strings missing from locale files:\n" + missing.joinToString("\n") }
     }
 }
 
 /**
- * Registers a check that every key in `values/strings.xml` is referenced at
- * least once from a shipped source set, and wires it into every `lint*` task
- * the same way [registerLogCheck] does.
+ * Registers a shared-string check for locale parity and references in shipped sources.
  */
-fun Project.registerStringUsageCheck(taskName: String) {
+fun Project.registerStringUsageCheck(taskName: String, sourceDirectories: List<String> = listOf("src")) {
     val checkTask = tasks.register(taskName, StringUsageCheckTask::class.java) {
         stringsXml.set(layout.projectDirectory.file("src/main/res/values/strings.xml"))
-        sources.from(
-            fileTree("src") {
+        localeStrings.from(fileTree("src/main/res") { include("values-*/strings.xml") })
+        sourceDirectories.forEach { directory ->
+            sources.from(fileTree(directory) {
                 include("**/*.kt", "**/*.java", "**/*.xml")
-                // Test-only sources do not ship, and the strings files declare keys.
                 exclude("**/test/**", "**/androidTest/**", "**/res/values*/strings.xml")
-            }
-        )
+            })
+        }
     }
     tasks.configureEach { if (name.startsWith("lint")) dependsOn(checkTask) }
 }

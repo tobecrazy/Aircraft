@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -105,10 +107,10 @@ class QRCodeToolActivityTest {
             scenario.onActivity { activity ->
                 val texts = findAllNodes(screenRoot(activity)).mapNotNull { it.displayText() }
                 assertTrue(
-                    texts.contains(context.getString(R.string.qr_code_tool_status_ready))
+                    texts.contains(context.getString(FoundationR.string.qr_code_tool_status_ready))
                 )
                 assertTrue(
-                    texts.contains(context.getString(R.string.qr_code_tool_preview_idle_title))
+                    texts.contains(context.getString(FoundationR.string.qr_code_tool_preview_idle_title))
                 )
             }
         }
@@ -135,7 +137,7 @@ class QRCodeToolActivityTest {
                 assertTrue(screenRoot(activity).clickOnTag("btn_generate_qr"))
 
                 assertEquals(
-                    context.getString(R.string.qr_code_tool_no_content),
+                    context.getString(FoundationR.string.qr_code_tool_no_content),
                     snackbarText(activity)
                 )
             }
@@ -150,10 +152,10 @@ class QRCodeToolActivityTest {
 
                 val texts = findAllNodes(root).mapNotNull { it.displayText() }
                 assertTrue(
-                    texts.contains(context.getString(R.string.qr_code_tool_status_generated))
+                    texts.contains(context.getString(FoundationR.string.qr_code_tool_status_generated))
                 )
                 assertTrue(
-                    texts.contains(context.getString(R.string.qr_code_tool_preview_generated_title))
+                    texts.contains(context.getString(FoundationR.string.qr_code_tool_preview_generated_title))
                 )
                 assertTrue("QR image should exist after generation", root.hasTag("iv_qr_code"))
             }
@@ -192,7 +194,7 @@ class QRCodeToolActivityTest {
                 assertTrue(
                     "Preview hint should contain save hint after generation",
                     texts.any {
-                        it.contains(context.getString(R.string.qr_code_tool_save_hint))
+                        it.contains(context.getString(FoundationR.string.qr_code_tool_save_hint))
                     }
                 )
             }
@@ -207,7 +209,7 @@ class QRCodeToolActivityTest {
             scenario.onActivity { activity ->
                 val texts = findAllNodes(screenRoot(activity)).mapNotNull { it.displayText() }
                 assertTrue(
-                    texts.contains(context.getString(R.string.qr_code_tool_scan_button))
+                    texts.contains(context.getString(FoundationR.string.qr_code_tool_scan_button))
                 )
             }
         }
@@ -251,7 +253,7 @@ class QRCodeToolActivityTest {
                 assertTrue("Dismiss button should exist", root.hasTag("btn_dismiss_result"))
                 val texts = findAllNodes(root).mapNotNull { it.displayText() }
                 assertTrue(
-                    texts.contains(context.getString(R.string.qr_code_tool_copy_result))
+                    texts.contains(context.getString(FoundationR.string.qr_code_tool_copy_result))
                 )
             }
         }
@@ -280,7 +282,7 @@ class QRCodeToolActivityTest {
                 assertTrue(sheetRoot().clickOnTag("btn_copy_result"))
 
                 assertEquals(
-                    context.getString(R.string.qr_code_tool_copied),
+                    context.getString(FoundationR.string.qr_code_tool_copied),
                     snackbarText(activity)
                 )
             }
@@ -307,7 +309,7 @@ class QRCodeToolActivityTest {
             scenario.onActivity { activity ->
                 val editor = requireNotNull(activity.richEditorView).editor
                 assertEquals(
-                    context.getString(R.string.qr_code_tool_input_hint),
+                    context.getString(FoundationR.string.qr_code_tool_input_hint),
                     editor.hint.toString()
                 )
             }
@@ -324,7 +326,7 @@ class QRCodeToolActivityTest {
                 assertTrue("Idle gallery pick button should exist", root.hasTag("btn_pick_gallery_idle"))
                 val texts = findAllNodes(root).mapNotNull { it.displayText() }
                 assertTrue(
-                    texts.contains(context.getString(R.string.qr_code_tool_pick_gallery))
+                    texts.contains(context.getString(FoundationR.string.qr_code_tool_pick_gallery))
                 )
             }
         }
@@ -346,7 +348,7 @@ class QRCodeToolActivityTest {
                 assertTrue("Scan pane pick button should exist while scanning", root.hasTag("btn_pick_qr"))
                 val texts = findAllNodes(root).mapNotNull { it.displayText() }
                 assertTrue(
-                    texts.contains(context.getString(R.string.qr_code_tool_pick_gallery))
+                    texts.contains(context.getString(FoundationR.string.qr_code_tool_pick_gallery))
                 )
 
                 // Exit the pane fully (infinite animation disposed) before teardown.

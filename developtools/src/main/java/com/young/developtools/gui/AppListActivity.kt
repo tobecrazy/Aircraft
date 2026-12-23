@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -112,12 +114,12 @@ private fun AppListHeader(onBack: () -> Unit) {
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_header_back),
-                contentDescription = stringResource(R.string.history_cancel),
+                contentDescription = stringResource(FoundationR.string.history_cancel),
                 tint = AccentGreen
             )
         }
         Text(
-            text = stringResource(R.string.develop_settings_assistant_apps_title),
+            text = stringResource(FoundationR.string.develop_settings_assistant_apps_title),
             color = AccentGreen,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,

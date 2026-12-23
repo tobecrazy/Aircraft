@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -137,12 +139,12 @@ private fun ContactsScreen(
             IconButton(onClick = onBack, modifier = Modifier.align(androidx.compose.ui.Alignment.CenterStart).size(48.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_header_back),
-                    contentDescription = stringResource(R.string.contacts_back),
+                    contentDescription = stringResource(FoundationR.string.contacts_back),
                     tint = AccentGreen
                 )
             }
             Text(
-                text = stringResource(R.string.develop_settings_assistant_module_contacts),
+                text = stringResource(FoundationR.string.develop_settings_assistant_module_contacts),
                 modifier = Modifier.align(androidx.compose.ui.Alignment.Center),
                 color = AccentGreen,
                 style = MaterialTheme.typography.titleMedium.copy(
@@ -162,14 +164,14 @@ private fun ContactsScreen(
             ) {
                 Column(Modifier.padding(20.dp)) {
                     Text(
-                        stringResource(R.string.contacts_permission_message),
+                        stringResource(FoundationR.string.contacts_permission_message),
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = {
                         permissions.launch(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS))
-                    }) { Text(stringResource(R.string.contacts_grant_permission)) }
+                    }) { Text(stringResource(FoundationR.string.contacts_grant_permission)) }
                 }
             }
         } else {
@@ -179,18 +181,18 @@ private fun ContactsScreen(
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
             ) {
                 Text(
-                    stringResource(R.string.contacts_count, state.contacts.size),
+                    stringResource(FoundationR.string.contacts_count, state.contacts.size),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.titleSmall,
                     fontFamily = FontFamily.Monospace
                 )
                 TextButton(onClick = { adding = true }, modifier = Modifier.testTag("contacts_add")) {
-                    Text(stringResource(R.string.contacts_add), color = AccentGreen)
+                    Text(stringResource(FoundationR.string.contacts_add), color = AccentGreen)
                 }
             }
             if (state.error) {
                 Text(
-                    stringResource(R.string.contacts_error),
+                    stringResource(FoundationR.string.contacts_error),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier
@@ -200,7 +202,7 @@ private fun ContactsScreen(
                 )
             }
             if (state.loading) Text(
-                stringResource(R.string.contacts_loading),
+                stringResource(FoundationR.string.contacts_loading),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier
@@ -225,7 +227,7 @@ private fun ContactsScreen(
                     ) {
                         Column(Modifier.padding(16.dp)) {
                             Text(
-                                contact.name.ifBlank { stringResource(R.string.contacts_unnamed) },
+                                contact.name.ifBlank { stringResource(FoundationR.string.contacts_unnamed) },
                                 color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontFamily = FontFamily.Monospace
@@ -238,7 +240,7 @@ private fun ContactsScreen(
                             )
                             if (contact.email.isNotBlank()) {
                                 Text(
-                                    stringResource(R.string.contacts_email_display, contact.email),
+                                    stringResource(FoundationR.string.contacts_email_display, contact.email),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.padding(top = 4.dp)
@@ -246,15 +248,15 @@ private fun ContactsScreen(
                             }
                             if (contact.address.isNotBlank()) {
                                 Text(
-                                    stringResource(R.string.contacts_address_display, contact.address),
+                                    stringResource(FoundationR.string.contacts_address_display, contact.address),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.padding(top = 4.dp)
                                 )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
-                                OutlinedButton(onClick = { editing = contact }) { Text(stringResource(R.string.contacts_edit)) }
-                                OutlinedButton(onClick = { deleting = contact }) { Text(stringResource(R.string.contacts_delete)) }
+                                OutlinedButton(onClick = { editing = contact }) { Text(stringResource(FoundationR.string.contacts_edit)) }
+                                OutlinedButton(onClick = { deleting = contact }) { Text(stringResource(FoundationR.string.contacts_delete)) }
                             }
                         }
                     }
@@ -262,7 +264,7 @@ private fun ContactsScreen(
                 if (state.contacts.isEmpty() && !state.loading && !state.error) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(
-                            stringResource(R.string.contacts_empty),
+                            stringResource(FoundationR.string.contacts_empty),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyLarge,
                             modifier = Modifier.maxContentWidth().padding(24.dp)
@@ -276,7 +278,7 @@ private fun ContactsScreen(
     if (adding || editing != null) {
         val contact = editing
         ContactEditorDialog(
-            title = stringResource(if (contact == null) R.string.contacts_add_title else R.string.contacts_edit_title),
+            title = stringResource(if (contact == null) FoundationR.string.contacts_add_title else FoundationR.string.contacts_edit_title),
             initialName = contact?.name.orEmpty(),
             initialPhone = contact?.phone.orEmpty(),
             initialEmail = contact?.email.orEmpty(),
@@ -293,19 +295,19 @@ private fun ContactsScreen(
     deleting?.let { contact ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.contacts_delete_title)) },
+            title = { Text(stringResource(FoundationR.string.contacts_delete_title)) },
             text = {
                 Text(stringResource(
-                    R.string.contacts_delete_message,
-                    contact.name.ifBlank { stringResource(R.string.contacts_unnamed) }
+                    FoundationR.string.contacts_delete_message,
+                    contact.name.ifBlank { stringResource(FoundationR.string.contacts_unnamed) }
                 ))
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.delete(contact.contactId); deleting = null }) {
-                    Text(stringResource(R.string.contacts_delete))
+                    Text(stringResource(FoundationR.string.contacts_delete))
                 }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.contacts_cancel)) } }
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(FoundationR.string.contacts_cancel)) } }
         )
     }
 }
@@ -336,7 +338,7 @@ private fun ContactEditorDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text(stringResource(R.string.contacts_name)) },
+                    label = { Text(stringResource(FoundationR.string.contacts_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -344,11 +346,11 @@ private fun ContactEditorDialog(
                 OutlinedTextField(
                     value = phone,
                     onValueChange = { phone = it },
-                    label = { Text(stringResource(R.string.contacts_phone)) },
+                    label = { Text(stringResource(FoundationR.string.contacts_phone)) },
                     singleLine = true,
                     isError = invalidPhone,
                     supportingText = {
-                        if (invalidPhone) Text(stringResource(R.string.contacts_phone_invalid))
+                        if (invalidPhone) Text(stringResource(FoundationR.string.contacts_phone_invalid))
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -356,11 +358,11 @@ private fun ContactEditorDialog(
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text(stringResource(R.string.contacts_email)) },
+                    label = { Text(stringResource(FoundationR.string.contacts_email)) },
                     singleLine = true,
                     isError = invalidEmail,
                     supportingText = {
-                        if (invalidEmail) Text(stringResource(R.string.contacts_email_invalid))
+                        if (invalidEmail) Text(stringResource(FoundationR.string.contacts_email_invalid))
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -368,7 +370,7 @@ private fun ContactEditorDialog(
                 OutlinedTextField(
                     value = address,
                     onValueChange = { address = it },
-                    label = { Text(stringResource(R.string.contacts_address)) },
+                    label = { Text(stringResource(FoundationR.string.contacts_address)) },
                     minLines = 2,
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth()
@@ -384,9 +386,9 @@ private fun ContactEditorDialog(
                 },
                 enabled = name.isNotBlank() && validPhone && validEmail
             ) {
-                Text(stringResource(R.string.contacts_save))
+                Text(stringResource(FoundationR.string.contacts_save))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.contacts_cancel)) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(FoundationR.string.contacts_cancel)) } }
     )
 }

@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
@@ -212,14 +214,14 @@ private fun PolicyUpdatedBanner(modifier: Modifier = Modifier) {
             .testTag("policy_updated_banner")
     ) {
         Text(
-            text = stringResource(R.string.privacy_consent_updated_title),
+            text = stringResource(FoundationR.string.privacy_consent_updated_title),
             color = AccentGreen,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace
         )
         Text(
-            text = stringResource(R.string.privacy_consent_updated_summary),
+            text = stringResource(FoundationR.string.privacy_consent_updated_summary),
             color = Color(0xFFB8C4D0),
             fontSize = 11.sp,
             lineHeight = 15.sp,
@@ -240,7 +242,7 @@ private fun MissionHeader() {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = stringResource(R.string.mission_briefing_title),
+            text = stringResource(FoundationR.string.mission_briefing_title),
             color = AccentGreen,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
@@ -345,8 +347,8 @@ internal fun BottomActions(
             )
             TacticalActionButton(
                 text = stringResource(
-                    R.string.privacy_policy_reject_tactical,
-                    stringResource(R.string.privacy_policy_reject)
+                    FoundationR.string.privacy_policy_reject_tactical,
+                    stringResource(FoundationR.string.privacy_policy_reject)
                 ),
                 enabled = true,
                 baseColor = RejectBg,
@@ -385,10 +387,10 @@ private fun AcceptButton(
 
     TacticalActionButton(
         text = stringResource(
-            R.string.privacy_policy_accept_tactical,
+            FoundationR.string.privacy_policy_accept_tactical,
             stringResource(
-                if (policyUpdated) R.string.privacy_accept_updated
-                else R.string.privacy_policy_accept
+                if (policyUpdated) FoundationR.string.privacy_accept_updated
+                else FoundationR.string.privacy_policy_accept
             )
         ),
         enabled = unlocked,

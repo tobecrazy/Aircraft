@@ -1,5 +1,7 @@
 package com.young.richtext
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -120,7 +122,7 @@ class RichTextEditorView @JvmOverloads constructor(
         val start = minOf(rawStart, rawEnd)
         val end = maxOf(rawStart, rawEnd)
         if (start < 0 || start == end) {
-            showMessage(R.string.rich_text_select_text)
+            showMessage(FoundationR.string.rich_text_select_text)
             return
         }
         val spannable = editor.text as SpannableStringBuilder
@@ -131,7 +133,7 @@ class RichTextEditorView @JvmOverloads constructor(
         val start = minOf(editor.selectionStart, editor.selectionEnd)
         val end = maxOf(editor.selectionStart, editor.selectionEnd)
         if (start < 0 || start == end) {
-            showMessage(R.string.rich_text_select_text)
+            showMessage(FoundationR.string.rich_text_select_text)
             return null
         }
         return start to end
@@ -140,10 +142,10 @@ class RichTextEditorView @JvmOverloads constructor(
     private fun showSizePopup(anchor: View) {
         val (start, end) = requireSelection() ?: return
         val popup = PopupMenu(context, anchor)
-        popup.menu.add(0, 0, 0, context.getString(R.string.rich_text_size_small))
-        popup.menu.add(0, 1, 1, context.getString(R.string.rich_text_size_medium))
-        popup.menu.add(0, 2, 2, context.getString(R.string.rich_text_size_large))
-        popup.menu.add(0, 3, 3, context.getString(R.string.rich_text_size_xlarge))
+        popup.menu.add(0, 0, 0, context.getString(FoundationR.string.rich_text_size_small))
+        popup.menu.add(0, 1, 1, context.getString(FoundationR.string.rich_text_size_medium))
+        popup.menu.add(0, 2, 2, context.getString(FoundationR.string.rich_text_size_large))
+        popup.menu.add(0, 3, 3, context.getString(FoundationR.string.rich_text_size_xlarge))
         popup.setOnMenuItemClickListener { item ->
             val sizeSp = when (item.itemId) {
                 0 -> 12
@@ -168,11 +170,11 @@ class RichTextEditorView @JvmOverloads constructor(
         val (start, end) = requireSelection() ?: return
         val popup = PopupMenu(context, anchor)
         val colors = listOf(
-            context.getString(R.string.rich_text_color_green) to "#00FF88",
-            context.getString(R.string.rich_text_color_red) to "#FF5555",
-            context.getString(R.string.rich_text_color_blue) to "#55AAFF",
-            context.getString(R.string.rich_text_color_yellow) to "#FFDD57",
-            context.getString(R.string.rich_text_color_white) to "#FFFFFF"
+            context.getString(FoundationR.string.rich_text_color_green) to "#00FF88",
+            context.getString(FoundationR.string.rich_text_color_red) to "#FF5555",
+            context.getString(FoundationR.string.rich_text_color_blue) to "#55AAFF",
+            context.getString(FoundationR.string.rich_text_color_yellow) to "#FFDD57",
+            context.getString(FoundationR.string.rich_text_color_white) to "#FFFFFF"
         )
         colors.forEachIndexed { index, (name, _) ->
             popup.menu.add(0, index, index, name)
@@ -196,17 +198,17 @@ class RichTextEditorView @JvmOverloads constructor(
         (btnMarkdown as? TextView)?.setTextColor(
             if (isMarkdownMode) markdownActiveColor else "#66FFFFFF".toColorInt()
         )
-        val msg = if (isMarkdownMode) R.string.rich_text_md_on else R.string.rich_text_md_off
+        val msg = if (isMarkdownMode) FoundationR.string.rich_text_md_on else FoundationR.string.rich_text_md_off
         showMessage(msg)
     }
 
     private fun insertHtmlSnippet() {
         val popup = PopupMenu(context, btnHtml)
-        popup.menu.add(0, 0, 0, context.getString(R.string.rich_text_html_image, "png"))
-        popup.menu.add(0, 1, 1, context.getString(R.string.rich_text_html_image, "gif"))
-        popup.menu.add(0, 2, 2, context.getString(R.string.rich_text_html_image, "svg"))
-        popup.menu.add(0, 3, 3, context.getString(R.string.rich_text_html_heading))
-        popup.menu.add(0, 4, 4, context.getString(R.string.rich_text_html_link))
+        popup.menu.add(0, 0, 0, context.getString(FoundationR.string.rich_text_html_image, "png"))
+        popup.menu.add(0, 1, 1, context.getString(FoundationR.string.rich_text_html_image, "gif"))
+        popup.menu.add(0, 2, 2, context.getString(FoundationR.string.rich_text_html_image, "svg"))
+        popup.menu.add(0, 3, 3, context.getString(FoundationR.string.rich_text_html_heading))
+        popup.menu.add(0, 4, 4, context.getString(FoundationR.string.rich_text_html_link))
         popup.setOnMenuItemClickListener { item ->
             val snippet = when (item.itemId) {
                 0 -> "<img src=\"$EXAMPLE_IMAGE_PNG\" width=\"200\" />"

@@ -1,5 +1,9 @@
 package com.young.developtools.viewmodel
 
+import com.young.foundation.AppLog
+
+import com.young.foundation.R as FoundationR
+
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.Rect
@@ -56,7 +60,6 @@ import com.young.developtools.utils.CardAiReader
 import com.young.developtools.utils.CardMarkDetector
 import com.young.developtools.utils.CardReadPrompt
 import com.young.developtools.utils.CardMarks
-import com.young.developtools.utils.DevLog
 import com.young.developtools.utils.DEFAULT_CARD_DETECTION
 import com.young.developtools.utils.IdCardPreprocessor
 import com.young.developtools.utils.ImagePreprocessor
@@ -225,7 +228,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
 
     /** Message for a still that yields no result; set when it is rejected as blurred. */
     @Volatile
-    private var stillFailureRes = R.string.card_scan_still_failed
+    private var stillFailureRes = FoundationR.string.card_scan_still_failed
     // Assigned on the camera's still executor, cancelled from the main thread.
     @Volatile
     private var stillJob: Job? = null
@@ -404,11 +407,11 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 }
                 onLiveCardDetection(check)
                 val now = SystemClock.elapsedRealtime()
-                if (DevLog.enabled && now - lastDetectionLogAt >= DETECTION_LOG_INTERVAL_MS) {
+                if (AppLog.enabled && now - lastDetectionLogAt >= DETECTION_LOG_INTERVAL_MS) {
                     lastDetectionLogAt = now
                     // Detector stages, mark positions and a sharpness figure: no pixels, text or card data.
                     val state = _uiState.value
-                    DevLog.d(TRACE_TAG) {
+                    AppLog.d(TRACE_TAG) {
                         "detect ${bitmap.width}x${bitmap.height} hint=${state.hint} $detection " +
                             "marks=${check.marks?.trace() ?: "-"} sharp=${check.sharpness.toInt()} " +
                             "inView=${state.cardInView} phase=${state.stillPhase} " +
@@ -502,7 +505,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         val requestWait = stillRequestedAt.takeIf { it > 0L }
             ?.let { SystemClock.elapsedRealtime() - it }
         stillRequestedAt = 0L
-        DevLog.d(TRACE_TAG) {
+        AppLog.d(TRACE_TAG) {
             "still answer ${cardType.name} after=${requestWait ?: -1L}ms " +
                 "source=${bitmap.width}x${bitmap.height}"
         }
@@ -512,7 +515,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             return
         }
         // The still is in hand: the screen stops the preview while it is read.
-        stillFailureRes = R.string.card_scan_still_failed
+        stillFailureRes = FoundationR.string.card_scan_still_failed
         _uiState.update { it.copy(stillPhase = StillPhase.RECOGNIZING, cardInView = false) }
         stillJob = viewModelScope.launch(Dispatchers.Default) {
             val startedAt = SystemClock.elapsedRealtime()
@@ -542,7 +545,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 // Reported below like any still that read nothing.
             } finally {
                 if (!bitmap.isRecycled) bitmap.recycle()
-                DevLog.d(TRACE_TAG) {
+                AppLog.d(TRACE_TAG) {
                     "still ${cardType.name} done ms=${SystemClock.elapsedRealtime() - startedAt} " +
                         "result=${_uiState.value.hasResult}"
                 }
@@ -592,7 +595,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         val requestWait = stillRequestedAt.takeIf { it > 0L }
             ?.let { SystemClock.elapsedRealtime() - it }
         stillRequestedAt = 0L
-        DevLog.d(TRACE_TAG) { "still capture failed after=${requestWait ?: -1L}ms" }
+        AppLog.d(TRACE_TAG) { "still capture failed after=${requestWait ?: -1L}ms" }
         finishStill()
     }
 
@@ -611,10 +614,10 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     private fun isBlurredStill(card: Bitmap): Boolean {
         val stillSharpness = CardMarkDetector.sharpness(card)
         val blurred = triggerSharpness > 0f && stillSharpness < triggerSharpness * STILL_SHARPNESS_FLOOR
-        DevLog.d(TRACE_TAG) {
+        AppLog.d(TRACE_TAG) {
             "still sharp=${stillSharpness.toInt()} trigger=${triggerSharpness.toInt()} blurred=$blurred"
         }
-        if (blurred) stillFailureRes = R.string.card_scan_still_blurry
+        if (blurred) stillFailureRes = FoundationR.string.card_scan_still_blurry
         return blurred
     }
 
@@ -652,7 +655,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             )
         }
         if (region == null) {
-            DevLog.d(TRACE_TAG) {
+            AppLog.d(TRACE_TAG) {
                 "id no card source=${source.width}x${source.height} " +
                     "stage=${ImagePreprocessor.lastDetectionStage} " +
                     "detect=${ImagePreprocessor.lastDetectionTrace}"
@@ -660,7 +663,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             return
         }
         val card = region.bitmap
-        DevLog.d(TRACE_TAG) {
+        AppLog.d(TRACE_TAG) {
             "id rectified card=${card.width}x${card.height} " +
                 "ms=${SystemClock.elapsedRealtime() - startedAt} " +
                 "openCv=${OpenCvSupport.isAvailable()}"
@@ -679,7 +682,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 }
                 try {
                     val reading = readIdCard(oriented)
-                    DevLog.d(TRACE_TAG) {
+                    AppLog.d(TRACE_TAG) {
                         "id orient=${orientation.toInt()} ${reading?.trace() ?: "miss"} " +
                             "ms=${SystemClock.elapsedRealtime() - orientationStartedAt}"
                     }
@@ -711,7 +714,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                     if (reply != null) {
                         val portrait = parseAiIdPortraitReply(reply)
                         val emblem = if (portrait == null) parseAiIdEmblemReply(reply) else null
-                        DevLog.d(AI_TAG) { aiIdReplyTrace(reply) }
+                        AppLog.d(AI_TAG) { aiIdReplyTrace(reply) }
                         if (portrait != null || emblem != null) {
                             aiOutcome = if (portrait != null) "portrait" else "emblem"
                             _uiState.update {
@@ -724,7 +727,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                         }
                     }
                 }
-                DevLog.d(TRACE_TAG) {
+                AppLog.d(TRACE_TAG) {
                     "id ai=$aiOutcome ms=${SystemClock.elapsedRealtime() - aiStartedAt}"
                 }
             }
@@ -742,7 +745,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     private suspend fun readIdCard(card: Bitmap): IdCardReading? {
         val variantsStartedAt = SystemClock.elapsedRealtime()
         val variants = withContext(Dispatchers.Default) { IdCardPreprocessor.variants(card) }
-        DevLog.d(TRACE_TAG) {
+        AppLog.d(TRACE_TAG) {
             "id variants=${variants.size} ms=${SystemClock.elapsedRealtime() - variantsStartedAt}"
         }
         try {
@@ -773,7 +776,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                     }
                     else -> null
                 }
-                DevLog.d(TRACE_TAG) {
+                AppLog.d(TRACE_TAG) {
                     "id pass=$label ms=${SystemClock.elapsedRealtime() - passStartedAt} " +
                         "lines=${lines.size} chars=${lines.sumOf { it.text.length }} " +
                         "markers=${markers.joinToString("|")} " +
@@ -797,7 +800,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
     private suspend fun readIdNumberBand(card: Bitmap): String? {
         val startedAt = SystemClock.elapsedRealtime()
         val bands = withContext(Dispatchers.Default) { IdCardPreprocessor.numberBand(card) }
-        DevLog.d(TRACE_TAG) {
+        AppLog.d(TRACE_TAG) {
             "id band crops=${bands.size} ms=${SystemClock.elapsedRealtime() - startedAt} " +
                 "size=${bands.firstOrNull()?.let { "${it.width}x${it.height}" } ?: "-"}"
         }
@@ -806,7 +809,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 val passStartedAt = SystemClock.elapsedRealtime()
                 val lines = chineseLines(band)
                 val number = parseIdCardNumber(lines)
-                DevLog.d(TRACE_TAG) {
+                AppLog.d(TRACE_TAG) {
                     "id band pass=$index ms=${SystemClock.elapsedRealtime() - passStartedAt} " +
                         "lines=${lines.size} chars=${lines.sumOf { it.text.length }} " +
                         "valid=${number != null}"
@@ -859,7 +862,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                                     bankDetails = parseBankCardDetails(visionText.text)
                                         .takeUnless(BankCardDetails::isEmpty),
                                     errorRes = if (accepted.isEmpty()) {
-                                        R.string.card_scan_no_card
+                                        FoundationR.string.card_scan_no_card
                                     } else {
                                         null
                                     },
@@ -887,10 +890,10 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                             readWithAi(ownedBitmap, cardType, "lines${parseLines.size}")?.let { reply ->
                                 portrait = parseAiIdPortraitReply(reply)
                                 emblem = if (portrait == null) parseAiIdEmblemReply(reply) else null
-                                DevLog.d(AI_TAG) { aiIdReplyTrace(reply) }
+                                AppLog.d(AI_TAG) { aiIdReplyTrace(reply) }
                             }
                         }
-                        DevLog.d(TRACE_TAG) {
+                        AppLog.d(TRACE_TAG) {
                             "id gallery ms=${SystemClock.elapsedRealtime() - startedAt} " +
                                 "lines=${parseLines.size} chars=${parseLines.sumOf { it.text.length }} " +
                                 "markers=${idPortraitMarkers(parseLines).joinToString("|")} " +
@@ -901,7 +904,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                                 idPortrait = portrait,
                                 idEmblem = emblem,
                                 errorRes = if (portrait == null && emblem == null) {
-                                    R.string.card_scan_no_id
+                                    FoundationR.string.card_scan_no_id
                                 } else {
                                     null
                                 },
@@ -912,7 +915,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
-                _uiState.update { it.copy(errorRes = R.string.card_scan_error) }
+                _uiState.update { it.copy(errorRes = FoundationR.string.card_scan_error) }
             } finally {
                 if (ownedBitmap?.isRecycled == false) ownedBitmap.recycle()
                 val state = _uiState.value
@@ -921,7 +924,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 val missed = state.cardType == cardType && state.isGalleryScan &&
                     !state.hasResult && state.partialBankCard == null
                 if (missed) {
-                    resumeLiveAfterImageRead(state.errorRes ?: R.string.card_scan_no_card)
+                    resumeLiveAfterImageRead(state.errorRes ?: FoundationR.string.card_scan_no_card)
                 } else {
                     _uiState.update { it.copy(isImageRecognitionInProgress = false) }
                 }
@@ -982,7 +985,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         }
         if (still) {
             // Geometry only: where the card was found, never pixels or text.
-            DevLog.d(TRACE_TAG) {
+            AppLog.d(TRACE_TAG) {
                 "still source=${source.width}x${source.height} " +
                     "quad=${region?.quad?.normalizedTrace(source.width, source.height) ?: "none"} " +
                     "card=${region?.bitmap?.let { "${it.width}x${it.height}" } ?: "-"} " +
@@ -1012,7 +1015,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
             }
             // A still's bank marks say which way up the card is; read that way first.
             val stillMarks = if (still) CardMarkDetector.find(card) else null
-            DevLog.d(TRACE_TAG) { "still marks=${stillMarks?.trace() ?: "-"}" }
+            AppLog.d(TRACE_TAG) { "still marks=${stillMarks?.trace() ?: "-"}" }
             val upsideDown = stillMarks?.uprightRotation == 180f
             val orientations = when {
                 !region.rectified -> floatArrayOf(0f)
@@ -1140,7 +1143,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 cards = confirmer.voteAllRotations()
             }
             // Log vote diagnostics: how many readings per length were collected.
-            if (DevLog.enabled && cards.isEmpty()) {
+            if (AppLog.enabled && cards.isEmpty()) {
                 confirmer.logReadingStats()
             }
             // A still that read no number shows nothing, so its details are not needed.
@@ -1204,7 +1207,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                     } else {
                         null
                     },
-                    errorRes = if (cards.isEmpty() && partials.isEmpty()) R.string.card_scan_no_card else null,
+                    errorRes = if (cards.isEmpty() && partials.isEmpty()) FoundationR.string.card_scan_no_card else null,
                 )
             }
             handedOver = true
@@ -1677,7 +1680,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         var combined: AiBankReading? = null
         for ((name, view) in views) {
             val reply = readWithAi(view, CardType.BANK_CARD, "$trigger view=$name") ?: break
-            DevLog.d(AI_TAG) {
+            AppLog.d(AI_TAG) {
                 "view=$name skill=${CardReadPrompt.VERSION} ${aiBankReplyTrace(reply, ocrPartial)}"
             }
             replies += reply
@@ -1725,7 +1728,7 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
                 else -> "none"
             }
         }
-        DevLog.d(AI_TAG) { "${aiBankCombineTrace(replies, ocrPartial)} shown=$decision" }
+        AppLog.d(AI_TAG) { "${aiBankCombineTrace(replies, ocrPartial)} shown=$decision" }
     }
 
     /**
@@ -1736,42 +1739,42 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         val reader = aiReader ?: return null
         val status = _uiState.value.aiModel
         if (status != AiModelStatus.READY) {
-            DevLog.d(AI_TAG) { "fallback ${cardType.name} skipped ocr=$ocrLabel aiStatus=${status.name}" }
+            AppLog.d(AI_TAG) { "fallback ${cardType.name} skipped ocr=$ocrLabel aiStatus=${status.name}" }
             return null
         }
         val scan = ++aiFallbackCount
         val startedAt = SystemClock.elapsedRealtime()
-        DevLog.d(AI_TAG) {
+        AppLog.d(AI_TAG) {
             "fallback ${cardType.name} #$scan start ocr=$ocrLabel model=${_uiState.value.aiModelName} " +
                 "image=${bitmap.width}x${bitmap.height}"
         }
         _uiState.update { it.copy(isAiRecognitionInProgress = true) }
         return try {
             reader.read(bitmap, cardType).also { reply ->
-                DevLog.d(AI_TAG) {
+                AppLog.d(AI_TAG) {
                     "fallback ${cardType.name} #$scan done reply=${reply != null} " +
                         "ms=${SystemClock.elapsedRealtime() - startedAt}"
                 }
             }
         } catch (cancellation: CancellationException) {
-            DevLog.d(AI_TAG) {
+            AppLog.d(AI_TAG) {
                 "fallback ${cardType.name} #$scan cancelled ms=${SystemClock.elapsedRealtime() - startedAt}"
             }
             throw cancellation
         } catch (error: Exception) {
-            DevLog.w(
+            AppLog.w(
                 AI_TAG,
                 "fallback ${cardType.name} #$scan failed ms=${SystemClock.elapsedRealtime() - startedAt} " +
                     error.javaClass.simpleName,
             )
-            _uiState.update { it.copy(messageRes = R.string.card_scan_ai_failed) }
+            _uiState.update { it.copy(messageRes = FoundationR.string.card_scan_ai_failed) }
             null
         } catch (error: LinkageError) {
             aiRuntimeBroken = true
-            DevLog.w(AI_TAG, "fallback ${cardType.name} #$scan native runtime unavailable: ${error.javaClass.simpleName}")
+            AppLog.w(AI_TAG, "fallback ${cardType.name} #$scan native runtime unavailable: ${error.javaClass.simpleName}")
             // The native runtime did not load on this device; stop offering the fallback.
             _uiState.update {
-                it.copy(aiModel = AiModelStatus.UNAVAILABLE, messageRes = R.string.card_scan_ai_failed)
+                it.copy(aiModel = AiModelStatus.UNAVAILABLE, messageRes = FoundationR.string.card_scan_ai_failed)
             }
             null
         } finally {
@@ -2093,11 +2096,11 @@ private fun logOcrTrace(
     trace: List<BankCardScanTraceEntry>,
     selectedCandidate: BankCardCandidateTrace?,
 ) {
-    if (!DevLog.enabled) return
+    if (!AppLog.enabled) return
     val selected = selectedCandidate?.let {
         " result=${it.origin.name}/${it.length}/${it.scheme}/passes=${it.acceptedPassCount}"
     }.orEmpty()
-    DevLog.i(
+    AppLog.i(
         TRACE_TAG,
         "rectified=$rectified detect=${ImagePreprocessor.lastDetectionStage.name.lowercase()} " +
             "passes=${trace.size} " +
@@ -2110,7 +2113,7 @@ private fun logOcrTrace(
     // Only log passes with ≥6 digits — the rest carry no useful signal.
     for (entry in trace) {
         if (entry.fragmentLengths.sum() < 6 && entry.candidateCount == 0) continue
-        DevLog.d(TRACE_TAG) {
+        AppLog.d(TRACE_TAG) {
             buildString {
                 append(entry.pass.name)
                 append(" rot=").append(entry.rotation.toInt())
@@ -2305,7 +2308,7 @@ internal class BankCardRotationConfirmer {
     /** Redacted vote diagnostics: reading count per source and length. */
     fun logReadingStats() {
         val allReadings = readingsByRotation.values.flatten()
-        DevLog.d(TRACE_TAG) {
+        AppLog.d(TRACE_TAG) {
             val lengths = allReadings.groupingBy { it.number.length }.eachCount().toSortedMap()
             "vote: total=${allReadings.size} sources=${allReadings.distinctBy { it.source }.size} lengths=$lengths"
         }

@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import android.graphics.Typeface
 import android.os.Looper
@@ -106,7 +108,7 @@ class RichTextEditorActivityTest {
                 assertTrue(content.contains("https://www.baidu.com/img/PCtm_d9c8750bed0b3c7d089fa7d55720d6cf.png"))
                 assertFalse(content.contains("data:image/png;base64"))
                 assertEquals(
-                    context.getString(R.string.rich_text_example_json_loaded),
+                    context.getString(FoundationR.string.rich_text_example_json_loaded),
                     snackbarText(activity)
                 )
             }
@@ -134,7 +136,7 @@ class RichTextEditorActivityTest {
 
                 activity.findViewById<View>(RichTextR.id.rich_btn_bold).performClick()
                 assertEquals(
-                    context.getString(RichTextR.string.rich_text_select_text),
+                    context.getString(FoundationR.string.rich_text_select_text),
                     snackbarText(activity)
                 )
             }
@@ -151,7 +153,7 @@ class RichTextEditorActivityTest {
 
                 activity.findViewById<View>(RichTextR.id.rich_btn_italic).performClick()
                 assertEquals(
-                    context.getString(RichTextR.string.rich_text_select_text),
+                    context.getString(FoundationR.string.rich_text_select_text),
                     snackbarText(activity)
                 )
             }
@@ -168,7 +170,7 @@ class RichTextEditorActivityTest {
 
                 activity.findViewById<View>(RichTextR.id.rich_btn_underline).performClick()
                 assertEquals(
-                    context.getString(RichTextR.string.rich_text_select_text),
+                    context.getString(FoundationR.string.rich_text_select_text),
                     snackbarText(activity)
                 )
             }
@@ -238,7 +240,7 @@ class RichTextEditorActivityTest {
             scenario.onActivity { activity ->
                 activity.findViewById<View>(RichTextR.id.rich_btn_markdown).performClick()
                 assertEquals(
-                    context.getString(RichTextR.string.rich_text_md_on),
+                    context.getString(FoundationR.string.rich_text_md_on),
                     snackbarText(activity)
                 )
             }
@@ -253,7 +255,7 @@ class RichTextEditorActivityTest {
                 btn.performClick() // ON
                 btn.performClick() // OFF
                 assertEquals(
-                    context.getString(RichTextR.string.rich_text_md_off),
+                    context.getString(FoundationR.string.rich_text_md_off),
                     snackbarText(activity)
                 )
             }

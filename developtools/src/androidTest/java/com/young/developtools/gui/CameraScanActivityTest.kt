@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.Manifest
 import android.content.Context
 import android.hardware.camera2.CameraManager
@@ -43,34 +45,34 @@ class CameraScanActivityTest {
     @Test
     fun qrModeBindsThePreview() {
         withScreen(CameraScanActivity::class.java) { screen ->
-            assertTrue("scan title", screen.waitForText(R.string.camera_scan_title))
-            assertTrue("qr hint", screen.waitForText(R.string.qr_code_tool_scan_hint))
+            assertTrue("scan title", screen.waitForText(FoundationR.string.camera_scan_title))
+            assertTrue("qr hint", screen.waitForText(FoundationR.string.qr_code_tool_scan_hint))
         }
     }
 
     @Test
     fun objectModeLoadsTheDetector() {
         withScreen(CameraScanActivity::class.java) { screen ->
-            assertTrue("scan title", screen.waitForText(R.string.camera_scan_title))
+            assertTrue("scan title", screen.waitForText(FoundationR.string.camera_scan_title))
             assertTrue("mode toggle", screen.clickTag("btn_mode_object"))
 
             // Loading a 12 MB ONNX model plus the first inference can be slow on
             // an emulator, so allow two minutes before calling it a failure.
             assertTrue(
                 "object status card",
-                screen.waitForText(R.string.camera_scan_object_hint, timeoutMs = 120_000)
+                screen.waitForText(FoundationR.string.camera_scan_object_hint, timeoutMs = 120_000)
             )
             assertTrue(
                 "model asset present",
-                screen.waitForNoText(R.string.camera_scan_object_model_missing, timeoutMs = 1_000)
+                screen.waitForNoText(FoundationR.string.camera_scan_object_model_missing, timeoutMs = 1_000)
             )
             assertTrue(
                 "OpenCV available",
-                screen.waitForNoText(R.string.camera_scan_object_engine_missing, timeoutMs = 1_000)
+                screen.waitForNoText(FoundationR.string.camera_scan_object_engine_missing, timeoutMs = 1_000)
             )
             assertTrue(
                 "inference healthy",
-                screen.waitForNoText(R.string.camera_scan_object_error, timeoutMs = 1_000)
+                screen.waitForNoText(FoundationR.string.camera_scan_object_error, timeoutMs = 1_000)
             )
         }
     }
@@ -80,17 +82,17 @@ class CameraScanActivityTest {
             assertTrue("mode toggle", screen.clickTag("btn_mode_object"))
             assertTrue(
                 "object status card",
-                screen.waitForText(R.string.camera_scan_object_hint, timeoutMs = 120_000)
+                screen.waitForText(FoundationR.string.camera_scan_object_hint, timeoutMs = 120_000)
             )
             assertTrue(screen.clickTag("btn_object_pause"))
             assertTrue(
                 "paused label",
-                screen.waitForText(R.string.camera_scan_object_resume, timeoutMs = 10_000)
+                screen.waitForText(FoundationR.string.camera_scan_object_resume, timeoutMs = 10_000)
             )
             assertTrue(screen.clickTag("btn_object_pause"))
             assertTrue(
                 "running label",
-                screen.waitForText(R.string.camera_scan_object_pause, timeoutMs = 10_000)
+                screen.waitForText(FoundationR.string.camera_scan_object_pause, timeoutMs = 10_000)
             )
         }
     }
@@ -101,12 +103,12 @@ class CameraScanActivityTest {
             assertTrue("mode toggle", screen.clickTag("btn_mode_object"))
             assertTrue(
                 "object status card",
-                screen.waitForText(R.string.camera_scan_object_hint, timeoutMs = 120_000)
+                screen.waitForText(FoundationR.string.camera_scan_object_hint, timeoutMs = 120_000)
             )
             assertTrue(screen.clickTag("btn_mode_qr"))
             assertTrue(
                 "qr hint",
-                screen.waitForText(R.string.qr_code_tool_scan_hint, timeoutMs = 30_000)
+                screen.waitForText(FoundationR.string.qr_code_tool_scan_hint, timeoutMs = 30_000)
             )
         }
     }

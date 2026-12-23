@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -147,7 +149,7 @@ internal fun AppListBody(apps: List<InstalledApp>?, loadFailed: Boolean) {
                 .testTag(AppListSearchTag),
             placeholder = {
                 Text(
-                    text = stringResource(R.string.develop_settings_assistant_apps_search_hint),
+                    text = stringResource(FoundationR.string.develop_settings_assistant_apps_search_hint),
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace
                 )
@@ -184,9 +186,9 @@ internal fun AppListBody(apps: List<InstalledApp>?, loadFailed: Boolean) {
                         Text(
                             text = stringResource(
                                 when (entry) {
-                                    AppFilter.USER -> R.string.develop_settings_assistant_apps_filter_user
-                                    AppFilter.SYSTEM -> R.string.develop_settings_assistant_apps_filter_system
-                                    AppFilter.ALL -> R.string.develop_settings_assistant_apps_filter_all
+                                    AppFilter.USER -> FoundationR.string.develop_settings_assistant_apps_filter_user
+                                    AppFilter.SYSTEM -> FoundationR.string.develop_settings_assistant_apps_filter_system
+                                    AppFilter.ALL -> FoundationR.string.develop_settings_assistant_apps_filter_all
                                 }
                             ),
                             fontSize = 11.sp,
@@ -218,7 +220,7 @@ internal fun AppListBody(apps: List<InstalledApp>?, loadFailed: Boolean) {
         ) {
             when {
                 loadFailed -> Text(
-                    text = stringResource(R.string.develop_settings_assistant_unavailable),
+                    text = stringResource(FoundationR.string.develop_settings_assistant_unavailable),
                     color = colors.onSurface,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
@@ -228,7 +230,7 @@ internal fun AppListBody(apps: List<InstalledApp>?, loadFailed: Boolean) {
                 apps == null -> CircularProgressIndicator(color = colors.primary)
 
                 visible.isEmpty() -> Text(
-                    text = stringResource(R.string.develop_settings_assistant_apps_empty),
+                    text = stringResource(FoundationR.string.develop_settings_assistant_apps_empty),
                     color = TextSubtle,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
@@ -305,7 +307,7 @@ private fun AppRow(app: InstalledApp, onLaunch: () -> Unit, onDetails: () -> Uni
                 Text(
                     text = app.packageName +
                         if (app.versionName.isBlank()) "" else
-                            "  " + stringResource(R.string.develop_settings_assistant_apps_version_fmt, app.versionName),
+                            "  " + stringResource(FoundationR.string.develop_settings_assistant_apps_version_fmt, app.versionName),
                     color = TextSubtle,
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace,
@@ -326,7 +328,7 @@ private fun AppRow(app: InstalledApp, onLaunch: () -> Unit, onDetails: () -> Uni
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = stringResource(R.string.develop_settings_assistant_apps_details),
+                text = stringResource(FoundationR.string.develop_settings_assistant_apps_details),
                 color = colors.primary,
                 fontSize = 10.sp,
                 fontFamily = FontFamily.Monospace

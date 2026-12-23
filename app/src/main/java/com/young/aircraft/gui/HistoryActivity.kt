@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -106,7 +108,7 @@ class HistoryActivity : BaseAircraftActivity() {
                     state = state,
                     spanCount = resources.getInteger(R.integer.history_span_count),
                     scoreFormatter = scoreFormatter,
-                    anonymousLabel = getString(R.string.hall_of_heroes_anonymous),
+                    anonymousLabel = getString(FoundationR.string.hall_of_heroes_anonymous),
                     onBack = { finish() },
                     onDelete = ::confirmDelete
                 )
@@ -116,12 +118,12 @@ class HistoryActivity : BaseAircraftActivity() {
 
     private fun confirmDelete(item: PlayerGameData) {
         MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.history_delete_title))
-            .setMessage(getString(R.string.history_delete_message))
-            .setPositiveButton(getString(R.string.history_delete)) { _, _ ->
+            .setTitle(getString(FoundationR.string.history_delete_title))
+            .setMessage(getString(FoundationR.string.history_delete_message))
+            .setPositiveButton(getString(FoundationR.string.history_delete)) { _, _ ->
                 viewModel.deleteRecord(item)
             }
-            .setNegativeButton(getString(R.string.history_cancel), null)
+            .setNegativeButton(getString(FoundationR.string.history_cancel), null)
             .showThemed()
     }
 }
@@ -220,12 +222,12 @@ private fun HistoryHeader(onBack: () -> Unit) {
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_header_back),
-                contentDescription = stringResource(R.string.history_back),
+                contentDescription = stringResource(FoundationR.string.history_back),
                 tint = AccentGreen
             )
         }
         Text(
-            text = stringResource(R.string.leaderboard_title),
+            text = stringResource(FoundationR.string.leaderboard_title),
             modifier = Modifier.align(Alignment.Center),
             color = AccentGreen,
             fontSize = 16.sp,
@@ -248,7 +250,7 @@ private fun SummaryCard(state: HistoryUiState, topPilotName: String?) {
     ) {
         Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp)) {
             Text(
-                text = stringResource(R.string.history_summary_badge),
+                text = stringResource(FoundationR.string.history_summary_badge),
                 color = TextBright,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -259,7 +261,7 @@ private fun SummaryCard(state: HistoryUiState, topPilotName: String?) {
             )
 
             Text(
-                text = stringResource(R.string.history_summary_title),
+                text = stringResource(FoundationR.string.history_summary_title),
                 color = Color.White,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
@@ -269,10 +271,10 @@ private fun SummaryCard(state: HistoryUiState, topPilotName: String?) {
 
             Text(
                 text = if (topPilotName == null) {
-                    stringResource(R.string.history_summary_empty_description)
+                    stringResource(FoundationR.string.history_summary_empty_description)
                 } else {
                     stringResource(
-                        R.string.history_summary_with_top_pilot,
+                        FoundationR.string.history_summary_with_top_pilot,
                         topPilotName,
                         state.topPilotLevel ?: 1
                     )
@@ -286,7 +288,7 @@ private fun SummaryCard(state: HistoryUiState, topPilotName: String?) {
 
             Row(modifier = Modifier.padding(top = 16.dp)) {
                 Text(
-                    text = stringResource(R.string.history_summary_record_count, state.recordCount),
+                    text = stringResource(FoundationR.string.history_summary_record_count, state.recordCount),
                     color = Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -296,10 +298,10 @@ private fun SummaryCard(state: HistoryUiState, topPilotName: String?) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (state.bestScore == null) {
-                        stringResource(R.string.history_summary_best_score_empty)
+                        stringResource(FoundationR.string.history_summary_best_score_empty)
                     } else {
                         stringResource(
-                            R.string.history_summary_best_score,
+                            FoundationR.string.history_summary_best_score,
                             NumberFormat.getNumberInstance(Locale.US).format(state.bestScore)
                         )
                     },
@@ -346,7 +348,7 @@ private fun RecordsSectionHeader() {
                 .background(AccentGreen)
         )
         Text(
-            text = stringResource(R.string.history_section_records),
+            text = stringResource(FoundationR.string.history_section_records),
             color = SectionLabel,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
@@ -366,7 +368,7 @@ private fun ColumnHeadersRow() {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = stringResource(R.string.history_col_player),
+            text = stringResource(FoundationR.string.history_col_player),
             color = ColumnHeader,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
@@ -374,7 +376,7 @@ private fun ColumnHeadersRow() {
             modifier = Modifier.weight(1f)
         )
         Text(
-            text = stringResource(R.string.history_col_score),
+            text = stringResource(FoundationR.string.history_col_score),
             color = ColumnHeader,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
@@ -402,7 +404,7 @@ private fun EmptyState(modifier: Modifier = Modifier) {
                 colorFilter = ColorFilter.tint(AccentGreen)
             )
             Text(
-                text = stringResource(R.string.history_no_records),
+                text = stringResource(FoundationR.string.history_no_records),
                 color = Color.White,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -410,7 +412,7 @@ private fun EmptyState(modifier: Modifier = Modifier) {
                 modifier = Modifier.padding(top = 14.dp)
             )
             Text(
-                text = stringResource(R.string.history_empty_summary),
+                text = stringResource(FoundationR.string.history_empty_summary),
                 color = TextSubtle,
                 fontSize = 13.sp,
                 lineHeight = 17.sp,
@@ -492,12 +494,12 @@ private fun RecordCard(
                         ) {
                             Image(
                                 painter = painterResource(R.drawable.ic_top_record_flag_star),
-                                contentDescription = stringResource(R.string.history_top_record_badge),
+                                contentDescription = stringResource(FoundationR.string.history_top_record_badge),
                                 modifier = Modifier.size(14.dp),
                                 colorFilter = ColorFilter.tint(TopGold)
                             )
                             Text(
-                                text = stringResource(R.string.history_top_record_label),
+                                text = stringResource(FoundationR.string.history_top_record_label),
                                 color = TopGold,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
@@ -524,7 +526,7 @@ private fun RecordCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.level, item.level.toString()),
+                    text = stringResource(FoundationR.string.level, item.level.toString()),
                     color = TextBright,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -535,9 +537,9 @@ private fun RecordCard(
                 val (difficultyText, difficultyColor) = when (
                     GameDifficulty.fromPersistedValue(item.difficulty)
                 ) {
-                    GameDifficulty.EASY -> stringResource(R.string.difficulty_easy) to Color(0xFF00FF88)
-                    GameDifficulty.HARD -> stringResource(R.string.difficulty_hard) to Color(0xFFFF4444)
-                    GameDifficulty.NORMAL -> stringResource(R.string.difficulty_normal) to Color(0xFFFFFF00)
+                    GameDifficulty.EASY -> stringResource(FoundationR.string.difficulty_easy) to Color(0xFF00FF88)
+                    GameDifficulty.HARD -> stringResource(FoundationR.string.difficulty_hard) to Color(0xFFFF4444)
+                    GameDifficulty.NORMAL -> stringResource(FoundationR.string.difficulty_normal) to Color(0xFFFFFF00)
                 }
                 Text(
                     text = difficultyText,
@@ -560,7 +562,7 @@ private fun RecordCard(
                 ) {
                     Icon(
                         painter = painterResource(android.R.drawable.ic_menu_delete),
-                        contentDescription = stringResource(R.string.history_delete),
+                        contentDescription = stringResource(FoundationR.string.history_delete),
                         tint = DeleteIconTint,
                         modifier = Modifier.size(24.dp)
                     )

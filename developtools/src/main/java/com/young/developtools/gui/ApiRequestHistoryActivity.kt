@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -137,7 +139,7 @@ private fun ApiRequestHistoryScreen(
                     scrollBehavior = scrollBehavior,
                     title = {
                         Text(
-                            text = stringResource(R.string.api_debug_history_page_title),
+                            text = stringResource(FoundationR.string.api_debug_history_page_title),
                             color = AccentGreen,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
@@ -152,7 +154,7 @@ private fun ApiRequestHistoryScreen(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_header_back),
-                                contentDescription = stringResource(R.string.history_back),
+                                contentDescription = stringResource(FoundationR.string.history_back),
                                 tint = AccentGreen
                             )
                         }
@@ -166,7 +168,7 @@ private fun ApiRequestHistoryScreen(
                                     .testTag("btn_history_clear")
                             ) {
                                 Text(
-                                    text = stringResource(R.string.api_debug_history_clear),
+                                    text = stringResource(FoundationR.string.api_debug_history_clear),
                                     color = MaterialTheme.colorScheme.error,
                                     fontFamily = FontFamily.Monospace
                                 )
@@ -194,7 +196,7 @@ private fun ApiRequestHistoryScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = stringResource(R.string.api_debug_history_empty),
+                    text = stringResource(FoundationR.string.api_debug_history_empty),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp,
                     fontFamily = FontFamily.Monospace,
@@ -236,14 +238,14 @@ private fun ApiRequestHistoryScreen(
             textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             title = {
                 Text(
-                    text = stringResource(R.string.api_debug_history_clear_title),
+                    text = stringResource(FoundationR.string.api_debug_history_clear_title),
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace
                 )
             },
             text = {
                 Text(
-                    text = stringResource(R.string.api_debug_history_clear_message),
+                    text = stringResource(FoundationR.string.api_debug_history_clear_message),
                     fontFamily = FontFamily.Monospace
                 )
             },
@@ -259,14 +261,14 @@ private fun ApiRequestHistoryScreen(
                     modifier = Modifier.testTag("btn_history_clear_confirm")
                 ) {
                     Text(
-                        text = stringResource(R.string.api_debug_clear_button),
+                        text = stringResource(FoundationR.string.api_debug_clear_button),
                         fontFamily = FontFamily.Monospace
                     )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirm = false }) {
-                    Text(text = stringResource(R.string.history_cancel))
+                    Text(text = stringResource(FoundationR.string.history_cancel))
                 }
             }
         )
@@ -339,7 +341,7 @@ private fun HistoryDetailItem(
 
             if (history.responseCode != null) {
                 Text(
-                    text = stringResource(R.string.api_debug_status_format, history.responseCode, ""),
+                    text = stringResource(FoundationR.string.api_debug_status_format, history.responseCode, ""),
                     color = if (history.responseCode in 200..299) {
                         colorScheme.primary
                     } else {
@@ -366,7 +368,7 @@ private fun HistoryDetailItem(
             if (expanded) {
                 SelectionContainer {
                     Column {
-                        DetailSectionLabel(R.string.api_debug_history_detail_request)
+                        DetailSectionLabel(FoundationR.string.api_debug_history_detail_request)
                         DetailMonoText(history.url)
                         requestHeaders.forEach { (key, value) ->
                             DetailMonoText("$key: $value")
@@ -375,10 +377,10 @@ private fun HistoryDetailItem(
                             DetailMonoText(history.requestBody)
                         }
 
-                        DetailSectionLabel(R.string.api_debug_history_detail_response)
+                        DetailSectionLabel(FoundationR.string.api_debug_history_detail_response)
                         if (responseHeaders.isNotEmpty()) {
                             Text(
-                                text = stringResource(R.string.api_debug_history_response_headers),
+                                text = stringResource(FoundationR.string.api_debug_history_response_headers),
                                 color = colorScheme.onSurfaceVariant,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
@@ -418,7 +420,7 @@ private fun HistoryDetailItem(
                     )
                 ) {
                     Text(
-                        text = stringResource(R.string.api_debug_history_load),
+                        text = stringResource(FoundationR.string.api_debug_history_load),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
@@ -440,7 +442,7 @@ private fun HistoryDetailItem(
                     )
                 ) {
                     Text(
-                        text = stringResource(R.string.api_debug_history_delete),
+                        text = stringResource(FoundationR.string.api_debug_history_delete),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace

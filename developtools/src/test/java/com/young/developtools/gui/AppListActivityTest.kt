@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -115,7 +117,7 @@ class AppListActivityTest {
         composeRule.onNodeWithText("AircraftProbe").assertDoesNotExist()
 
         composeRule.onNodeWithTag(AppListSearchTag).performTextInput("zzz")
-        composeRule.onNodeWithText(context.getString(R.string.develop_settings_assistant_apps_empty))
+        composeRule.onNodeWithText(context.getString(FoundationR.string.develop_settings_assistant_apps_empty))
             .assertIsDisplayed()
     }
 
@@ -153,7 +155,7 @@ class AppListActivityTest {
         awaitPackageQuery()
 
         composeRule
-            .onAllNodesWithText(context.getString(R.string.develop_settings_assistant_apps_details))
+            .onAllNodesWithText(context.getString(FoundationR.string.develop_settings_assistant_apps_details))
             .onFirst()
             .performClick()
 

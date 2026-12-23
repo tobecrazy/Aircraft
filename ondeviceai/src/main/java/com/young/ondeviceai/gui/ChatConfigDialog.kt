@@ -1,5 +1,7 @@
 package com.young.ondeviceai.gui
 
+import com.young.foundation.R as FoundationR
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -85,7 +87,7 @@ internal fun ChatConfigDialog(
         ) {
             Column(modifier = Modifier.padding(vertical = 20.dp)) {
                 Text(
-                    text = stringResource(R.string.ai_chat_config_title),
+                    text = stringResource(FoundationR.string.ai_chat_config_title),
                     color = TextBright,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
@@ -99,13 +101,13 @@ internal fun ChatConfigDialog(
                 ) {
                     ConfigTab(
                         selected = tab == 0,
-                        text = stringResource(R.string.ai_chat_config_tab_models),
+                        text = stringResource(FoundationR.string.ai_chat_config_tab_models),
                         tag = "tab_config_models",
                         onClick = { tab = 0 }
                     )
                     ConfigTab(
                         selected = tab == 1,
-                        text = stringResource(R.string.ai_chat_config_tab_prompt),
+                        text = stringResource(FoundationR.string.ai_chat_config_tab_prompt),
                         tag = "tab_config_prompt",
                         onClick = { tab = 1 }
                     )
@@ -123,7 +125,7 @@ internal fun ChatConfigDialog(
                         PromptTab(config = draft, onChange = { draft = it })
                     }
                     Text(
-                        text = stringResource(R.string.ai_chat_config_hint),
+                        text = stringResource(FoundationR.string.ai_chat_config_hint),
                         color = TextSubtle,
                         fontSize = 11.sp,
                         lineHeight = 15.sp,
@@ -141,7 +143,7 @@ internal fun ChatConfigDialog(
                         onClick = onDismiss,
                         modifier = Modifier.testTag("btn_config_cancel")
                     ) {
-                        Text(stringResource(R.string.ai_model_settings_cancel), color = AccentGreen)
+                        Text(stringResource(FoundationR.string.ai_model_settings_cancel), color = AccentGreen)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -155,7 +157,7 @@ internal fun ChatConfigDialog(
                             contentColor = BackgroundDark
                         )
                     ) {
-                        Text(stringResource(R.string.ai_chat_config_ok), fontWeight = FontWeight.Bold)
+                        Text(stringResource(FoundationR.string.ai_chat_config_ok), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -182,7 +184,7 @@ private fun ConfigTab(selected: Boolean, text: String, tag: String, onClick: () 
 @Composable
 private fun ModelConfigTab(config: ChatConfig, onChange: (ChatConfig) -> Unit) {
     ConfigSlider(
-        label = stringResource(R.string.ai_chat_config_max_tokens),
+        label = stringResource(FoundationR.string.ai_chat_config_max_tokens),
         valueText = config.maxTokens.toString(),
         value = config.maxTokens.toFloat(),
         range = ChatConfig.MIN_TOKENS.toFloat()..ChatConfig.MAX_TOKENS.toFloat(),
@@ -191,7 +193,7 @@ private fun ModelConfigTab(config: ChatConfig, onChange: (ChatConfig) -> Unit) {
         }
     )
     ConfigSlider(
-        label = stringResource(R.string.ai_chat_config_top_k),
+        label = stringResource(FoundationR.string.ai_chat_config_top_k),
         valueText = config.topK.toString(),
         value = config.topK.toFloat(),
         range = ChatConfig.MIN_TOP_K.toFloat()..ChatConfig.MAX_TOP_K.toFloat(),
@@ -200,34 +202,34 @@ private fun ModelConfigTab(config: ChatConfig, onChange: (ChatConfig) -> Unit) {
         }
     )
     ConfigSlider(
-        label = stringResource(R.string.ai_chat_config_top_p),
+        label = stringResource(FoundationR.string.ai_chat_config_top_p),
         valueText = formatDecimal(config.topP),
         value = config.topP,
         range = ChatConfig.MIN_TOP_P..ChatConfig.MAX_TOP_P,
         onValueChange = { raw -> onChange(config.copy(topP = raw)) }
     )
     ConfigSlider(
-        label = stringResource(R.string.ai_chat_config_temperature),
+        label = stringResource(FoundationR.string.ai_chat_config_temperature),
         valueText = formatDecimal(config.temperature),
         value = config.temperature,
         range = ChatConfig.MIN_TEMPERATURE..ChatConfig.MAX_TEMPERATURE,
         onValueChange = { raw -> onChange(config.copy(temperature = raw)) }
     )
     Text(
-        text = stringResource(R.string.ai_chat_config_accelerator),
+        text = stringResource(FoundationR.string.ai_chat_config_accelerator),
         color = TextBody,
         fontSize = 13.sp,
         modifier = Modifier.padding(top = 6.dp)
     )
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         AcceleratorChip(
-            label = stringResource(R.string.ai_chat_config_cpu),
+            label = stringResource(FoundationR.string.ai_chat_config_cpu),
             selected = config.accelerator == ChatAccelerator.CPU,
             tag = "chip_accelerator_cpu",
             onClick = { onChange(config.copy(accelerator = ChatAccelerator.CPU)) }
         )
         AcceleratorChip(
-            label = stringResource(R.string.ai_chat_config_gpu),
+            label = stringResource(FoundationR.string.ai_chat_config_gpu),
             selected = config.accelerator == ChatAccelerator.GPU,
             tag = "chip_accelerator_gpu",
             onClick = { onChange(config.copy(accelerator = ChatAccelerator.GPU)) }
@@ -260,7 +262,7 @@ private fun PromptTab(config: ChatConfig, onChange: (ChatConfig) -> Unit) {
         ),
         placeholder = {
             Text(
-                text = stringResource(R.string.ai_chat_config_prompt_hint),
+                text = stringResource(FoundationR.string.ai_chat_config_prompt_hint),
                 color = TextSubtle,
                 fontSize = 13.sp
             )

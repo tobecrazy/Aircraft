@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -176,7 +178,7 @@ class AboutAircraftActivity : BaseAircraftActivity() {
             if (DeveloperMode.isUnlockTap(versionTapCount)) {
                 ThemedMessage.makeText(
                     this,
-                    R.string.develop_settings_already_enabled,
+                    FoundationR.string.develop_settings_already_enabled,
                     ThemedMessage.LENGTH_SHORT
                 ).show()
             }
@@ -186,14 +188,14 @@ class AboutAircraftActivity : BaseAircraftActivity() {
             DeveloperMode.unlock(this)
             ThemedMessage.makeText(
                 this,
-                R.string.develop_settings_unlocked,
+                FoundationR.string.develop_settings_unlocked,
                 ThemedMessage.LENGTH_SHORT
             ).show()
         } else {
             ThemedMessage.makeText(
                 this,
                 getString(
-                    R.string.develop_settings_taps_remaining,
+                    FoundationR.string.develop_settings_taps_remaining,
                     DeveloperMode.remainingTaps(versionTapCount)
                 ),
                 ThemedMessage.LENGTH_SHORT
@@ -207,8 +209,8 @@ class AboutAircraftActivity : BaseAircraftActivity() {
 
     private fun openProjectImageDetails() {
         val projectImage = SupperBannerItem(
-            name = getString(R.string.about_aircraft_title),
-            description = getString(R.string.about_banner_summary),
+            name = getString(FoundationR.string.about_aircraft_title),
+            description = getString(FoundationR.string.about_banner_summary),
             image = SupperBannerImage.Network(AircraftConstants.Urls.CONTACT_US_QR_CODE)
         )
         startActivity(ShowImageDetailsActivity.createIntent(this, projectImage))
@@ -256,7 +258,7 @@ internal fun AboutAircraftScreen(
                 onImageLoadError = onImageLoadError
             )
 
-            SectionHeader(titleRes = R.string.about_section_overview)
+            SectionHeader(titleRes = FoundationR.string.about_section_overview)
 
             Surface(
                 modifier = Modifier.padding(top = 10.dp),
@@ -276,13 +278,13 @@ internal fun AboutAircraftScreen(
                 )
             }
 
-            SectionHeader(titleRes = R.string.about_section_specs)
+            SectionHeader(titleRes = FoundationR.string.about_section_specs)
             StatsRow()
             SpecsCard()
 
             CheckUpdateCard(onCheckUpdate = onCheckUpdate)
 
-            SectionHeader(titleRes = R.string.about_section_source)
+            SectionHeader(titleRes = FoundationR.string.about_section_source)
             GithubCard(onOpenRepo = onOpenRepo)
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -308,12 +310,12 @@ private fun AboutHeader(onBack: () -> Unit) {
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_header_back),
-                contentDescription = stringResource(R.string.history_back),
+                contentDescription = stringResource(FoundationR.string.history_back),
                 tint = AccentGreen
             )
         }
         Text(
-            text = stringResource(R.string.about_aircraft_title),
+            text = stringResource(FoundationR.string.about_aircraft_title),
             modifier = Modifier.align(Alignment.Center),
             color = AccentGreen,
             fontSize = 16.sp,
@@ -335,7 +337,7 @@ private fun HeroPanel(state: AboutAircraftUiState, onOpenRepo: () -> Unit, onVer
     ) {
         Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp)) {
             Text(
-                text = stringResource(R.string.about_banner_badge),
+                text = stringResource(FoundationR.string.about_banner_badge),
                 color = TextBright,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -346,7 +348,7 @@ private fun HeroPanel(state: AboutAircraftUiState, onOpenRepo: () -> Unit, onVer
             )
 
             Text(
-                text = stringResource(R.string.app_name),
+                text = stringResource(FoundationR.string.app_name),
                 color = Color.White,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
@@ -355,7 +357,7 @@ private fun HeroPanel(state: AboutAircraftUiState, onOpenRepo: () -> Unit, onVer
             )
 
             Text(
-                text = stringResource(R.string.about_banner_summary),
+                text = stringResource(FoundationR.string.about_banner_summary),
                 color = TextBody,
                 fontSize = 13.sp,
                 lineHeight = 17.sp,
@@ -434,7 +436,7 @@ private fun GithubCta(modifier: Modifier = Modifier, onClick: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Text(
-            text = stringResource(R.string.about_source_cta),
+            text = stringResource(FoundationR.string.about_source_cta),
             color = AccentGreen,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
@@ -471,7 +473,7 @@ private fun ProjectImageCard(
                         onError = { _, _ -> onImageLoadError() }
                     )
                     .build(),
-                contentDescription = stringResource(R.string.about_aircraft_title),
+                contentDescription = stringResource(FoundationR.string.about_aircraft_title),
                 // ic_placeholder is a <shape> drawable that painterResource cannot load;
                 // the dark card plus spinner/fallback overlay cover those states instead.
                 contentScale = ContentScale.Crop,
@@ -488,7 +490,7 @@ private fun ProjectImageCard(
                 )
             } else if (state.imageLoadState == ImageLoadState.Error) {
                 Text(
-                    text = stringResource(R.string.about_me_image_unavailable),
+                    text = stringResource(FoundationR.string.about_me_image_unavailable),
                     color = TextMuted,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
@@ -518,14 +520,14 @@ private fun CheckUpdateCard(onCheckUpdate: () -> Unit) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.about_check_update_title),
+                    text = stringResource(FoundationR.string.about_check_update_title),
                     color = TextBright,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace
                 )
                 Text(
-                    text = stringResource(R.string.about_check_update_summary),
+                    text = stringResource(FoundationR.string.about_check_update_summary),
                     color = TextBody,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
@@ -578,9 +580,9 @@ private fun StatsRow() {
             .padding(top = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        StatCard(label = stringResource(R.string.about_stat_levels), value = "10", modifier = Modifier.weight(1f))
-        StatCard(label = stringResource(R.string.about_stat_enemies), value = "15", modifier = Modifier.weight(1f))
-        StatCard(label = stringResource(R.string.about_stat_jets), value = "4", modifier = Modifier.weight(1f))
+        StatCard(label = stringResource(FoundationR.string.about_stat_levels), value = "10", modifier = Modifier.weight(1f))
+        StatCard(label = stringResource(FoundationR.string.about_stat_enemies), value = "15", modifier = Modifier.weight(1f))
+        StatCard(label = stringResource(FoundationR.string.about_stat_jets), value = "4", modifier = Modifier.weight(1f))
     }
 }
 
@@ -627,13 +629,13 @@ private fun SpecsCard() {
         border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
     ) {
         Column {
-            SpecRow(labelRes = R.string.about_spec_engine, valueRes = R.string.about_spec_engine_val, valueColor = TextBody)
+            SpecRow(labelRes = FoundationR.string.about_spec_engine, valueRes = FoundationR.string.about_spec_engine_val, valueColor = TextBody)
             SpecDividerRow()
-            SpecRow(labelRes = R.string.about_spec_fps, valueRes = R.string.about_spec_fps_val, valueColor = AccentGreen)
+            SpecRow(labelRes = FoundationR.string.about_spec_fps, valueRes = FoundationR.string.about_spec_fps_val, valueColor = AccentGreen)
             SpecDividerRow()
-            SpecRow(labelRes = R.string.about_spec_difficulty, valueRes = R.string.about_spec_difficulty_val, valueColor = TextBody)
+            SpecRow(labelRes = FoundationR.string.about_spec_difficulty, valueRes = FoundationR.string.about_spec_difficulty_val, valueColor = TextBody)
             SpecDividerRow()
-            SpecRow(labelRes = R.string.about_spec_powerups, valueRes = R.string.about_spec_powerups_val, valueColor = TextBody)
+            SpecRow(labelRes = FoundationR.string.about_spec_powerups, valueRes = FoundationR.string.about_spec_powerups_val, valueColor = TextBody)
         }
     }
 }
@@ -685,7 +687,7 @@ private fun GithubCard(onOpenRepo: () -> Unit) {
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
             Text(
-                text = stringResource(R.string.about_github_label),
+                text = stringResource(FoundationR.string.about_github_label),
                 color = TextBright,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -696,7 +698,7 @@ private fun GithubCard(onOpenRepo: () -> Unit) {
             )
 
             Text(
-                text = stringResource(R.string.about_source_summary),
+                text = stringResource(FoundationR.string.about_source_summary),
                 color = TextBody,
                 fontSize = 13.sp,
                 lineHeight = 17.sp,
@@ -709,7 +711,7 @@ private fun GithubCard(onOpenRepo: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.about_me_project_repo_url),
+                    text = stringResource(FoundationR.string.about_me_project_repo_url),
                     color = AccentGreen,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
