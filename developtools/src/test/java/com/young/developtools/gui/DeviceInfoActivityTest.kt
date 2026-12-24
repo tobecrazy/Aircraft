@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import com.young.developtools.R
-import com.young.developtools.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.AircraftTheme
 import com.young.developtools.viewmodel.BatteryState
 import com.young.developtools.viewmodel.CoreUsage
 import com.young.developtools.viewmodel.CpuState

@@ -98,16 +98,16 @@ import com.young.developtools.ui.maxContentWidth
 import com.young.developtools.viewmodel.FlashlightUiState
 import com.young.developtools.viewmodel.FlashlightViewModel
 import kotlin.math.roundToInt
-import com.young.developtools.ui.theme.BackgroundDark
-import com.young.developtools.ui.theme.HeaderBackground
-import com.young.developtools.ui.theme.AccentGreen
-import com.young.developtools.ui.theme.aircraftSwitchColors
-import com.young.developtools.ui.theme.DividerGreen
-import com.young.developtools.ui.theme.TextBright
-import com.young.developtools.ui.theme.TextSubtle
-import com.young.developtools.ui.theme.FlashSurface
-import com.young.developtools.ui.theme.FlashCritical
-import com.young.developtools.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.HeaderBackground
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.aircraftSwitchColors
+import com.young.foundation.ui.theme.DividerGreen
+import com.young.foundation.ui.theme.TextBright
+import com.young.foundation.ui.theme.TextSubtle
+import com.young.foundation.ui.theme.FlashSurface
+import com.young.foundation.ui.theme.FlashCritical
+import com.young.foundation.ui.theme.AircraftTheme
 
 class FlashlightActivity : BaseAircraftActivity() {
 

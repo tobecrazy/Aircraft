@@ -3,6 +3,7 @@ import aircraft.buildlogic.registerStringUsageCheck
 
 plugins {
     id("aircraft.android.library")
+    id("aircraft.android.compose")
 }
 
 android {
@@ -15,3 +16,10 @@ registerStringUsageCheck(
     "checkFoundationStringUsage",
     listOf("src", "../app/src", "../developtools/src", "../ondeviceai/src", "../NFCTools/src", "../richtexteditor/src"),
 )
+
+dependencies {
+    api(platform(libs.compose.bom))
+    api(libs.compose.ui)
+    implementation(libs.compose.foundation)
+    api(libs.compose.material3)
+}

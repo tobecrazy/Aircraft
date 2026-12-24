@@ -15,7 +15,7 @@ import com.young.aircraft.R
 import com.young.aircraft.gui.dialogs.GameDialogContent
 import com.young.aircraft.gui.dialogs.GameDialogStat
 import com.young.aircraft.gui.dialogs.setDialogComposeContent
-import com.young.aircraft.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.AircraftTheme
 import com.young.developtools.gui.AndroidDevAssistantToolsActivity
 import com.young.developtools.gui.DeviceInfoActivity
 import com.young.developtools.gui.DevelopSettingsActivity

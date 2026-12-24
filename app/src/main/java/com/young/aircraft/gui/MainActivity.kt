@@ -36,8 +36,8 @@ import com.young.aircraft.data.SettingsRepository
 import com.young.aircraft.service.MusicService
 import com.young.aircraft.data.AircraftConstants
 import com.young.aircraft.ui.GameCoreView
-import com.young.aircraft.ui.theme.AircraftTheme
-import com.young.aircraft.ui.theme.themeAccent
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.themeAccent
 import com.young.aircraft.utils.GameInterruptionShield
 import com.young.aircraft.utils.HallOfHeroesNameUtils
 import com.young.aircraft.gui.dialogs.GameDialogStat

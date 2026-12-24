@@ -7,7 +7,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.compose.ui.graphics.toArgb
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.young.ondeviceai.ui.theme.aircraftColorScheme
+import com.young.foundation.ui.theme.aircraftColorScheme
 import com.young.ondeviceai.utils.AiPrefs
 
 /** Keeps native alert buttons and accessibility while following the selected accent. */
@@ -20,7 +20,7 @@ fun MaterialAlertDialogBuilder.showThemed(onDismiss: (() -> Unit)? = null): Aler
     }
     val dialog = setBackground(background).create()
     fun applyTheme() {
-        val colors = aircraftColorScheme(context, prefs.getTheme())
+        val colors = aircraftColorScheme(context, prefs.getTheme(), extended = true)
         background.setColor(colors.surface.toArgb())
         background.setStroke((1.5f * density).toInt().coerceAtLeast(1), colors.outline.toArgb())
         dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.setTextColor(colors.primary.toArgb())

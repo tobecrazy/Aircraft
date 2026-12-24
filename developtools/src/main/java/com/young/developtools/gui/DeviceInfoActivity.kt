@@ -77,15 +77,15 @@ import com.young.developtools.viewmodel.NetworkType
 import com.young.developtools.viewmodel.TimeState
 import com.young.developtools.viewmodel.formatBytes
 import kotlinx.coroutines.launch
-import com.young.developtools.ui.theme.BackgroundDark
-import com.young.developtools.ui.theme.HeaderBackground
-import com.young.developtools.ui.theme.AccentGreen
-import com.young.developtools.ui.theme.DividerGreen
-import com.young.developtools.ui.theme.TextBright
-import com.young.developtools.ui.theme.TextBody
-import com.young.developtools.ui.theme.TextSubtle
-import com.young.developtools.ui.theme.TextMuted
-import com.young.developtools.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.HeaderBackground
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.DividerGreen
+import com.young.foundation.ui.theme.TextBright
+import com.young.foundation.ui.theme.TextBody
+import com.young.foundation.ui.theme.TextSubtle
+import com.young.foundation.ui.theme.TextMuted
+import com.young.foundation.ui.theme.AircraftTheme
 
 class DeviceInfoActivity : BaseAircraftActivity() {
 

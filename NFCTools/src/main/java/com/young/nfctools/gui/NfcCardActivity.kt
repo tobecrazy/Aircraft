@@ -23,7 +23,8 @@ import com.young.nfctools.nfc.NfcTagSource
 import com.young.nfctools.nfc.SecureClipboard
 import com.young.nfctools.ui.NfcCardScreen
 import com.young.nfctools.ui.NfcCardViewModel
-import com.young.nfctools.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.TacticalTypography
 
 /**
  * Reads a contactless bank card and offers copy actions. Leaves with
@@ -49,7 +50,7 @@ class NfcCardActivity : BaseNfcActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            AircraftTheme {
+            AircraftTheme(typography = TacticalTypography, extended = true) {
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 ReaderModeEffect()
                 NfcCardScreen(

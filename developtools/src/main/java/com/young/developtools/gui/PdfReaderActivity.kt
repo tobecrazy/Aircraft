@@ -81,11 +81,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
 import com.young.developtools.R
-import com.young.developtools.ui.theme.AccentGreen
-import com.young.developtools.ui.theme.AircraftTheme
-import com.young.developtools.ui.theme.BackgroundDark
-import com.young.developtools.ui.theme.HeaderBackground
-import com.young.developtools.ui.theme.TextSubtle
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.HeaderBackground
+import com.young.foundation.ui.theme.TextSubtle
 import com.young.developtools.ui.maxContentWidth
 import com.young.developtools.viewmodel.DEFAULT_PDF_ASPECT_RATIO
 import com.young.developtools.viewmodel.PdfViewModel

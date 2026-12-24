@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.toArgb
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.young.aircraft.R
 import com.young.aircraft.data.SettingsRepository
-import com.young.aircraft.ui.theme.aircraftColorScheme
+import com.young.foundation.ui.theme.aircraftColorScheme
 import android.os.Looper
 import org.robolectric.Shadows.shadowOf
 import com.young.aircraft.gui.dialogs.showThemed

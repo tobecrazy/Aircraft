@@ -59,9 +59,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.young.aircraft.ui.theme.AccentGreen
-import com.young.aircraft.ui.theme.DividerGreen
-import com.young.aircraft.ui.theme.themeAccent
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.DividerGreen
+import com.young.foundation.ui.theme.themeAccent
 import com.young.aircraft.R
 import com.young.aircraft.data.GameDifficulty
 import com.young.aircraft.data.SettingsRepository

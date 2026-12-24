@@ -72,14 +72,14 @@ import com.young.aircraft.ui.Aircraft
 import com.young.aircraft.viewmodel.LaunchViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.young.aircraft.ui.theme.BackgroundDark
-import com.young.aircraft.ui.theme.HeaderBackground
-import com.young.aircraft.ui.theme.AccentGreen
-import com.young.aircraft.ui.theme.DividerGreen
-import com.young.aircraft.ui.theme.TextBright
-import com.young.aircraft.ui.theme.TextMuted
-import com.young.aircraft.ui.theme.AircraftTheme
-import com.young.aircraft.ui.theme.NeonDivider
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.HeaderBackground
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.DividerGreen
+import com.young.foundation.ui.theme.TextBright
+import com.young.foundation.ui.theme.TextMuted
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.NeonDivider
 
 private val ButtonSecondaryBg = Color(0x16FFFFFF)
 private val ButtonSecondaryStroke = Color(0x6600FF88)

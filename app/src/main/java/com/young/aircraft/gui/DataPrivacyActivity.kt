@@ -43,10 +43,10 @@ import com.young.aircraft.data.SettingsRepository
 import com.young.aircraft.gui.dialogs.GameDialogContent
 import com.young.aircraft.gui.dialogs.setDialogComposeContent
 import com.young.aircraft.providers.DatabaseProvider
-import com.young.aircraft.ui.theme.AccentGreen
-import com.young.aircraft.ui.theme.AircraftTheme
-import com.young.aircraft.ui.theme.NeonDivider
-import com.young.aircraft.ui.theme.TextBody
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.NeonDivider
+import com.young.foundation.ui.theme.TextBody
 import com.young.aircraft.utils.BitmapUtils
 import com.young.aircraft.utils.CrashReporter
 import kotlinx.coroutines.launch

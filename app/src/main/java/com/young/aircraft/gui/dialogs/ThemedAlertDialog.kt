@@ -8,7 +8,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.compose.ui.graphics.toArgb
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.young.aircraft.data.SettingsRepository
-import com.young.aircraft.ui.theme.aircraftColorScheme
+import com.young.foundation.ui.theme.aircraftColorScheme
 
 /** Keeps native alert buttons and accessibility while following the selected accent. */
 fun MaterialAlertDialogBuilder.showThemed(onDismiss: (() -> Unit)? = null): AlertDialog {

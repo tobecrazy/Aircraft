@@ -99,13 +99,14 @@ import com.young.ondeviceai.R
 import com.young.ondeviceai.data.ChatConfig
 import com.young.ondeviceai.data.ModelCapabilities
 import com.young.ondeviceai.ui.maxContentWidth
-import com.young.ondeviceai.ui.theme.AccentGreen
-import com.young.ondeviceai.ui.theme.AircraftTheme
-import com.young.ondeviceai.ui.theme.BackgroundDark
-import com.young.ondeviceai.ui.theme.FlashCritical
-import com.young.ondeviceai.ui.theme.TextBody
-import com.young.ondeviceai.ui.theme.TextBright
-import com.young.ondeviceai.ui.theme.TextSubtle
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.TacticalTypography
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.FlashCritical
+import com.young.foundation.ui.theme.TextBody
+import com.young.foundation.ui.theme.TextBright
+import com.young.foundation.ui.theme.TextSubtle
 import com.young.ondeviceai.skill.qrcode.ZxingQrCodeGenerator
 import com.young.ondeviceai.skill.qrcode.pngDataUri
 import com.young.ondeviceai.utils.GeneratedImage
@@ -173,7 +174,7 @@ class OnDeviceAiChatActivity : BaseOnDeviceAiActivity() {
         )
         onBackPressedDispatcher.addCallback(this, backBlockCallback)
         setContent {
-            AircraftTheme {
+            AircraftTheme(typography = TacticalTypography, extended = true) {
                 val uiState by viewModel.uiState.collectAsState()
                 LaunchedEffect(uiState.isGenerating) {
                     backBlockCallback.isEnabled = uiState.isGenerating
@@ -893,7 +894,7 @@ private fun CircleIconButton(
 @Preview(name = "AI chat · empty", widthDp = 411, heightDp = 891, showBackground = true, backgroundColor = 0xFF0F1118)
 @Composable
 private fun OnDeviceAiChatEmptyPreview() {
-    AircraftTheme {
+    AircraftTheme(typography = TacticalTypography, extended = true) {
         OnDeviceAiChatScreen(
             uiState = OnDeviceAiChatUiState(
                 hasModel = true,
@@ -920,7 +921,7 @@ private fun OnDeviceAiChatEmptyPreview() {
 @Preview(name = "AI chat · conversation", widthDp = 411, heightDp = 891, showBackground = true, backgroundColor = 0xFF0F1118)
 @Composable
 private fun OnDeviceAiChatConversationPreview() {
-    AircraftTheme {
+    AircraftTheme(typography = TacticalTypography, extended = true) {
         OnDeviceAiChatScreen(
             uiState = OnDeviceAiChatUiState(
                 hasModel = true,

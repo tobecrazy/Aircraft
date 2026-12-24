@@ -7,6 +7,10 @@ import androidx.preference.PreferenceManager
 import com.young.aircraft.utils.CrashReporter
 import java.io.File
 import java.util.UUID
+import com.young.foundation.ui.theme.AIRCRAFT_PREFS_NAME
+import com.young.foundation.ui.theme.AIRCRAFT_THEME_KEY
+import com.young.foundation.ui.theme.AircraftThemeIds
+import com.young.foundation.ui.theme.readAircraftTheme
 
 class SettingsRepository(context: Context) {
     private val appContext = context.applicationContext
@@ -19,9 +23,7 @@ class SettingsRepository(context: Context) {
         migrateLegacySettingsIfNeeded()
     }
 
-    fun getTheme(): String = prefs.getString(KEY_THEME, THEME_GREEN)
-        ?.takeIf { it in THEME_IDS }
-            ?: THEME_GREEN
+    fun getTheme(): String = readAircraftTheme(prefs)
 
     fun setTheme(theme: String) {
         require(theme in THEME_IDS) { "unknown theme: $theme" }
@@ -183,17 +185,17 @@ class SettingsRepository(context: Context) {
     }
 
     companion object {
-        const val PREFS_NAME = "aircraft_prefs"
-        const val KEY_THEME = "theme"
-        const val THEME_GREEN = "green"
-        const val THEME_BLUE = "blue"
-        const val THEME_PURPLE = "purple"
-        const val THEME_YELLOW = "yellow"
-        const val THEME_RED = "red"
-        const val THEME_DYNAMIC = "dynamic"
+        const val PREFS_NAME = AIRCRAFT_PREFS_NAME
+        const val KEY_THEME = AIRCRAFT_THEME_KEY
+        const val THEME_GREEN = AircraftThemeIds.GREEN
+        const val THEME_BLUE = AircraftThemeIds.BLUE
+        const val THEME_PURPLE = AircraftThemeIds.PURPLE
+        const val THEME_YELLOW = AircraftThemeIds.YELLOW
+        const val THEME_RED = AircraftThemeIds.RED
+        const val THEME_DYNAMIC = AircraftThemeIds.DYNAMIC
 
         /** Every selectable accent; getTheme/setTheme validate against this one list. */
-        val THEME_IDS = setOf(THEME_GREEN, THEME_BLUE, THEME_PURPLE, THEME_YELLOW, THEME_RED, THEME_DYNAMIC)
+        val THEME_IDS = AircraftThemeIds.ALL
         const val KEY_DIFFICULTY = "difficulty"
         const val KEY_BACKGROUND_SOUND = "background_sound"
         const val KEY_COMBAT_SOUND = "combat_sound"

@@ -52,7 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.young.aircraft.R
-import com.young.aircraft.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.AircraftTheme
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 

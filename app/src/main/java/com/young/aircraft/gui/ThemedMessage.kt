@@ -11,8 +11,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import com.google.android.material.snackbar.Snackbar
 import com.young.aircraft.data.SettingsRepository
-import com.young.aircraft.ui.theme.BackgroundDark
-import com.young.aircraft.ui.theme.themeAccent
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.themeAccent
 
 /** Foreground messages use the app palette rather than the system-controlled Toast UI. */
 class ThemedMessage private constructor(

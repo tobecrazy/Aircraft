@@ -56,14 +56,15 @@ import com.young.nfctools.emv.CardBrand
 import com.young.nfctools.emv.CardInfo
 import com.young.nfctools.emv.Expiry
 import com.young.nfctools.emv.ReadFailure
-import com.young.nfctools.ui.theme.AccentGreen
-import com.young.nfctools.ui.theme.AircraftTheme
-import com.young.nfctools.ui.theme.BackgroundDark
-import com.young.nfctools.ui.theme.HeaderBackground
-import com.young.nfctools.ui.theme.NeonDivider
-import com.young.nfctools.ui.theme.TextBright
-import com.young.nfctools.ui.theme.TextSubtle
-import com.young.nfctools.ui.theme.WarningAmber
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.TacticalTypography
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.HeaderBackground
+import com.young.foundation.ui.theme.NeonDivider
+import com.young.foundation.ui.theme.TextBright
+import com.young.foundation.ui.theme.TextSubtle
+import com.young.foundation.ui.theme.WarningAmber
 
 private val ButtonShape = RoundedCornerShape(14.dp)
 private val DarkText: Color
@@ -580,7 +581,7 @@ private fun failureMessage(reason: ReadFailure): String = stringResource(
 @Preview(name = "NFC waiting", showBackground = true, backgroundColor = 0xFF0F1118, widthDp = 400, heightDp = 840)
 @Composable
 private fun NfcCardWaitingPreview() {
-    AircraftTheme {
+    AircraftTheme(typography = TacticalTypography, extended = true) {
         NfcCardScreen(
             state = NfcReadState.Waiting,
             onBack = {},
@@ -595,7 +596,7 @@ private fun NfcCardWaitingPreview() {
 @Preview(name = "NFC success", showBackground = true, backgroundColor = 0xFF0F1118, widthDp = 400, heightDp = 840)
 @Composable
 private fun NfcCardSuccessPreview() {
-    AircraftTheme {
+    AircraftTheme(typography = TacticalTypography, extended = true) {
         NfcCardScreen(
             state = NfcReadState.Success(
                 CardInfo(
@@ -616,7 +617,7 @@ private fun NfcCardSuccessPreview() {
 @Preview(name = "NFC failure", showBackground = true, backgroundColor = 0xFF0F1118, widthDp = 400, heightDp = 840)
 @Composable
 private fun NfcCardFailurePreview() {
-    AircraftTheme {
+    AircraftTheme(typography = TacticalTypography, extended = true) {
         NfcCardScreen(
             state = NfcReadState.Failure(ReadFailure.RESTRICTED, failureCount = 2),
             onBack = {},

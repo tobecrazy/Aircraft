@@ -68,13 +68,13 @@ import com.young.aircraft.ui.maxContentWidth
 import com.young.aircraft.viewmodel.OnboardingViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.young.aircraft.ui.theme.BackgroundDark
-import com.young.aircraft.ui.theme.HeaderBackground
-import com.young.aircraft.ui.theme.AccentGreen
-import com.young.aircraft.ui.theme.TextBody
-import com.young.aircraft.ui.theme.TextMuted
-import com.young.aircraft.ui.theme.AircraftTheme
-import com.young.aircraft.ui.theme.NeonDivider
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.HeaderBackground
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.TextBody
+import com.young.foundation.ui.theme.TextMuted
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.NeonDivider
 
 // Tactical theme colors (matching existing XML theme)
 

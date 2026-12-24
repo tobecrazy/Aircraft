@@ -39,9 +39,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.os.LocaleListCompat
 import com.young.aircraft.R
-import com.young.aircraft.ui.theme.AccentGreen
-import com.young.aircraft.ui.theme.AircraftTheme
-import com.young.aircraft.ui.theme.DividerGreen
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.DividerGreen
 
 /** Empty tag means "follow system" (clears per-app locales). */
 private val LANGUAGE_OPTIONS = listOf(
