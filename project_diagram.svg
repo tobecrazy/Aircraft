@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="3860" viewBox="0 0 1400 3860" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="4020" viewBox="0 0 1400 4020" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" style="stop-color:#f8f9fc"/>
@@ -1324,4 +1324,43 @@
   <text x="40" y="3712" fill="#115e59" font-size="9" font-weight="700">Skill files</text>
   <text x="40" y="3730" fill="#475569" font-size="8.5">:ondeviceai has 8 skill Kotlin files plus two SKILL.md assets; its ViewModel count remains 2. The other module counts remain :app 9 / :developtools 14 / :NFCTools 2.</text>
   <text x="40" y="3748" fill="#475569" font-size="8.5">The QR tool validates blank and oversized payloads; the flashlight fallback accepts only explicit English or Chinese on/off commands.</text>
+  <!-- ==================== 2026-12-24 SYNC BAND ==================== -->
+  <!-- 1.7.8 -> 1.7.9: shared Compose theme extracted to :foundation. -->
+  <rect x="20" y="3780" width="1360" height="210" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1" filter="url(#shadow)" opacity="0.95"/>
+  <text x="36" y="3804" fill="#92400e" font-size="13" font-weight="700">SHARED COMPOSE THEME IN :FOUNDATION</text>
+  <text x="365" y="3804" fill="#b45309" font-size="9">1.7.8 → 1.7.9 · module theme copies removed · module counts unchanged</text>
+
+  <rect x="40" y="3824" width="196" height="68" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1"/>
+  <text x="138" y="3844" text-anchor="middle" fill="#92400e" font-size="9" font-weight="600">:foundation theme</text>
+  <text x="138" y="3858" text-anchor="middle" fill="#b45309" font-size="7.6">AircraftTheme + palette</text>
+  <text x="138" y="3870" text-anchor="middle" fill="#b45309" font-size="7.6">TacticalTypography + scheme</text>
+
+  <rect x="256" y="3824" width="196" height="68" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1"/>
+  <text x="354" y="3844" text-anchor="middle" fill="#92400e" font-size="9" font-weight="600">Shared ids / keys</text>
+  <text x="354" y="3858" text-anchor="middle" fill="#b45309" font-size="7.6">AircraftThemeIds</text>
+  <text x="354" y="3870" text-anchor="middle" fill="#b45309" font-size="7.6">aircraft_prefs · theme</text>
+
+  <rect x="472" y="3824" width="196" height="68" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1"/>
+  <text x="570" y="3844" text-anchor="middle" fill="#92400e" font-size="9" font-weight="600">:app / :developtools</text>
+  <text x="570" y="3858" text-anchor="middle" fill="#b45309" font-size="7.6">AircraftTheme()</text>
+  <text x="570" y="3870" text-anchor="middle" fill="#b45309" font-size="7.6">base scheme · inherited type</text>
+
+  <rect x="688" y="3824" width="196" height="68" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1"/>
+  <text x="786" y="3844" text-anchor="middle" fill="#92400e" font-size="9" font-weight="600">:NFCTools / :ondeviceai</text>
+  <text x="786" y="3858" text-anchor="middle" fill="#b45309" font-size="7.6">TacticalTypography</text>
+  <text x="786" y="3870" text-anchor="middle" fill="#b45309" font-size="7.6">extended = true</text>
+
+  <rect x="904" y="3824" width="196" height="68" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1"/>
+  <text x="1002" y="3844" text-anchor="middle" fill="#92400e" font-size="9" font-weight="600">No theme class</text>
+  <text x="1002" y="3858" text-anchor="middle" fill="#b45309" font-size="7.6">module ui/theme removed</text>
+  <text x="1002" y="3870" text-anchor="middle" fill="#b45309" font-size="7.6">direct foundation import</text>
+
+  <rect x="1120" y="3824" width="196" height="68" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1"/>
+  <text x="1218" y="3844" text-anchor="middle" fill="#92400e" font-size="9" font-weight="600">Regression tests</text>
+  <text x="1218" y="3858" text-anchor="middle" fill="#b45309" font-size="7.6">extended slots + base</text>
+  <text x="1218" y="3870" text-anchor="middle" fill="#b45309" font-size="7.6">typography + live updates</text>
+
+  <text x="40" y="3925" fill="#92400e" font-size="9" font-weight="700">Dependency rule</text>
+  <text x="40" y="3943" fill="#475569" font-size="8.5">All modules import com.young.foundation.ui.theme directly; no module references :app theme classes, and XML Theme.Aircraft.Common fallbacks stay per module.</text>
 </svg>
+
