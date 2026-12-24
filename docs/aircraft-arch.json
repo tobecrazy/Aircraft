@@ -29,7 +29,7 @@
         "id": "modules",
         "label": "Gradle module boundaries",
         "focus": ["tools", "ondeviceai", "nfc", "foundation"],
-        "note": ":developtools wires the host through DevTools, consumes :ondeviceai and :NFCTools, and all modules use :foundation strings and AppLog."
+        "note": ":developtools bridges to :app and consumes :ondeviceai and :NFCTools; modules share :foundation strings, AppLog, theme and dialogs."
       },
       {
         "id": "card-scan",
@@ -49,7 +49,7 @@
     { "id": "tools", "type": "frontend", "label": ":developtools", "sublabel": "15 activities: CardScan, API, PDF, QR", "pos": [770, 40], "size": [240, 70] },
     { "id": "settings", "type": "frontend", "label": "SettingsActivity", "sublabel": "Settings, theme, language, puzzle entry", "pos": [770, 180], "size": [240, 70] },
     { "id": "puzzle", "type": "frontend", "label": "PuzzleActivity", "sublabel": "Puzzle, 10 levels, own progress", "pos": [770, 320], "size": [240, 70] },
-    { "id": "foundation", "type": "backend", "label": ":foundation", "sublabel": "AppLog + 5-locale strings", "pos": [1120, 40], "size": [230, 70], "tag": "SHARED" },
+    { "id": "foundation", "type": "backend", "label": ":foundation", "sublabel": "AppLog, theme, dialogs, 5-locale strings", "pos": [1120, 40], "size": [230, 70], "tag": "SHARED" },
     { "id": "ondeviceai", "type": "backend", "label": ":ondeviceai", "sublabel": "LiteRT-LM models + local chat", "pos": [1120, 180], "size": [230, 70] },
     { "id": "nfc", "type": "external", "label": ":NFCTools", "sublabel": "EMV card reader + NDEF tag I/O", "pos": [1120, 320], "size": [230, 70] }
   ],
@@ -96,7 +96,7 @@
       "title": "Persistence and module boundaries",
       "items": [
         "Room v2033: explicit migrations only, no destructive fallback; progress writes go through replaceForPlayer",
-        ":foundation owns AppLog and strings for app, tools, :ondeviceai, :NFCTools and :richtexteditor",
+        ":foundation owns AppLog, the shared theme/palette, Compose/native dialog helpers and strings for app, tools, :ondeviceai, :NFCTools and :richtexteditor",
         ":developtools also consumes :supperbanner; self-contained modules never depend on :app",
         "CardScan reads on device: ML Kit OCR first, :ondeviceai LiteRT-LM fallback, no card data in logs"
       ]

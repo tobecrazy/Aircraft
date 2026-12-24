@@ -32,13 +32,14 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 - [项目架构图](project_diagram.svg) · [交互式架构图](docs/aircraft-architecture.html)
 - [类图](class_diagram.svg)
 - [代码地图](docs/diagrams/aircraft-code-map.html)
+- [主题与对话框传播流程](docs/theme-dialog-workflow.workflow.html)
 - 更新流程见 `docs/` 中的 Remote Config、发布和卡片识别流程图。
 
 ### 模块结构
 
 | 模块 | 作用 | 依赖边界 |
 | --- | --- | --- |
-| `:foundation` | 共享日志实现、Compose 主题/配色与所有模块的字符串资源 | app、开发工具、设备端 AI、NFC 和富文本编辑器均使用此模块的资源与共享主题 |
+| `:foundation` | 共享日志实现、Compose 主题/配色、共享对话框工具与所有模块的字符串资源 | app、开发工具、设备端 AI、NFC 和富文本编辑器均使用此模块的资源、共享主题与对话框工具 |
 | `:app` | 游戏、设置、历史、隐私、引导和关于页面 | 提供 `AircraftApplication`，并通过 `DevTools` 给开发工具提供宿主回调 |
 | `:developtools` | 开发者设置、API 调试、扫码、银行卡/身份证识别、联系人、PDF、二维码和手电筒等工具 | 不依赖 `:app`；宿主接线通过 `DevTools` |
 | `:ondeviceai` | LiteRT-LM 推理、本地模型管理和设备端聊天 | 不依赖 `:app` 或 `:developtools`；宿主接线通过 `OnDeviceAiHost` |
@@ -58,7 +59,7 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 ├── README.md             # 英文说明
 ├── README.zh-CN.md       # 简体中文说明
 ├── skills-lock.json      # Agent 技能来源与版本锁定
-├── foundation/           # 共享日志、Compose 主题与五语言字符串资源
+├── foundation/           # 共享日志、Compose 主题、对话框工具与五语言字符串资源
 ├── app/                  # 游戏和用户页面
 ├── developtools/         # 开发者和实用工具
 ├── ondeviceai/           # 设备端 AI 库
@@ -70,7 +71,7 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 └── gradle/               # Version catalog 与 Gradle wrapper 配置
 ```
 
-各模块的 Kotlin 源码在 `src/main/java`，Robolectric 测试在 `src/test`，设备测试在 `src/androidTest`。`developtools/src/debug` 和 `src/release` 分别提供开发工具的 `DebugTools` 实现。`foundation` 包含共享的 `AppLog`、Compose 主题（`ui/theme/AircraftTheme.kt`）和五种语言的字符串资源，并附带 `checkFoundationLogUsage`、`checkFoundationStringUsage` 校验任务。
+各模块的 Kotlin 源码在 `src/main/java`，Robolectric 测试在 `src/test`，设备测试在 `src/androidTest`。`developtools/src/debug` 和 `src/release` 分别提供开发工具的 `DebugTools` 实现。`foundation` 包含共享的 `AppLog`、Compose 主题（`ui/theme/AircraftTheme.kt`）、对话框工具（`ui/dialogs/DialogCompose.kt`、`ui/dialogs/ThemedAlertDialog.kt`）和五种语言的字符串资源，并附带 `checkFoundationLogUsage`、`checkFoundationStringUsage` 校验任务。
 
 ### 关键边界
 

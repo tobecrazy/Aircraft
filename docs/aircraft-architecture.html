@@ -4840,7 +4840,7 @@
       </div>
     </div>
 
-    <script id="archify-guided-views-data" type="application/json">[{"id":"combat-rail","label":"Combat rail and persistence","focus":["launch","main","game","vm","data","room"],"note":"Launch enters the combat host, the render thread owns game state, and levels, kills and scores persist via ViewModel, Data and Room."},{"id":"render-thread","label":"Render thread and host services","focus":["main","game","vm","data"],"note":"UI thread only enqueues commands and touch coordinates; MainActivity binds MusicService for BGM and SFX."},{"id":"combat-shield","label":"Combat interruption shield","focus":["main","game"],"note":"DND suppresses heads-up on resume; focus loss auto-pauses and needs a manual resume; app-owned dialogs exempt."},{"id":"modules","label":"Gradle module boundaries","focus":["tools","ondeviceai","nfc","foundation"],"note":":developtools wires the host through DevTools, consumes :ondeviceai and :NFCTools, and all modules use :foundation strings and AppLog."},{"id":"card-scan","label":"Card scan, NFC and on-device AI","focus":["settings","tools","ondeviceai","nfc"],"note":"Card scan uses :developtools OCR with the :ondeviceai model fallback; NFC card and NDEF screens live in :NFCTools."}]</script>
+    <script id="archify-guided-views-data" type="application/json">[{"id":"combat-rail","label":"Combat rail and persistence","focus":["launch","main","game","vm","data","room"],"note":"Launch enters the combat host, the render thread owns game state, and levels, kills and scores persist via ViewModel, Data and Room."},{"id":"render-thread","label":"Render thread and host services","focus":["main","game","vm","data"],"note":"UI thread only enqueues commands and touch coordinates; MainActivity binds MusicService for BGM and SFX."},{"id":"combat-shield","label":"Combat interruption shield","focus":["main","game"],"note":"DND suppresses heads-up on resume; focus loss auto-pauses and needs a manual resume; app-owned dialogs exempt."},{"id":"modules","label":"Gradle module boundaries","focus":["tools","ondeviceai","nfc","foundation"],"note":":developtools bridges to :app and consumes :ondeviceai and :NFCTools; modules share :foundation strings, AppLog, theme and dialogs."},{"id":"card-scan","label":"Card scan, NFC and on-device AI","focus":["settings","tools","ondeviceai","nfc"],"note":"Card scan uses :developtools OCR with the :ondeviceai model fallback; NFC card and NDEF screens live in :NFCTools."}]</script>
 
     <div class="guided-views no-print" id="guided-views" hidden aria-label="Guided diagram views">
       <button id="guided-view-prev" type="button" aria-label="Previous guided view" title="Previous guided view ([)">&#8592;</button>
@@ -5049,15 +5049,15 @@
         <text data-detail="context" x="890" y="369" class="t-muted" font-size="9" text-anchor="middle">Puzzle, 10 levels, own progress</text>
         </g>
 
-        <g id="node-foundation" data-node-id="foundation" data-node-label=":foundation" tabindex="0" role="button" aria-label="Focus :foundation, AppLog + 5-locale strings, Shared and feature library modules" aria-pressed="false" data-node-kind="backend" data-node-sublabel="AppLog + 5-locale strings" data-node-tag="SHARED" data-node-context="Shared and feature library modules">
-          <title>:foundation · AppLog + 5-locale strings · Shared and feature library modules · SHARED</title>
+        <g id="node-foundation" data-node-id="foundation" data-node-label=":foundation" tabindex="0" role="button" aria-label="Focus :foundation, AppLog, theme, dialogs, 5-locale strings, Shared and feature library modules" aria-pressed="false" data-node-kind="backend" data-node-sublabel="AppLog, theme, dialogs, 5-locale strings" data-node-tag="SHARED" data-node-context="Shared and feature library modules">
+          <title>:foundation · AppLog, theme, dialogs, 5-locale strings · Shared and feature library modules · SHARED</title>
           <rect x="1120" y="40" width="230" height="70" rx="6" class="c-mask"/>
           <rect x="1120" y="40" width="230" height="70" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(1126 46) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-detail-anchor x="1235" y="73" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">:foundation</text>
-        <text data-detail="context" x="1235" y="89" class="t-muted" font-size="9" text-anchor="middle">AppLog + 5-locale strings</text>
+        <text data-detail="context" x="1235" y="89" class="t-muted" font-size="9" text-anchor="middle">AppLog, theme, dialogs, 5-locale strings</text>
         <text data-detail="fine" x="1235" y="102" class="t-backend" font-size="7" text-anchor="middle">SHARED</text>
         </g>
 
@@ -5369,7 +5369,7 @@
         </div>
         <ul>
           <li>&bull; Room v2033: explicit migrations only, no destructive fallback; progress writes go through replaceForPlayer</li>
-          <li>&bull; :foundation owns AppLog and strings for app, tools, :ondeviceai, :NFCTools and :richtexteditor</li>
+          <li>&bull; :foundation owns AppLog, the shared theme/palette, Compose/native dialog helpers and strings for app, tools, :ondeviceai, :NFCTools and :richtexteditor</li>
           <li>&bull; :developtools also consumes :supperbanner; self-contained modules never depend on :app</li>
           <li>&bull; CardScan reads on device: ML Kit OCR first, :ondeviceai LiteRT-LM fallback, no card data in logs</li>
         </ul>
