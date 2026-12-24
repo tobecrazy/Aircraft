@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
@@ -31,7 +33,7 @@ class DetailsScreensTest {
             putExtra(BannerDetailsIntentContract.EXTRA_RES_ID, R.drawable.background_1)
         }
         withScreen(intent, BannerDetailsActivity::class.java) { screen ->
-            assertTrue("banner details title", screen.waitForText(R.string.banner_details_title))
+            assertTrue("banner details title", screen.waitForText(FoundationR.string.banner_details_title))
         }
     }
 
@@ -45,7 +47,7 @@ class DetailsScreensTest {
         }
         withScreen(intent, BannerDetailsActivity::class.java) { screen ->
             // The metadata panel must reflect the extras, not just render its chrome.
-            assertTrue("file name row", screen.waitForText(R.string.banner_details_filename_label))
+            assertTrue("file name row", screen.waitForText(FoundationR.string.banner_details_filename_label))
             assertTrue("payload name", screen.waitForText("test_banner"))
         }
     }
@@ -59,7 +61,7 @@ class DetailsScreensTest {
             putExtra(ImageDetailsIntentContract.EXTRA_RES_ID, R.drawable.background_1)
         }
         withScreen(intent, ShowImageDetailsActivity::class.java) { screen ->
-            assertTrue("file name row", screen.waitForText(R.string.banner_details_filename_label))
+            assertTrue("file name row", screen.waitForText(FoundationR.string.banner_details_filename_label))
             assertTrue("payload name", screen.waitForText("test_image"))
         }
     }
@@ -73,7 +75,7 @@ class DetailsScreensTest {
             putExtra(ImageDetailsIntentContract.EXTRA_RES_ID, R.drawable.background_1)
         }
         withScreen(intent, ShowImageDetailsActivity::class.java) { screen ->
-            assertTrue("image details title", screen.waitForText(R.string.banner_details_title))
+            assertTrue("image details title", screen.waitForText(FoundationR.string.banner_details_title))
         }
     }
 }

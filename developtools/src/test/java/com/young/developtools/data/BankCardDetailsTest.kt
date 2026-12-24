@@ -1,5 +1,7 @@
 package com.young.developtools.data
 
+import com.young.foundation.R as FoundationR
+
 import com.young.developtools.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -100,15 +102,15 @@ class BankCardDetailsTest {
 
     @Test
     fun `known banks resolve to localized resources, longest name first`() {
-        assertEquals(IssuerBank.Known(R.string.card_scan_bank_abc), parseIssuerBank("AGRICULTURAL BANK OF CHINA"))
+        assertEquals(IssuerBank.Known(FoundationR.string.card_scan_bank_abc), parseIssuerBank("AGRICULTURAL BANK OF CHINA"))
         assertEquals(
-            IssuerBank.Known(R.string.card_scan_bank_icbc),
+            IssuerBank.Known(FoundationR.string.card_scan_bank_icbc),
             parseIssuerBank("Industrial and Commercial\nBank of China")
         )
-        assertEquals(IssuerBank.Known(R.string.card_scan_bank_boc), parseIssuerBank("BANK OF CHINA"))
-        assertEquals(IssuerBank.Known(R.string.card_scan_bank_cib), parseIssuerBank("INDUSTRIAL BANK CO.,LTD"))
-        assertEquals(IssuerBank.Known(R.string.card_scan_bank_icbc), parseIssuerBank("中国 工商 银行"))
-        assertEquals(IssuerBank.Known(R.string.card_scan_bank_hsbc), parseIssuerBank("滙豐"))
+        assertEquals(IssuerBank.Known(FoundationR.string.card_scan_bank_boc), parseIssuerBank("BANK OF CHINA"))
+        assertEquals(IssuerBank.Known(FoundationR.string.card_scan_bank_cib), parseIssuerBank("INDUSTRIAL BANK CO.,LTD"))
+        assertEquals(IssuerBank.Known(FoundationR.string.card_scan_bank_icbc), parseIssuerBank("中国 工商 银行"))
+        assertEquals(IssuerBank.Known(FoundationR.string.card_scan_bank_hsbc), parseIssuerBank("滙豐"))
     }
 
     @Test
@@ -122,7 +124,7 @@ class BankCardDetailsTest {
     fun `merge keeps values with enough agreeing readings`() {
         val withExpiry = BankCardDetails(expiry = CardExpiry(12, 2028))
         val printed = BankCardDetails(issuer = IssuerBank.Printed("某某银行"))
-        val known = BankCardDetails(issuer = IssuerBank.Known(R.string.card_scan_bank_cmb))
+        val known = BankCardDetails(issuer = IssuerBank.Known(FoundationR.string.card_scan_bank_cmb))
 
         assertNull(mergeBankCardDetails(listOf(withExpiry, BankCardDetails()), minVotes = 2).expiry)
         assertEquals(CardExpiry(12, 2028), mergeBankCardDetails(listOf(withExpiry, withExpiry), minVotes = 2).expiry)
@@ -135,7 +137,7 @@ class BankCardDetailsTest {
         val lockPass = BankCardDetails(
             expiry = CardExpiry(1, 2030),
             printedNetworks = setOf(CardNetwork.UNIONPAY),
-            issuer = IssuerBank.Known(R.string.card_scan_bank_ccb),
+            issuer = IssuerBank.Known(FoundationR.string.card_scan_bank_ccb),
         )
 
         val alone = mergeLiveBankCardDetails(listOf(BankCardDetails()), lockPass)

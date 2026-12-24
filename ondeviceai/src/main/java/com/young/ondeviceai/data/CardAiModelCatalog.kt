@@ -1,7 +1,8 @@
 package com.young.ondeviceai.data
 
+import com.young.foundation.AppLog
+
 import android.content.Context
-import com.young.ondeviceai.utils.AiLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -80,7 +81,7 @@ data class CardAiModelCatalog(val models: List<CardAiModelSource>) {
             val json = try {
                 context.assets.open(ASSET_NAME).bufferedReader().use { it.readText() }
             } catch (error: Exception) {
-                AiLog.w(TAG, "model config unreadable: ${error.javaClass.simpleName}")
+                AppLog.w(TAG, "model config unreadable: ${error.javaClass.simpleName}")
                 return CardAiModelCatalog(emptyList())
             }
             return parse(json)
@@ -96,11 +97,11 @@ data class CardAiModelCatalog(val models: List<CardAiModelSource>) {
             for (index in 0 until array.length()) {
                 val source = array.optJSONObject(index)?.toSource()
                 if (source == null) {
-                    AiLog.w(TAG, "model config entry $index skipped")
+                    AppLog.w(TAG, "model config entry $index skipped")
                     continue
                 }
                 if (models.any { it.fileName == source.fileName }) {
-                    AiLog.w(TAG, "model config duplicate ${source.fileName} skipped")
+                    AppLog.w(TAG, "model config duplicate ${source.fileName} skipped")
                     continue
                 }
                 models += source

@@ -1,4 +1,3 @@
-import aircraft.buildlogic.registerStringUsageCheck
 
 plugins {
     id("aircraft.android.library")
@@ -14,10 +13,11 @@ android {
     }
 }
 
-// Fails on keys in values/strings.xml that no shipped source references.
-registerStringUsageCheck("checkNfcStringUsage")
+tasks.configureEach { if (name.startsWith("lint")) dependsOn(":foundation:checkFoundationStringUsage") }
 
+// Fails on keys in values/strings.xml that no shipped source references.
 dependencies {
+    implementation(project(":foundation"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.lifecycle.viewmodel.ktx)

@@ -1,5 +1,7 @@
 package com.young.aircraft.utils
 
+import com.young.foundation.AppLog
+
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent

@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -61,10 +63,10 @@ class PrivacyPolicyActivityTest {
             scenario.onActivity { activity ->
                 val texts = findAllNodes(root(activity)).mapNotNull { it.displayText() }
 
-                assertTrue(activity.getString(R.string.privacy_policy_summary) in texts)
-                assertTrue(activity.getString(R.string.privacy_policy_source_chip) in texts)
+                assertTrue(activity.getString(FoundationR.string.privacy_policy_summary) in texts)
+                assertTrue(activity.getString(FoundationR.string.privacy_policy_source_chip) in texts)
                 // Loading overlay renders its label while the page loads.
-                assertTrue(activity.getString(R.string.privacy_policy_loading) in texts)
+                assertTrue(activity.getString(FoundationR.string.privacy_policy_loading) in texts)
 
                 val webView = findWebView(activity.window.decorView)
                 assertNotNull(webView)
@@ -91,16 +93,16 @@ class PrivacyPolicyActivityTest {
                 waitForRecomposition()
 
                 val texts = findAllNodes(root(activity)).mapNotNull { it.displayText() }
-                assertFalse(activity.getString(R.string.privacy_policy_loading) in texts)
-                assertFalse(activity.getString(R.string.privacy_policy_error_title) in texts)
+                assertFalse(activity.getString(FoundationR.string.privacy_policy_loading) in texts)
+                assertFalse(activity.getString(FoundationR.string.privacy_policy_error_title) in texts)
 
                 // Language selector renders endonyms, so assert on the labels the
                 // loaded page maps to rather than on a single "current language" chip.
                 val selectorTexts = findAllNodes(root(activity)).mapNotNull { it.displayText() }
                 val expected = if (shadowWebView.lastLoadedUrl?.endsWith("privacy_policy_en.html") == true) {
-                    R.string.policy_lang_en
+                    FoundationR.string.policy_lang_en
                 } else {
-                    R.string.policy_lang_hans
+                    FoundationR.string.policy_lang_hans
                 }
                 assertTrue(activity.getString(expected) in selectorTexts)
             }
@@ -112,9 +114,9 @@ class PrivacyPolicyActivityTest {
         ActivityScenario.launch(PrivacyPolicyActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val labels = listOf(
-                    R.string.policy_lang_hans,
-                    R.string.policy_lang_hant,
-                    R.string.policy_lang_en
+                    FoundationR.string.policy_lang_hans,
+                    FoundationR.string.policy_lang_hant,
+                    FoundationR.string.policy_lang_en
                 ).map { activity.getString(it) }
                 val segments = findAllNodes(root(activity)).filter { it.displayText() in labels }
 
@@ -173,15 +175,15 @@ class PrivacyPolicyActivityTest {
                 waitForRecomposition()
 
                 val texts = findAllNodes(root(activity)).mapNotNull { it.displayText() }
-                assertFalse(activity.getString(R.string.privacy_policy_loading) in texts)
-                assertTrue(activity.getString(R.string.privacy_policy_error_title) in texts)
+                assertFalse(activity.getString(FoundationR.string.privacy_policy_loading) in texts)
+                assertTrue(activity.getString(FoundationR.string.privacy_policy_error_title) in texts)
 
                 assertTrue(root(activity).clickOnTag("btn_retry"))
                 waitForRecomposition()
 
                 val afterRetry = findAllNodes(root(activity)).mapNotNull { it.displayText() }
-                assertTrue(activity.getString(R.string.privacy_policy_loading) in afterRetry)
-                assertFalse(activity.getString(R.string.privacy_policy_error_title) in afterRetry)
+                assertTrue(activity.getString(FoundationR.string.privacy_policy_loading) in afterRetry)
+                assertFalse(activity.getString(FoundationR.string.privacy_policy_error_title) in afterRetry)
                 assertFalse(shadowOf(webView).lastLoadedUrl.isNullOrEmpty())
             }
         }

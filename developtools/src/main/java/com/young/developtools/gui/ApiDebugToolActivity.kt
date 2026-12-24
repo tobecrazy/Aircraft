@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -156,7 +158,7 @@ private fun ApiDebugToolScreen(
                     scrollBehavior = scrollBehavior,
                     title = {
                         Text(
-                            text = stringResource(R.string.api_debug_tool_title),
+                            text = stringResource(FoundationR.string.api_debug_tool_title),
                             color = AccentGreen,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
@@ -171,7 +173,7 @@ private fun ApiDebugToolScreen(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_header_back),
-                                contentDescription = stringResource(R.string.history_back),
+                                contentDescription = stringResource(FoundationR.string.history_back),
                                 tint = AccentGreen
                             )
                         }
@@ -200,7 +202,7 @@ private fun ApiDebugToolScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Request configuration section
-            SectionHeader(R.string.api_debug_section_request)
+            SectionHeader(FoundationR.string.api_debug_section_request)
 
             Surface(
                 modifier = Modifier
@@ -215,12 +217,12 @@ private fun ApiDebugToolScreen(
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     BadgePill(
-                        text = stringResource(R.string.api_debug_badge),
+                        text = stringResource(FoundationR.string.api_debug_badge),
                         tint = MaterialTheme.colorScheme.primary
                     )
 
                     Text(
-                        text = stringResource(R.string.api_debug_tool_title),
+                        text = stringResource(FoundationR.string.api_debug_tool_title),
                         color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
@@ -229,7 +231,7 @@ private fun ApiDebugToolScreen(
                     )
 
                     Text(
-                        text = stringResource(R.string.api_debug_summary),
+                        text = stringResource(FoundationR.string.api_debug_summary),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                         lineHeight = 15.sp,
@@ -251,7 +253,7 @@ private fun ApiDebugToolScreen(
                                 .testTag("btn_import_curl")
                         ) {
                             Text(
-                                text = stringResource(R.string.api_debug_import_curl),
+                                text = stringResource(FoundationR.string.api_debug_import_curl),
                                 color = MaterialTheme.colorScheme.primary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
@@ -265,8 +267,8 @@ private fun ApiDebugToolScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("input_url"),
-                        label = { Text(stringResource(R.string.api_debug_host_label)) },
-                        placeholder = { Text(stringResource(R.string.api_debug_host_hint)) },
+                        label = { Text(stringResource(FoundationR.string.api_debug_host_label)) },
+                        placeholder = { Text(stringResource(FoundationR.string.api_debug_host_hint)) },
                         minLines = 1,
                         maxLines = 4,
                         keyboardOptions = KeyboardOptions(
@@ -310,8 +312,8 @@ private fun ApiDebugToolScreen(
                             .padding(top = 10.dp)
                             .heightIn(min = 80.dp)
                             .testTag("input_headers"),
-                        label = { Text(stringResource(R.string.api_debug_headers_label)) },
-                        placeholder = { Text(stringResource(R.string.api_debug_headers_hint)) },
+                        label = { Text(stringResource(FoundationR.string.api_debug_headers_label)) },
+                        placeholder = { Text(stringResource(FoundationR.string.api_debug_headers_hint)) },
                         maxLines = 5,
                         shape = MaterialTheme.shapes.small,
                         isError = uiState.headerErrors.isNotEmpty(),
@@ -343,8 +345,8 @@ private fun ApiDebugToolScreen(
                                 .padding(top = 10.dp)
                                 .heightIn(min = 120.dp)
                                 .testTag("input_body"),
-                            label = { Text(stringResource(R.string.api_debug_request_body_label)) },
-                            placeholder = { Text(stringResource(R.string.api_debug_request_body_hint)) },
+                            label = { Text(stringResource(FoundationR.string.api_debug_request_body_label)) },
+                            placeholder = { Text(stringResource(FoundationR.string.api_debug_request_body_hint)) },
                             maxLines = 8,
                             shape = MaterialTheme.shapes.small,
                             isError = uiState.bodyError != null,
@@ -392,7 +394,7 @@ private fun ApiDebugToolScreen(
                                 )
                             } else {
                                 Text(
-                                    text = stringResource(R.string.api_debug_send_button),
+                                    text = stringResource(FoundationR.string.api_debug_send_button),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.Monospace
@@ -416,7 +418,7 @@ private fun ApiDebugToolScreen(
                             )
                         ) {
                             Text(
-                                text = stringResource(R.string.api_debug_clear_button),
+                                text = stringResource(FoundationR.string.api_debug_clear_button),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace
@@ -428,7 +430,7 @@ private fun ApiDebugToolScreen(
 
             // Response section
             if (uiState.response != null || uiState.error != null) {
-                SectionHeader(R.string.api_debug_section_response)
+                SectionHeader(FoundationR.string.api_debug_section_response)
 
                 ResponsePanel(
                     response = uiState.response,
@@ -438,7 +440,7 @@ private fun ApiDebugToolScreen(
             }
 
             // History entrance: records live on the dedicated history page.
-            SectionHeader(R.string.api_debug_section_history)
+            SectionHeader(FoundationR.string.api_debug_section_history)
 
             OutlinedButton(
                 onClick = onOpenHistory,
@@ -457,7 +459,7 @@ private fun ApiDebugToolScreen(
                 )
             ) {
                 Text(
-                    text = stringResource(R.string.api_debug_history_view_all),
+                    text = stringResource(FoundationR.string.api_debug_history_view_all),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace
@@ -475,7 +477,7 @@ private fun ApiDebugToolScreen(
                 viewModel.importCurl(curl)
                 ThemedMessage.makeText(
                     context,
-                    R.string.api_debug_import_curl_success,
+                    FoundationR.string.api_debug_import_curl_success,
                     ThemedMessage.LENGTH_SHORT
                 ).show()
                 showCurlDialog = false
@@ -503,8 +505,8 @@ private fun BadgePill(text: String, tint: Color) {
 
 @Composable
 private fun urlErrorText(error: UrlError?): String? = when (error) {
-    UrlError.EMPTY -> stringResource(R.string.api_debug_error_empty_url)
-    UrlError.INVALID -> stringResource(R.string.api_debug_error_invalid_url)
+    UrlError.EMPTY -> stringResource(FoundationR.string.api_debug_error_empty_url)
+    UrlError.INVALID -> stringResource(FoundationR.string.api_debug_error_invalid_url)
     null -> null
 }
 
@@ -513,18 +515,18 @@ private fun headerErrorText(errors: List<HeaderError>): String? {
     val first = errors.firstOrNull() ?: return null
     return when (first.kind) {
         HeaderErrorKind.NO_COLON ->
-            stringResource(R.string.api_debug_header_error_no_colon, first.lineNumber)
+            stringResource(FoundationR.string.api_debug_header_error_no_colon, first.lineNumber)
         HeaderErrorKind.EMPTY_KEY ->
-            stringResource(R.string.api_debug_header_error_empty_key, first.lineNumber)
+            stringResource(FoundationR.string.api_debug_header_error_empty_key, first.lineNumber)
         HeaderErrorKind.INVALID_KEY ->
-            stringResource(R.string.api_debug_header_error_invalid_key, first.lineNumber)
+            stringResource(FoundationR.string.api_debug_header_error_invalid_key, first.lineNumber)
     }
 }
 
 @Composable
 private fun bodyErrorText(error: BodyError?): String? = when (error) {
-    BodyError.INVALID_JSON -> stringResource(R.string.api_debug_error_invalid_body_json)
-    BodyError.NOT_ALLOWED -> stringResource(R.string.api_debug_error_body_not_allowed)
+    BodyError.INVALID_JSON -> stringResource(FoundationR.string.api_debug_error_invalid_body_json)
+    BodyError.NOT_ALLOWED -> stringResource(FoundationR.string.api_debug_error_body_not_allowed)
     null -> null
 }
 
@@ -572,7 +574,7 @@ private fun MethodDropdown(
             value = selected,
             onValueChange = {},
             readOnly = true,
-            label = { Text(stringResource(R.string.api_debug_method_label)) },
+            label = { Text(stringResource(FoundationR.string.api_debug_method_label)) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             shape = MaterialTheme.shapes.small,
             singleLine = true,
@@ -640,7 +642,7 @@ private fun CurlImportDialog(
         textContentColor = colorScheme.onSurface,
         title = {
             Text(
-                text = stringResource(R.string.api_debug_import_curl),
+                text = stringResource(FoundationR.string.api_debug_import_curl),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace
@@ -657,12 +659,12 @@ private fun CurlImportDialog(
                     .fillMaxWidth()
                     .heightIn(min = 160.dp)
                     .testTag("input_curl"),
-                placeholder = { Text(stringResource(R.string.api_debug_import_curl_hint)) },
+                placeholder = { Text(stringResource(FoundationR.string.api_debug_import_curl_hint)) },
                 maxLines = 12,
                 shape = MaterialTheme.shapes.small,
                 isError = parseFailed,
                 supportingText = if (parseFailed) {
-                    { Text(stringResource(R.string.api_debug_import_curl_error)) }
+                    { Text(stringResource(FoundationR.string.api_debug_import_curl_error)) }
                 } else {
                     null
                 },
@@ -695,14 +697,14 @@ private fun CurlImportDialog(
                 modifier = Modifier.testTag("btn_curl_import")
             ) {
                 Text(
-                    text = stringResource(R.string.api_debug_import_curl),
+                    text = stringResource(FoundationR.string.api_debug_import_curl),
                     fontFamily = FontFamily.Monospace
                 )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.history_cancel))
+                Text(text = stringResource(FoundationR.string.history_cancel))
             }
         }
     )
@@ -735,7 +737,7 @@ private fun ResponsePanel(
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             if (error != null) {
                 Text(
-                    text = stringResource(R.string.api_debug_error_network, error),
+                    text = stringResource(FoundationR.string.api_debug_error_network, error),
                     color = colorScheme.error,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
@@ -749,16 +751,16 @@ private fun ResponsePanel(
                 val context = LocalContext.current
                 // Resolved in composition so the copied text stays configuration-aware (lint).
                 val statusLine = stringResource(
-                    R.string.api_debug_status_format,
+                    FoundationR.string.api_debug_status_format,
                     response.statusCode,
                     response.statusMessage
                 )
                 val timeLine = stringResource(
-                    R.string.api_debug_time_format,
+                    FoundationR.string.api_debug_time_format,
                     response.responseTime
                 )
                 val sizeLine = stringResource(
-                    R.string.api_debug_size_format,
+                    FoundationR.string.api_debug_size_format,
                     formatFileSize(response.responseSize)
                 )
 
@@ -769,7 +771,7 @@ private fun ResponsePanel(
                 ) {
                     Text(
                         text = stringResource(
-                            R.string.api_debug_status_format,
+                            FoundationR.string.api_debug_status_format,
                             response.statusCode,
                             response.statusMessage
                         ),
@@ -784,7 +786,7 @@ private fun ResponsePanel(
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
                     Text(
-                        text = stringResource(R.string.api_debug_time_format, response.responseTime),
+                        text = stringResource(FoundationR.string.api_debug_time_format, response.responseTime),
                         color = colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                         fontFamily = FontFamily.Monospace
@@ -800,7 +802,7 @@ private fun ResponsePanel(
                 ) {
                     Text(
                         text = stringResource(
-                            R.string.api_debug_size_format,
+                            FoundationR.string.api_debug_size_format,
                             formatFileSize(response.responseSize)
                         ),
                         color = colorScheme.onSurfaceVariant,
@@ -814,7 +816,7 @@ private fun ResponsePanel(
                             clipboard?.setPrimaryClip(ClipData.newPlainText("API Response", copyText))
                             ThemedMessage.makeText(
                                 context,
-                                R.string.api_debug_copied,
+                                FoundationR.string.api_debug_copied,
                                 ThemedMessage.LENGTH_SHORT
                             ).show()
                         },
@@ -823,7 +825,7 @@ private fun ResponsePanel(
                             .testTag("btn_copy_response")
                     ) {
                         Text(
-                            text = stringResource(R.string.api_debug_copy_button),
+                            text = stringResource(FoundationR.string.api_debug_copy_button),
                             color = colorScheme.primary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -858,7 +860,7 @@ private fun ResponsePanel(
                 }
             } else {
                 Text(
-                    text = stringResource(R.string.api_debug_no_response),
+                    text = stringResource(FoundationR.string.api_debug_no_response),
                     color = colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace

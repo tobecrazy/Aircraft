@@ -1,5 +1,9 @@
 package com.young.developtools.gui
 
+import com.young.foundation.AppLog
+
+import com.young.foundation.R as FoundationR
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -60,7 +64,6 @@ import com.young.developtools.ui.theme.HeaderBackground
 import com.young.developtools.ui.theme.NeonDivider
 import com.young.developtools.ui.theme.themeAccent
 import com.young.developtools.utils.DataUriUtils
-import com.young.developtools.utils.DevLog
 import com.young.developtools.utils.DeveloperMode
 import com.young.developtools.viewmodel.RichTextEditorViewModel
 import com.young.richtext.RichTextEditorView
@@ -174,7 +177,7 @@ class RichTextEditorActivity : BaseAircraftActivity() {
 
         ThemedMessage.makeText(
             this,
-            if (loaded) R.string.rich_text_example_json_loaded else R.string.rich_text_example_json_failed,
+            if (loaded) FoundationR.string.rich_text_example_json_loaded else FoundationR.string.rich_text_example_json_failed,
             ThemedMessage.LENGTH_SHORT
         ).show()
         return loaded
@@ -397,12 +400,12 @@ private fun EditorHeader(onBack: () -> Unit) {
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_header_back),
-                contentDescription = stringResource(R.string.history_cancel),
+                contentDescription = stringResource(FoundationR.string.history_cancel),
                 tint = AccentGreen
             )
         }
         Text(
-            text = stringResource(R.string.rich_text_editor_title),
+            text = stringResource(FoundationR.string.rich_text_editor_title),
             modifier = Modifier.align(Alignment.Center),
             color = AccentGreen,
             fontSize = 16.sp,
@@ -447,7 +450,7 @@ private fun PreviewWebView(
                             runCatching {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
                             }.onFailure {
-                                DevLog.w("RichTextEditor", "No handler for preview link")
+                                AppLog.w("RichTextEditor", "No handler for preview link")
                             }
                         }
                         return true
@@ -485,7 +488,7 @@ private fun EditorModeBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         ModeButton(
-            label = stringResource(R.string.rich_text_mode_edit),
+            label = stringResource(FoundationR.string.rich_text_mode_edit),
             active = editMode,
             onClick = onSwitchToEdit,
             modifier = Modifier
@@ -493,7 +496,7 @@ private fun EditorModeBar(
                 .testTag("btn_edit_mode")
         )
         ModeButton(
-            label = stringResource(R.string.rich_text_load_example_json),
+            label = stringResource(FoundationR.string.rich_text_load_example_json),
             active = false,
             onClick = onLoadExampleJson,
             modifier = Modifier
@@ -501,7 +504,7 @@ private fun EditorModeBar(
                 .testTag("btn_load_example_json")
         )
         ModeButton(
-            label = stringResource(R.string.rich_text_mode_preview),
+            label = stringResource(FoundationR.string.rich_text_mode_preview),
             active = !editMode,
             onClick = onSwitchToPreview,
             modifier = Modifier

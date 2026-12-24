@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Intent
 import android.os.Looper
 import android.widget.TextView
@@ -33,7 +35,7 @@ class AboutAircraftActivityTest {
                 val texts = findAllNodes(root(activity)).mapNotNull { it.displayText() }
 
                 assertTrue(texts.any { it.startsWith("v") })
-                assertTrue(activity.getString(R.string.about_banner_summary) in texts)
+                assertTrue(activity.getString(FoundationR.string.about_banner_summary) in texts)
             }
         }
     }
@@ -46,7 +48,7 @@ class AboutAircraftActivityTest {
 
                 val intent: Intent = shadowOf(activity).nextStartedActivity
                 assertEquals(Intent.ACTION_VIEW, intent.action)
-                assertEquals(activity.getString(R.string.about_me_project_repo_url), intent.dataString)
+                assertEquals(activity.getString(FoundationR.string.about_me_project_repo_url), intent.dataString)
             }
         }
     }
@@ -59,7 +61,7 @@ class AboutAircraftActivityTest {
 
                 val intent: Intent = shadowOf(activity).nextStartedActivity
                 assertEquals(Intent.ACTION_VIEW, intent.action)
-                assertEquals(activity.getString(R.string.about_me_project_repo_url), intent.dataString)
+                assertEquals(activity.getString(FoundationR.string.about_me_project_repo_url), intent.dataString)
             }
         }
     }
@@ -116,7 +118,7 @@ class AboutAircraftActivityTest {
                 assertNotNull("Already-latest dialog should be shown", dialog)
                 assertTrue(dialog.isShowing)
                 assertEquals(
-                    activity.getString(R.string.about_update_already_latest_message),
+                    activity.getString(FoundationR.string.about_update_already_latest_message),
                     dialog.findViewById<TextView>(android.R.id.message)?.text
                 )
             }
@@ -130,9 +132,9 @@ class AboutAircraftActivityTest {
                 assertTrue(root(activity).clickOnTag("project_image"))
 
                 val intent: Intent = shadowOf(activity).nextStartedActivity
-                assertEquals(activity.getString(R.string.about_aircraft_title),
+                assertEquals(activity.getString(FoundationR.string.about_aircraft_title),
                     intent.getStringExtra(ImageDetailsIntentContract.EXTRA_NAME))
-                assertEquals(activity.getString(R.string.about_banner_summary),
+                assertEquals(activity.getString(FoundationR.string.about_banner_summary),
                     intent.getStringExtra(ImageDetailsIntentContract.EXTRA_DESCRIPTION))
                 assertEquals(ImageDetailsIntentContract.SOURCE_NETWORK,
                     intent.getStringExtra(ImageDetailsIntentContract.EXTRA_SOURCE_TYPE))

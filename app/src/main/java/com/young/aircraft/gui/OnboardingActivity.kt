@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Intent
 import android.os.Bundle
 import android.view.MotionEvent
@@ -179,20 +181,20 @@ private fun OnboardingScreen(
                     0 -> ControlsPage(isActive)
                     1 -> PowerupsPage(isActive)
                     2 -> BulletPage(
-                        titleRes = R.string.onboarding_mission_title,
+                        titleRes = FoundationR.string.onboarding_mission_title,
                         bullets = listOf(
-                            R.string.onboarding_levels_boss,
-                            R.string.onboarding_difficulty_fire,
-                            R.string.onboarding_hall_of_heroes
+                            FoundationR.string.onboarding_levels_boss,
+                            FoundationR.string.onboarding_difficulty_fire,
+                            FoundationR.string.onboarding_hall_of_heroes
                         ),
                         isActive = isActive
                     )
                     else -> BulletPage(
-                        titleRes = R.string.onboarding_puzzle_title,
+                        titleRes = FoundationR.string.onboarding_puzzle_title,
                         bullets = listOf(
-                            R.string.onboarding_puzzle_entry,
-                            R.string.onboarding_puzzle_drag,
-                            R.string.onboarding_puzzle_scans
+                            FoundationR.string.onboarding_puzzle_entry,
+                            FoundationR.string.onboarding_puzzle_drag,
+                            FoundationR.string.onboarding_puzzle_scans
                         ),
                         isActive = isActive
                     )
@@ -224,7 +226,7 @@ private fun OnboardingHeader(onSkip: () -> Unit) {
                 .height(52.dp)
         ) {
             Text(
-                text = stringResource(R.string.app_name),
+                text = stringResource(FoundationR.string.app_name),
                 color = AccentGreen,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
@@ -233,7 +235,7 @@ private fun OnboardingHeader(onSkip: () -> Unit) {
                 modifier = Modifier.align(Alignment.Center)
             )
             Text(
-                text = stringResource(R.string.onboarding_skip),
+                text = stringResource(FoundationR.string.onboarding_skip),
                 color = TextMuted,
                 fontSize = 13.sp,
                 fontFamily = FontFamily.Monospace,
@@ -354,7 +356,7 @@ private fun BulletPage(titleRes: Int, bullets: List<Int>, isActive: Boolean) {
 
 @Composable
 private fun ControlsPage(isActive: Boolean) {
-    OnboardingPage(R.string.onboarding_controls_title, isActive) { showItems ->
+    OnboardingPage(FoundationR.string.onboarding_controls_title, isActive) { showItems ->
         StaggeredItem(showItems, delayMillis = 100) {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Image(
@@ -369,9 +371,9 @@ private fun ControlsPage(isActive: Boolean) {
         Spacer(modifier = Modifier.height(24.dp))
 
         val instructions = listOf(
-            R.string.onboarding_drag_to_move,
-            R.string.onboarding_auto_fire,
-            R.string.onboarding_collect_powerups
+            FoundationR.string.onboarding_drag_to_move,
+            FoundationR.string.onboarding_auto_fire,
+            FoundationR.string.onboarding_collect_powerups
         )
         instructions.forEachIndexed { index, resId ->
             StaggeredItem(showItems, delayMillis = 200 + index * 100) {
@@ -387,12 +389,12 @@ private fun ControlsPage(isActive: Boolean) {
 
 @Composable
 private fun PowerupsPage(isActive: Boolean) {
-    OnboardingPage(R.string.onboarding_powerups_title, isActive) { showItems ->
+    OnboardingPage(FoundationR.string.onboarding_powerups_title, isActive) { showItems ->
         val powerups = listOf(
-            R.drawable.red_heart_1 to R.string.onboarding_hp_restore,
-            R.drawable.shield_1 to R.string.onboarding_invincibility,
-            R.drawable.red_box_1 to R.string.onboarding_aoe_rocket,
-            R.drawable.timer_1 to R.string.onboarding_time_freeze
+            R.drawable.red_heart_1 to FoundationR.string.onboarding_hp_restore,
+            R.drawable.shield_1 to FoundationR.string.onboarding_invincibility,
+            R.drawable.red_box_1 to FoundationR.string.onboarding_aoe_rocket,
+            R.drawable.timer_1 to FoundationR.string.onboarding_time_freeze
         )
         powerups.forEachIndexed { index, (iconRes, textRes) ->
             StaggeredItem(showItems, delayMillis = 100 + index * 120) {
@@ -408,7 +410,7 @@ private fun PowerupsPage(isActive: Boolean) {
 
         StaggeredItem(showItems, delayMillis = 580) {
             Text(
-                text = stringResource(R.string.onboarding_collect_all),
+                text = stringResource(FoundationR.string.onboarding_collect_all),
                 color = AccentGreen,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
@@ -508,8 +510,8 @@ private fun OnboardingBottomBar(
             ) { isLastPage ->
                 Text(
                     text = stringResource(
-                        if (isLastPage) R.string.onboarding_launch
-                        else R.string.onboarding_next
+                        if (isLastPage) FoundationR.string.onboarding_launch
+                        else FoundationR.string.onboarding_next
                     ),
                     color = BackgroundDark,
                     fontSize = 14.sp,

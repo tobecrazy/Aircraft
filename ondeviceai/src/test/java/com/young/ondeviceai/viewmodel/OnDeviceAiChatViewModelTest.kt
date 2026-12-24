@@ -1,5 +1,7 @@
 package com.young.ondeviceai.viewmodel
 
+import com.young.foundation.R as FoundationR
+
 import android.graphics.Bitmap
 import android.net.Uri
 import com.young.ondeviceai.R
@@ -453,7 +455,7 @@ class OnDeviceAiChatViewModelTest {
         model.send()
 
         val turn = model.uiState.value.turns.last()
-        assertEquals(R.string.ai_chat_reply_failed, turn.errorRes)
+        assertEquals(FoundationR.string.ai_chat_reply_failed, turn.errorRes)
         assertFalse(turn.isStreaming)
     }
 
@@ -480,7 +482,7 @@ class OnDeviceAiChatViewModelTest {
         model.attachImage(uri)
 
         assertNull(model.uiState.value.attachment)
-        assertEquals(R.string.ai_chat_image_failed, model.uiState.value.message?.res)
+        assertEquals(FoundationR.string.ai_chat_image_failed, model.uiState.value.message?.res)
     }
 
     private class FakeStore(var config: ChatConfig = ChatConfig()) : ChatStore {

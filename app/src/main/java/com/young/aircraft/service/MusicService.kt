@@ -1,5 +1,7 @@
 package com.young.aircraft.service
 
+import com.young.foundation.AppLog
+
 import android.app.Service
 import android.content.Intent
 import android.content.SharedPreferences
@@ -14,7 +16,6 @@ import android.os.IBinder
 import androidx.annotation.RawRes
 import com.young.aircraft.R
 import com.young.aircraft.data.SettingsRepository
-import com.young.aircraft.utils.AppLog
 import com.young.aircraft.utils.CrashReporter
 /**
  * Create by Young

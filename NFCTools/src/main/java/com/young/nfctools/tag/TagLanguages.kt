@@ -1,5 +1,7 @@
 package com.young.nfctools.tag
 
+import com.young.foundation.R as FoundationR
+
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import com.young.nfctools.R
@@ -13,10 +15,10 @@ import java.util.Locale
 internal data class TagLanguage(val code: String, @StringRes val labelRes: Int)
 
 internal val TAG_LANGUAGES = listOf(
-    TagLanguage("zh-CN", R.string.nfc_tag_language_zh_cn),
-    TagLanguage("zh-TW", R.string.nfc_tag_language_zh_tw),
-    TagLanguage("zh-HK", R.string.nfc_tag_language_zh_hk),
-    TagLanguage("en", R.string.nfc_tag_language_en)
+    TagLanguage("zh-CN", FoundationR.string.nfc_tag_language_zh_cn),
+    TagLanguage("zh-TW", FoundationR.string.nfc_tag_language_zh_tw),
+    TagLanguage("zh-HK", FoundationR.string.nfc_tag_language_zh_hk),
+    TagLanguage("en", FoundationR.string.nfc_tag_language_en)
 )
 
 /**

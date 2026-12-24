@@ -1,5 +1,7 @@
 package com.young.nfctools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
@@ -66,7 +68,7 @@ class NfcCardActivity : BaseNfcActivity() {
                         finish()
                     },
                     onCopy = { text ->
-                        SecureClipboard.copy(this, getString(R.string.nfc_card_title), text)
+                        SecureClipboard.copy(this, getString(FoundationR.string.nfc_card_title), text)
                     }
                 )
             }

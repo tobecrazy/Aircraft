@@ -1,5 +1,7 @@
 package com.young.developtools.utils
 
+import com.young.foundation.AppLog
+
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -977,7 +979,7 @@ internal object ImagePreprocessor {
                     val accumulator = QuadAccumulator()
                     corners.forEach { accumulator.add(it.x.toFloat(), it.y.toFloat()) }
                     val quad = accumulator.toQuad() ?: continue
-                    if (DevLog.enabled) shapes += String.format(
+                    if (AppLog.enabled) shapes += String.format(
                         Locale.ROOT,
                         "%.1f%%/r%.2f%s",
                         polygonArea(listOf(quad.topLeft, quad.topRight, quad.bottomRight, quad.bottomLeft)) * 100f /

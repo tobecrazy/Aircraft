@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -144,7 +146,7 @@ class ShowImageDetailsActivity : BaseAircraftActivity() {
                         is ImageDetailsEvent.SaveCompleted -> {
                             ThemedMessage.makeText(
                                 this@ShowImageDetailsActivity,
-                                if (event.saved) R.string.banner_details_save_success else R.string.banner_details_save_failed,
+                                if (event.saved) FoundationR.string.banner_details_save_success else FoundationR.string.banner_details_save_failed,
                                 ThemedMessage.LENGTH_SHORT
                             ).show()
                         }
@@ -293,7 +295,7 @@ private fun DetailsTopBar(
     TopAppBar(
         title = {
             Text(
-                text = stringResource(R.string.banner_details_title),
+                text = stringResource(FoundationR.string.banner_details_title),
                 color = AccentGreen,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold
@@ -303,7 +305,7 @@ private fun DetailsTopBar(
             IconButton(onClick = onBack) {
                 Icon(
                     painter = painterResource(R.drawable.ic_header_back),
-                    contentDescription = stringResource(R.string.history_back),
+                    contentDescription = stringResource(FoundationR.string.history_back),
                     tint = AccentGreen
                 )
             }
@@ -315,13 +317,13 @@ private fun DetailsTopBar(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_qr_save),
-                    contentDescription = stringResource(R.string.banner_details_menu),
+                    contentDescription = stringResource(FoundationR.string.banner_details_menu),
                     tint = if (isSaving) DetailsSubText else AccentGreen
                 )
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.banner_details_download)) },
+                    text = { Text(stringResource(FoundationR.string.banner_details_download)) },
                     onClick = {
                         expanded = false
                         onDownload()
@@ -399,7 +401,7 @@ private fun FullImagePanel(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(R.string.banner_details_image_failed),
+                        text = stringResource(FoundationR.string.banner_details_image_failed),
                         color = DetailsSubText,
                         fontFamily = FontFamily.Monospace,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -485,8 +487,8 @@ private fun DetailsSummaryPanel(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(
-                        if (uiState.isSaving) R.string.banner_details_saving
-                        else R.string.banner_details_download
+                        if (uiState.isSaving) FoundationR.string.banner_details_saving
+                        else FoundationR.string.banner_details_download
                     ),
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold
@@ -500,17 +502,17 @@ private fun DetailsSummaryPanel(
 private fun MetadataRow(uiState: ShowImageDetailsUiState) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         DetailChip(
-            label = stringResource(R.string.banner_details_source_label),
+            label = stringResource(FoundationR.string.banner_details_source_label),
             value = stringResource(
                 when (uiState.details.source) {
-                    is ImageDetailsSource.Local -> R.string.banner_details_source_local
-                    is ImageDetailsSource.Network -> R.string.banner_details_source_network
-                    is ImageDetailsSource.Generated -> R.string.banner_details_source_generated
+                    is ImageDetailsSource.Local -> FoundationR.string.banner_details_source_local
+                    is ImageDetailsSource.Network -> FoundationR.string.banner_details_source_network
+                    is ImageDetailsSource.Generated -> FoundationR.string.banner_details_source_generated
                 }
             )
         )
         DetailChip(
-            label = stringResource(R.string.banner_details_filename_label),
+            label = stringResource(FoundationR.string.banner_details_filename_label),
             value = uiState.details.downloadFileName
         )
     }
@@ -562,7 +564,7 @@ private fun SavingPanel() {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = stringResource(R.string.banner_details_saving),
+                text = stringResource(FoundationR.string.banner_details_saving),
                 color = TextBright,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,

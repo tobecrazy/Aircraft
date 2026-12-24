@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.ContextWrapper
 import android.os.Looper
 import android.view.View
@@ -33,9 +35,9 @@ class ThemedMessageTest {
                 val prefs = DevPrefs(activity)
                 prefs.setTheme(DevPrefs.THEME_GREEN)
                 ThemedMessage.makeText(
-                    ContextWrapper(activity), R.string.invincible_mode_on, ThemedMessage.LENGTH_SHORT
+                    ContextWrapper(activity), FoundationR.string.invincible_mode_on, ThemedMessage.LENGTH_SHORT
                 ).show()
-                assertEquals(activity.getString(R.string.invincible_mode_on), snackbarText(activity))
+                assertEquals(activity.getString(FoundationR.string.invincible_mode_on), snackbarText(activity))
                 message = requireNotNull(activity.findViewById(com.google.android.material.R.id.snackbar_text))
                 val bar = generateSequence(message.parent) { it.parent }
                     .filterIsInstance<com.google.android.material.snackbar.Snackbar.SnackbarLayout>()

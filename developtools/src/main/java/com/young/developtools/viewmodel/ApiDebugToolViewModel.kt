@@ -1,5 +1,7 @@
 package com.young.developtools.viewmodel
 
+import com.young.foundation.AppLog
+
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -9,7 +11,6 @@ import com.young.developtools.repository.ApiHistoryRecord
 import com.young.developtools.repository.ApiDebugRepository
 import com.young.developtools.repository.ApiDebugRequest
 import com.young.developtools.repository.ApiDebugResponse
-import com.young.developtools.utils.DevLog
 import com.young.developtools.utils.apidebug.BodyError
 import com.young.developtools.utils.apidebug.CurlRequest
 import com.young.developtools.utils.apidebug.HeaderError
@@ -119,7 +120,7 @@ DevTools.resolveHistoryStore(context)
                     }
                 )
             } catch (e: Exception) {
-                DevLog.e(TAG, "Failed to send request: ${e.message}", e)
+                AppLog.e(TAG, "Failed to send request: ${e.message}", e)
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     error = e.message ?: "Unknown error"
@@ -137,7 +138,7 @@ DevTools.resolveHistoryStore(context)
             try {
                 _uiState.value = stateFromHistory(history)
             } catch (e: Exception) {
-                DevLog.e(TAG, "Failed to load from history: ${e.message}", e)
+                AppLog.e(TAG, "Failed to load from history: ${e.message}", e)
             }
         }
     }
@@ -148,7 +149,7 @@ DevTools.resolveHistoryStore(context)
                 val history = repository.getHistoryById(id) ?: return@launch
                 _uiState.value = stateFromHistory(history)
             } catch (e: Exception) {
-                DevLog.e(TAG, "Failed to load history #$id: ${e.message}", e)
+                AppLog.e(TAG, "Failed to load history #$id: ${e.message}", e)
             }
         }
     }
@@ -189,7 +190,7 @@ DevTools.resolveHistoryStore(context)
             try {
                 repository.deleteHistory(id)
             } catch (e: Exception) {
-                DevLog.e(TAG, "Failed to delete history: ${e.message}", e)
+                AppLog.e(TAG, "Failed to delete history: ${e.message}", e)
             }
         }
     }
@@ -199,7 +200,7 @@ DevTools.resolveHistoryStore(context)
             try {
                 repository.clearAllHistory()
             } catch (e: Exception) {
-                DevLog.e(TAG, "Failed to clear history: ${e.message}", e)
+                AppLog.e(TAG, "Failed to clear history: ${e.message}", e)
             }
         }
     }

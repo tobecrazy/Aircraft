@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatDelegate
@@ -43,11 +45,12 @@ import com.young.aircraft.ui.theme.DividerGreen
 
 /** Empty tag means "follow system" (clears per-app locales). */
 private val LANGUAGE_OPTIONS = listOf(
-    "" to R.string.language_follow_system,
-    "zh-CN" to R.string.language_simplified_chinese,
-    "zh-TW" to R.string.language_traditional_taiwan,
-    "zh-HK" to R.string.language_traditional_hongkong,
-    "en" to R.string.language_english
+    "" to FoundationR.string.language_follow_system,
+    "zh-CN" to FoundationR.string.language_simplified_chinese,
+    "zh-TW" to FoundationR.string.language_traditional_taiwan,
+    "zh-HK" to FoundationR.string.language_traditional_hongkong,
+    "en" to FoundationR.string.language_english,
+    "en-GB" to FoundationR.string.language_english_uk
 )
 
 class LanguageSettingsActivity : BaseAircraftActivity() {
@@ -89,7 +92,7 @@ fun LanguageSettingsScreen(
 
     Column(modifier = modifier.fillMaxSize().background(ScreenBg)) {
         SettingsHeader(
-            title = stringResource(R.string.language_settings_title),
+            title = stringResource(FoundationR.string.language_settings_title),
             onBack = onBack,
             endContent = {
                 Box(
@@ -99,7 +102,7 @@ fun LanguageSettingsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(R.string.language_save),
+                        text = stringResource(FoundationR.string.language_save),
                         color = AccentGreen,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,

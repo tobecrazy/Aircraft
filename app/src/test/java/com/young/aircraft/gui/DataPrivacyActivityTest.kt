@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import android.os.Looper
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -43,14 +45,14 @@ class DataPrivacyActivityTest {
         val shownDialog = latestShownDialog()
 
         val nodes = dialogTexts(shownDialog)
-        assertTrue(nodes.contains(activityString(R.string.privacy_withdraw_title)))
-        assertTrue(nodes.contains(activityString(R.string.privacy_withdraw_summary)))
-        assertTrue(nodes.contains(activityString(R.string.history_cancel)))
+        assertTrue(nodes.contains(activityString(FoundationR.string.privacy_withdraw_title)))
+        assertTrue(nodes.contains(activityString(FoundationR.string.privacy_withdraw_summary)))
+        assertTrue(nodes.contains(activityString(FoundationR.string.history_cancel)))
 
         assertTrue(
             "Cancel must dismiss the dialog",
             requireNotNull(dialogRoot(shownDialog))
-                .clickOnText(activityString(R.string.history_cancel))
+                .clickOnText(activityString(FoundationR.string.history_cancel))
         )
         shadowOf(Looper.getMainLooper()).idle()
         assertFalse(shownDialog.isShowing)
@@ -64,7 +66,7 @@ class DataPrivacyActivityTest {
         assertTrue(
             "Confirm must run the withdrawal",
             requireNotNull(dialogRoot(shownDialog))
-                .clickOnText(activityString(R.string.privacy_withdraw_confirm))
+                .clickOnText(activityString(FoundationR.string.privacy_withdraw_confirm))
         )
         shadowOf(Looper.getMainLooper()).idle()
 

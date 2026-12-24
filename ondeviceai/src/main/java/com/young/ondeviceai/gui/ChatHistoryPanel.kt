@@ -1,5 +1,7 @@
 package com.young.ondeviceai.gui
 
+import com.young.foundation.R as FoundationR
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,12 +92,12 @@ internal fun ChatHistoryPanel(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_ondeviceai_back),
-                            contentDescription = stringResource(R.string.ai_chat_history_close),
+                            contentDescription = stringResource(FoundationR.string.ai_chat_history_close),
                             tint = AccentGreen
                         )
                     }
                     Text(
-                        text = stringResource(R.string.ai_chat_history_title),
+                        text = stringResource(FoundationR.string.ai_chat_history_title),
                         color = TextBright,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
@@ -124,7 +126,7 @@ internal fun ChatHistoryPanel(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = stringResource(R.string.ai_chat_new_chat),
+                            text = stringResource(FoundationR.string.ai_chat_new_chat),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -132,7 +134,7 @@ internal fun ChatHistoryPanel(
                     Spacer(modifier = Modifier.height(20.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = stringResource(R.string.ai_chat_history_title),
+                            text = stringResource(FoundationR.string.ai_chat_history_title),
                             color = TextBody,
                             fontSize = 14.sp,
                             modifier = Modifier.weight(1f)
@@ -143,7 +145,7 @@ internal fun ChatHistoryPanel(
                             modifier = Modifier.testTag("btn_history_clear_all")
                         ) {
                             Text(
-                                text = stringResource(R.string.ai_chat_history_clear_all),
+                                text = stringResource(FoundationR.string.ai_chat_history_clear_all),
                                 color = if (sessions.isNotEmpty()) AccentGreen else TextSubtle,
                                 fontSize = 13.sp
                             )
@@ -157,7 +159,7 @@ internal fun ChatHistoryPanel(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = stringResource(R.string.ai_chat_history_empty),
+                                text = stringResource(FoundationR.string.ai_chat_history_empty),
                                 color = TextSubtle,
                                 fontSize = 13.sp,
                                 modifier = Modifier.testTag("txt_history_empty")
@@ -193,7 +195,7 @@ internal fun ChatHistoryPanel(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = stringResource(R.string.ai_chat_history_note),
+                            text = stringResource(FoundationR.string.ai_chat_history_note),
                             color = TextSubtle,
                             fontSize = 11.sp,
                             modifier = Modifier.testTag("txt_history_note")
@@ -207,7 +209,7 @@ internal fun ChatHistoryPanel(
 
 @Composable
 private fun HistoryRow(session: ChatSession, onOpen: () -> Unit, onDelete: () -> Unit) {
-    val title = session.title.ifBlank { stringResource(R.string.ai_chat_history_image_chat) }
+    val title = session.title.ifBlank { stringResource(FoundationR.string.ai_chat_history_image_chat) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -226,7 +228,7 @@ private fun HistoryRow(session: ChatSession, onOpen: () -> Unit, onDelete: () ->
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = stringResource(R.string.ai_chat_history_message_count, session.messages.size),
+                text = stringResource(FoundationR.string.ai_chat_history_message_count, session.messages.size),
                 color = TextSubtle,
                 fontSize = 11.sp
             )
@@ -237,7 +239,7 @@ private fun HistoryRow(session: ChatSession, onOpen: () -> Unit, onDelete: () ->
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_ai_model_delete),
-                contentDescription = stringResource(R.string.ai_chat_history_delete),
+                contentDescription = stringResource(FoundationR.string.ai_chat_history_delete),
                 tint = TextSubtle,
                 modifier = Modifier.size(18.dp)
             )

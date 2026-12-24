@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Intent
 import android.os.Bundle
 import android.text.format.Formatter
@@ -94,30 +96,30 @@ class SettingsActivity : BaseAircraftActivity() {
 
         dialog.setDialogComposeContent(this) {
             GameDialogContent(
-                badgeText = getString(R.string.clear_cache_badge),
-                title = getString(R.string.clear_cache_dialog_title),
-                message = getString(R.string.clear_cache_dialog_message),
+                badgeText = getString(FoundationR.string.clear_cache_badge),
+                title = getString(FoundationR.string.clear_cache_dialog_title),
+                message = getString(FoundationR.string.clear_cache_dialog_message),
                 primaryStat = GameDialogStat(
-                    label = getString(R.string.clear_cache_size_label),
+                    label = getString(FoundationR.string.clear_cache_size_label),
                     value = cacheSize
                 ),
                 secondaryStat = GameDialogStat(
-                    label = getString(R.string.clear_cache_keep_label),
-                    value = getString(R.string.clear_cache_keep_value)
+                    label = getString(FoundationR.string.clear_cache_keep_label),
+                    value = getString(FoundationR.string.clear_cache_keep_value)
                 ),
-                positiveText = getString(R.string.clear_cache_confirm),
+                positiveText = getString(FoundationR.string.clear_cache_confirm),
                 onPositive = {
                     dialog.dismiss()
                     clearCachedGameData()
                 },
-                negativeText = getString(R.string.history_cancel)
+                negativeText = getString(FoundationR.string.history_cancel)
             )
         }
     }
 
     private fun formatCacheSize(bytes: Long): String {
         return if (bytes <= 0L) {
-            getString(R.string.clear_cache_empty_size)
+            getString(FoundationR.string.clear_cache_empty_size)
         } else {
             Formatter.formatShortFileSize(this, bytes)
         }
@@ -132,9 +134,9 @@ class SettingsActivity : BaseAircraftActivity() {
                 CrashReporter.record(it, "settings_step" to "clear_cache")
             }
             val messageRes = if (result.isSuccess) {
-                R.string.clear_cache_success
+                FoundationR.string.clear_cache_success
             } else {
-                R.string.clear_cache_failed
+                FoundationR.string.clear_cache_failed
             }
             ThemedMessage.makeText(this@SettingsActivity, messageRes, ThemedMessage.LENGTH_SHORT).show()
         }

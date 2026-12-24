@@ -2,7 +2,7 @@
 
 [English](README.md) · 简体中文
 
-Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `SurfaceView` 和 Canvas 游戏循环。项目由 `:app` 和五个 Android 库模块组成，并通过 `build-logic` 中的 convention plugins 共享构建配置。
+Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `SurfaceView` 和 Canvas 游戏循环。项目由 `:app` 和六个 Android 库模块组成，并通过 `build-logic` 中的 convention plugins 共享构建配置。
 
 游戏包含首次启动隐私确认、四页引导、十个战斗关卡、独立的十关拼图模式、Boss 战和多种道具。项目还提供开发者工具、二维码、手电筒、PDF、富文本、NFC 银行卡读取和 NDEF 标签读写，以及本地银行卡和身份证识别功能。
 
@@ -38,11 +38,12 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 
 | 模块 | 作用 | 依赖边界 |
 | --- | --- | --- |
+| `:foundation` | 共享日志实现与所有模块的字符串资源 | app、开发工具、设备端 AI、NFC 和富文本编辑器均使用此模块的资源 |
 | `:app` | 游戏、设置、历史、隐私、引导和关于页面 | 提供 `AircraftApplication`，并通过 `DevTools` 给开发工具提供宿主回调 |
 | `:developtools` | 开发者设置、API 调试、扫码、银行卡/身份证识别、联系人、PDF、二维码和手电筒等工具 | 不依赖 `:app`；宿主接线通过 `DevTools` |
 | `:ondeviceai` | LiteRT-LM 推理、本地模型管理和设备端聊天 | 不依赖 `:app` 或 `:developtools`；宿主接线通过 `OnDeviceAiHost` |
 | `:NFCTools` | EMV 银行卡读取和 NDEF 标签读写 | 自包含 NFC 模块，由 `:developtools` 调用，不依赖 `:app` |
-| `:richtexteditor` | 可复用的 Android 富文本编辑 View | 独立 View 库，提供自己的编辑器字符串 |
+| `:richtexteditor` | 可复用的 Android 富文本编辑 View | 独立 View 库，字符串由 `:foundation` 提供 |
 | `:supperbanner` | 可复用的 ViewPager2 横幅轮播组件 | 独立 View 库，可发布为 `com.young:supperbanner` |
 | `build-logic` | Android、Compose、日志检查等 Gradle convention plugins | 通过 included build 提供共享构建配置 |
 
@@ -104,9 +105,10 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 
 ## 主题与语言
 
-应用提供绿色、蓝色、紫色、黄色、红色和 Dynamic 六种主题。主题即时生效并保存在本地；Dynamic 使用 Material You 的主色。四种字符串资源语言为：
+应用提供绿色、蓝色、紫色、黄色、红色和 Dynamic 六种主题。主题即时生效并保存在本地；Dynamic 使用 Material You 的主色。字符串资源由 `:foundation` 统一管理，提供五种语言：
 
 - 英语：`values/`
+- 英语（英国）：`values-en-rGB/`
 - 简体中文：`values-zh/`
 - 繁体中文（台湾）：`values-zh-rTW/`
 - 繁体中文（香港）：`values-zh-rHK/`
@@ -143,7 +145,7 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 ./gradlew :app:testDebugUnitTest --tests "com.young.aircraft.ui.GameCoreViewFormulaTest"
 ./gradlew :developtools:testDebugUnitTest
 ./gradlew :app:checkAppLogUsage
-./gradlew :app:checkAppStringUsage
+./gradlew :foundation:checkFoundationStringUsage
 ./gradlew :app:connectedDebugAndroidTest
 ./gradlew :developtools:connectedDebugAndroidTest
 ./gradlew clean

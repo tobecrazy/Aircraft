@@ -1,5 +1,7 @@
 package com.young.ondeviceai.data
 
+import com.young.foundation.AppLog
+
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -9,7 +11,6 @@ import android.provider.OpenableColumns
 import androidx.annotation.VisibleForTesting
 import com.google.ai.edge.litertlm.ModelInfo
 import com.google.ai.edge.litertlm.ModelType
-import com.young.ondeviceai.utils.AiLog
 import com.young.ondeviceai.utils.AiPrefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -356,7 +357,7 @@ class OnDeviceAiModelStore(
     override fun setChatModel(fileName: String): Boolean {
         val accepted = chatModels().any { it.name == fileName }
         if (accepted) prefs.setSelectedChatAiModel(fileName)
-        AiLog.i(TAG, "chat model=$fileName accepted=$accepted")
+        AppLog.i(TAG, "chat model=$fileName accepted=$accepted")
         return accepted
     }
 
@@ -367,14 +368,14 @@ class OnDeviceAiModelStore(
         val model = models().firstOrNull { it.fileName == fileName }
         val accepted = model != null && model.installed && model.problem == null && !model.unusable
         if (accepted) prefs.setSelectedCardAiModel(fileName)
-        AiLog.i(TAG, "select model=$fileName accepted=$accepted")
+        AppLog.i(TAG, "select model=$fileName accepted=$accepted")
         accepted
     }
 
     override fun markUnloadable(model: File) {
         val entry = model.unloadableEntry()
         updateUnloadable { it += entry }
-        AiLog.i(TAG, "model=${model.name} marked unloadable until the file changes or the app is updated")
+        AppLog.i(TAG, "model=${model.name} marked unloadable until the file changes or the app is updated")
     }
 
     override suspend fun import(source: Uri, onProgress: (Int) -> Unit): ModelImportResult {
@@ -386,10 +387,10 @@ class OnDeviceAiModelStore(
                 copiedBytes = it
             }
         } catch (error: Exception) {
-            AiLog.w(TAG, "import FAILED picked=${picked ?: "-"} ${error.summary()}")
+            AppLog.w(TAG, "import FAILED picked=${picked ?: "-"} ${error.summary()}")
             throw error
         }
-        AiLog.i(
+        AppLog.i(
             TAG,
             "import $result picked=${picked ?: "-"} copiedMB=${if (copiedBytes < 0) "-" else copiedBytes shr 20} " +
                 "ms=${SystemClock.elapsedRealtime() - startedAt}",
@@ -412,10 +413,10 @@ class OnDeviceAiModelStore(
                 }
             }
         } catch (error: Exception) {
-            AiLog.w(TAG, "download FAILED model=${source.fileName} ${error.summary()}")
+            AppLog.w(TAG, "download FAILED model=${source.fileName} ${error.summary()}")
             throw error
         }
-        AiLog.i(
+        AppLog.i(
             TAG,
             "download $result model=${source.fileName} MB=${if (copiedBytes < 0) "-" else copiedBytes shr 20} " +
                 "ms=${SystemClock.elapsedRealtime() - startedAt}",
@@ -437,7 +438,7 @@ class OnDeviceAiModelStore(
             if (prefs.getSelectedCardAiModel() == fileName) prefs.setSelectedCardAiModel(null)
             if (prefs.getSelectedChatAiModel() == fileName) prefs.setSelectedChatAiModel(null)
         }
-        AiLog.i(TAG, "delete model=$fileName deleted=$deleted")
+        AppLog.i(TAG, "delete model=$fileName deleted=$deleted")
         deleted
     }
 
@@ -570,12 +571,12 @@ class OnDeviceAiModelStore(
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (error: Exception) {
-            AiLog.w(TAG, "verify model=$fileName unreadable ${error.summary()}")
+            AppLog.w(TAG, "verify model=$fileName unreadable ${error.summary()}")
             return@withContext ModelChecksumState.UNKNOWN
         }
         rememberDigest(file, digest)
         val match = digest == expected
-        AiLog.i(TAG, "verify model=$fileName match=$match")
+        AppLog.i(TAG, "verify model=$fileName match=$match")
         if (match) ModelChecksumState.VERIFIED else ModelChecksumState.OUTDATED
     }
 
@@ -586,7 +587,7 @@ class OnDeviceAiModelStore(
         incompleteDownloads(directory()).forEach { file ->
             if (!file.delete()) cleared = false
         }
-        AiLog.i(TAG, "clear download cache cleared=$cleared")
+        AppLog.i(TAG, "clear download cache cleared=$cleared")
         cleared
     }
 

@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -84,12 +86,12 @@ class DataPrivacyActivity : BaseAircraftActivity() {
 
     private fun confirmWithdrawConsent() {
         showConfirmDialog(
-            titleRes = R.string.privacy_withdraw_title,
-            messageRes = R.string.privacy_withdraw_summary,
-            confirmRes = R.string.privacy_withdraw_confirm,
+            titleRes = FoundationR.string.privacy_withdraw_title,
+            messageRes = FoundationR.string.privacy_withdraw_summary,
+            confirmRes = FoundationR.string.privacy_withdraw_confirm,
             onConfirm = {
                 repository.setPrivacyPolicyAccepted(false)
-                ThemedMessage.makeText(this, R.string.privacy_withdraw_done, ThemedMessage.LENGTH_SHORT)
+                ThemedMessage.makeText(this, FoundationR.string.privacy_withdraw_done, ThemedMessage.LENGTH_SHORT)
                     .show()
             }
         )
@@ -97,9 +99,9 @@ class DataPrivacyActivity : BaseAircraftActivity() {
 
     private fun confirmDeleteData() {
         showConfirmDialog(
-            titleRes = R.string.privacy_delete_data_title,
-            messageRes = R.string.privacy_delete_data_summary,
-            confirmRes = R.string.privacy_delete_data_confirm,
+            titleRes = FoundationR.string.privacy_delete_data_title,
+            messageRes = FoundationR.string.privacy_delete_data_summary,
+            confirmRes = FoundationR.string.privacy_delete_data_confirm,
             onConfirm = ::deleteAllData
         )
     }
@@ -124,7 +126,7 @@ class DataPrivacyActivity : BaseAircraftActivity() {
                     dialog.dismiss()
                     onConfirm()
                 },
-                negativeText = getString(R.string.history_cancel),
+                negativeText = getString(FoundationR.string.history_cancel),
                 accent = DestructiveRed
             )
         }
@@ -143,9 +145,9 @@ class DataPrivacyActivity : BaseAircraftActivity() {
                 CrashReporter.record(it, "privacy_step" to "delete_all")
             }
             val messageRes = if (result.isSuccess) {
-                R.string.privacy_delete_data_done
+                FoundationR.string.privacy_delete_data_done
             } else {
-                R.string.privacy_delete_data_failed
+                FoundationR.string.privacy_delete_data_failed
             }
             ThemedMessage.makeText(this@DataPrivacyActivity, messageRes, ThemedMessage.LENGTH_SHORT)
                 .show()
@@ -166,7 +168,7 @@ internal fun DataPrivacyScreen(
 ) {
     Column(modifier = modifier.fillMaxSize().background(ScreenBg)) {
         SettingsHeader(
-            title = stringResource(R.string.privacy_data_screen_title),
+            title = stringResource(FoundationR.string.privacy_data_screen_title),
             onBack = onBack
         )
         NeonDivider()
@@ -180,7 +182,7 @@ internal fun DataPrivacyScreen(
         ) {
             Column(modifier = Modifier.widthIn(max = 640.dp).padding(horizontal = 14.dp)) {
                 Text(
-                    text = stringResource(R.string.privacy_version_label, policyVersion),
+                    text = stringResource(FoundationR.string.privacy_version_label, policyVersion),
                     color = AccentGreen,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -189,21 +191,21 @@ internal fun DataPrivacyScreen(
                 )
 
                 DataActionRow(
-                    title = stringResource(R.string.privacy_policy_title),
-                    summary = stringResource(R.string.privacy_policy_summary),
+                    title = stringResource(FoundationR.string.privacy_policy_title),
+                    summary = stringResource(FoundationR.string.privacy_policy_summary),
                     onClick = onViewPolicy,
                     testTag = "row_view_policy"
                 )
                 DataActionRow(
-                    title = stringResource(R.string.privacy_withdraw_title),
-                    summary = stringResource(R.string.privacy_withdraw_summary),
+                    title = stringResource(FoundationR.string.privacy_withdraw_title),
+                    summary = stringResource(FoundationR.string.privacy_withdraw_summary),
                     destructive = true,
                     onClick = onWithdrawConsent,
                     testTag = "row_withdraw_consent"
                 )
                 DataActionRow(
-                    title = stringResource(R.string.privacy_delete_data_title),
-                    summary = stringResource(R.string.privacy_delete_data_summary),
+                    title = stringResource(FoundationR.string.privacy_delete_data_title),
+                    summary = stringResource(FoundationR.string.privacy_delete_data_summary),
                     destructive = true,
                     onClick = onDeleteData,
                     testTag = "row_delete_data"

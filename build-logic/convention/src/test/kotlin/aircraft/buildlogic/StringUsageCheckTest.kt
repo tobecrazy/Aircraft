@@ -43,6 +43,13 @@ class StringUsageCheckTest {
     }
 
     @Test
+    fun `accepts aliased foundation R string references`() {
+        val xml = strings("greeting")
+        val source = file("Foo.kt", "import com.young.foundation.R as FoundationR\nval x = FoundationR.string.greeting")
+        assertTrue(findUnusedStringKeys(xml, listOf(source)).isEmpty())
+    }
+
+    @Test
     fun `accepts xml at string references`() {
         val xml = strings("greeting")
         val arrays = file("res/values/arrays.xml", """<item>@string/greeting</item>""")

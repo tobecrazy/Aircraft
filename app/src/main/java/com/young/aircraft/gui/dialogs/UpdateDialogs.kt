@@ -1,12 +1,15 @@
 package com.young.aircraft.gui.dialogs
 
+import com.young.foundation.AppLog
+
+import com.young.foundation.R as FoundationR
+
 import android.app.Activity
 import androidx.appcompat.app.AlertDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.young.aircraft.BuildConfig
 import com.young.aircraft.R
 import com.young.aircraft.gui.openUpdatePage
-import com.young.aircraft.utils.AppLog
 import com.young.aircraft.utils.CrashReporter
 
 private const val TAG = "UpdateDialogs"
@@ -27,18 +30,18 @@ fun Activity.showUpdateAvailableDialog(
 ): AlertDialog? {
     val dialog = try {
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.remote_update_available_title)
+            .setTitle(FoundationR.string.remote_update_available_title)
             .setMessage(
                 getString(
-                    R.string.remote_update_available_message,
+                    FoundationR.string.remote_update_available_message,
                     BuildConfig.VERSION_NAME,
                     latestVersion
                 )
             )
-            .setPositiveButton(R.string.remote_update_available_action) { _, _ ->
+            .setPositiveButton(FoundationR.string.remote_update_available_action) { _, _ ->
                 openUpdatePage(this)
             }
-            .setNegativeButton(R.string.remote_update_later_action, null)
+            .setNegativeButton(FoundationR.string.remote_update_later_action, null)
             .setCancelable(true)
             .showThemed(onDismiss)
     } catch (error: IllegalArgumentException) {
@@ -57,8 +60,8 @@ fun Activity.showUpdateAvailableDialog(
 fun Activity.showAlreadyLatestVersionDialog(): AlertDialog? {
     val dialog = try {
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.about_check_update_title)
-            .setMessage(R.string.about_update_already_latest_message)
+            .setTitle(FoundationR.string.about_check_update_title)
+            .setMessage(FoundationR.string.about_update_already_latest_message)
             .setPositiveButton(android.R.string.ok, null)
             .setCancelable(true)
             .showThemed()

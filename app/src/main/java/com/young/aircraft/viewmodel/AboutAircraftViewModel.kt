@@ -1,5 +1,7 @@
 package com.young.aircraft.viewmodel
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import android.os.Build
 import androidx.lifecycle.ViewModel
@@ -44,12 +46,12 @@ class AboutAircraftViewModel(
 
     class Factory(context: Context) : ViewModelProvider.Factory {
         private val ctx = context.applicationContext
-        private val githubUrl = ctx.getString(R.string.about_me_project_repo_url)
-        private val versionText = ctx.getString(R.string.device_info_fmt_version, BuildConfig.VERSION_NAME)
+        private val githubUrl = ctx.getString(FoundationR.string.about_me_project_repo_url)
+        private val versionText = ctx.getString(FoundationR.string.device_info_fmt_version, BuildConfig.VERSION_NAME)
         @Suppress("DEPRECATION")
         private val platformText = "Android ${Build.VERSION.RELEASE}"
-        private val stackBadge = ctx.getString(R.string.about_stack_badge)
-        private val description = ctx.getString(R.string.about_description)
+        private val stackBadge = ctx.getString(FoundationR.string.about_stack_badge)
+        private val description = ctx.getString(FoundationR.string.about_description)
 
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

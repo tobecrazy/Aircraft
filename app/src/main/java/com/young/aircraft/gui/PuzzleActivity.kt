@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -44,6 +46,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -69,10 +72,10 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -108,7 +111,6 @@ import com.young.aircraft.viewmodel.PuzzleImageViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
@@ -232,6 +234,7 @@ internal const val PUZZLE_SCANS_PER_LEVEL = 3
 
 /** How long a scan overlay stays open before closing itself. */
 internal const val PUZZLE_SCAN_PEEK_SECONDS = 3
+internal const val PUZZLE_REVIVE_SECONDS = 60
 
 private val PuzzleTileBg = Color(0xFF263142)
 private val PuzzleButtonBg = Color(0xFF1F2636)
@@ -240,22 +243,24 @@ private val PuzzleTrayBg = Color(0xFF101722)
 private val PuzzleScanButtonBg: Color
     @Composable get() = AccentGreen
 private val PuzzleScanButtonContent = Color(0xFF0A0F18)
-private val PuzzlePieceTouchTargetMin = 72.dp
+private val PuzzlePieceTouchTargetMin = 48.dp
 private val PuzzleActionButtonHeight = 52.dp
 private const val DRAGGING_PIECE_SCALE = 1.14f
 
 /** One exclusive full-screen overlay at a time; every other state renders in the screen body. */
-internal enum class PuzzleOverlay { NONE, GUIDE, SCAN, RESULT, TIMEOUT }
+internal enum class PuzzleOverlay { NONE, GUIDE, SCAN, RESULT, REVIVE, TIMEOUT }
 
 /** Derives which single overlay (if any) should be on screen. */
 internal fun puzzleOverlayFor(
     showGuide: Boolean,
     scanActive: Boolean,
     solved: Boolean,
-    timedOut: Boolean
+    timedOut: Boolean,
+    reviveAvailable: Boolean = false
 ): PuzzleOverlay = when {
     scanActive -> PuzzleOverlay.SCAN
     solved -> PuzzleOverlay.RESULT
+    timedOut && reviveAvailable -> PuzzleOverlay.REVIVE
     timedOut -> PuzzleOverlay.TIMEOUT
     showGuide -> PuzzleOverlay.GUIDE
     else -> PuzzleOverlay.NONE
@@ -269,6 +274,7 @@ internal sealed interface PuzzleSessionEvent {
     data object Expired : PuzzleSessionEvent
     data object ScanRequested : PuzzleSessionEvent
     data object RetryRequested : PuzzleSessionEvent
+    data class ReviveAnswered(val correct: Boolean) : PuzzleSessionEvent
     data object ContinueRequested : PuzzleSessionEvent
     data class PlacedCountChanged(val count: Int) : PuzzleSessionEvent
 }
@@ -289,6 +295,8 @@ internal data class PuzzleSessionState(
     val roundStars: Int = 0,
     val roundSolved: Boolean = false,
     val roundTimedOut: Boolean = false,
+    val reviveUsed: Boolean = false,
+    val reviveFailed: Boolean = false,
     val boardResetToken: Int = 1
 ) {
     val scansUsed: Int get() = PUZZLE_SCANS_PER_LEVEL - scansRemaining
@@ -370,7 +378,23 @@ internal fun reducePuzzleSession(
                     elapsedSeconds = 0,
                     placedCount = 0,
                     roundTimedOut = false,
+                    reviveFailed = false,
                     boardResetToken = state.boardResetToken + 1
+                )
+            }
+        }
+
+        is PuzzleSessionEvent.ReviveAnswered -> {
+            if (!state.roundTimedOut || state.reviveUsed) {
+                state
+            } else {
+                state.copy(
+                    elapsedSeconds = if (event.correct) {
+                        (state.elapsedSeconds - PUZZLE_REVIVE_SECONDS).coerceAtLeast(0)
+                    } else state.elapsedSeconds,
+                    roundTimedOut = !event.correct,
+                    reviveUsed = true,
+                    reviveFailed = !event.correct
                 )
             }
         }
@@ -390,6 +414,8 @@ internal fun reducePuzzleSession(
                     roundStars = 0,
                     roundSolved = false,
                     roundTimedOut = false,
+                    reviveUsed = false,
+                    reviveFailed = false,
                     boardResetToken = state.boardResetToken + 1
                 )
             }
@@ -413,6 +439,8 @@ private val puzzleSessionSaver = listSaver<PuzzleSessionState, Any>(
             add(state.boardResetToken)
             add(if (state.roundSolved) 1 else 0)
             add(if (state.roundTimedOut) 1 else 0)
+            add(if (state.reviveUsed) 1 else 0)
+            add(if (state.reviveFailed) 1 else 0)
         }
     },
     restore = { values ->
@@ -428,7 +456,9 @@ private val puzzleSessionSaver = listSaver<PuzzleSessionState, Any>(
             roundStars = values[8] as Int,
             boardResetToken = values[9] as Int,
             roundSolved = (values[10] as Int) == 1,
-            roundTimedOut = (values[11] as Int) == 1
+            roundTimedOut = (values[11] as Int) == 1,
+            reviveUsed = (values[12] as Int) == 1,
+            reviveFailed = (values[13] as Int) == 1
         )
     }
 )
@@ -466,7 +496,7 @@ private fun PuzzleStartupScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = stringResource(R.string.puzzle_load_failed),
+                    text = stringResource(FoundationR.string.puzzle_load_failed),
                     modifier = Modifier.padding(top = 12.dp),
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White
@@ -485,12 +515,12 @@ private fun PuzzleStartupScreen(
                         contentColor = AccentGreen
                     )
                 ) {
-                    Text(stringResource(R.string.puzzle_retry))
+                    Text(stringResource(FoundationR.string.puzzle_retry))
                 }
             } else {
                 CircularProgressIndicator(color = AccentGreen)
                 Text(
-                    text = stringResource(R.string.puzzle_loading),
+                    text = stringResource(FoundationR.string.puzzle_loading),
                     modifier = Modifier.padding(top = 16.dp),
                     style = MaterialTheme.typography.bodyLarge,
                     color = Color.White
@@ -502,9 +532,9 @@ private fun PuzzleStartupScreen(
 
 @Composable
 private fun puzzleImageFailureMessage(category: PuzzleImageFailure): String = when (category) {
-    PuzzleImageFailure.NETWORK -> stringResource(R.string.puzzle_failure_network)
-    PuzzleImageFailure.FEED_EMPTY -> stringResource(R.string.puzzle_failure_feed)
-    PuzzleImageFailure.DOWNLOAD_FAILED -> stringResource(R.string.puzzle_load_failed_hint)
+    PuzzleImageFailure.NETWORK -> stringResource(FoundationR.string.puzzle_failure_network)
+    PuzzleImageFailure.FEED_EMPTY -> stringResource(FoundationR.string.puzzle_failure_feed)
+    PuzzleImageFailure.DOWNLOAD_FAILED -> stringResource(FoundationR.string.puzzle_load_failed_hint)
 }
 
 @Composable
@@ -605,7 +635,8 @@ private fun PuzzleScreen(
         showGuide = imageState.showGuide,
         scanActive = scanRemainingSec > 0,
         solved = session.roundSolved,
-        timedOut = session.roundTimedOut
+        timedOut = session.roundTimedOut,
+        reviveAvailable = !session.reviveUsed
     )
 
     Surface(
@@ -684,7 +715,7 @@ private fun PuzzleScreen(
                 }
 
                 PuzzleActionRow(
-                    scanLabel = stringResource(R.string.puzzle_hint_button, session.scansRemaining),
+                    scanLabel = stringResource(FoundationR.string.puzzle_hint_button, session.scansRemaining),
                     scanEnabled = imageReady && !roundOver &&
                         session.scansRemaining > 0 && scanRemainingSec == 0,
                     onScanRequested = {
@@ -708,11 +739,11 @@ private fun PuzzleScreen(
 
             PuzzleOverlay.GUIDE -> AlertDialog(
                 onDismissRequest = onGuideDismissed,
-                title = { Text(stringResource(R.string.puzzle_guide_title)) },
-                text = { Text(stringResource(R.string.puzzle_guide_message)) },
+                title = { Text(stringResource(FoundationR.string.puzzle_guide_title)) },
+                text = { Text(stringResource(FoundationR.string.puzzle_guide_message)) },
                 confirmButton = {
                     TextButton(onClick = onGuideDismissed) {
-                        Text(stringResource(R.string.puzzle_guide_confirm))
+                        Text(stringResource(FoundationR.string.puzzle_guide_confirm))
                     }
                 }
             )
@@ -721,19 +752,12 @@ private fun PuzzleScreen(
                 onDismissRequest = {},
                 title = {
                     Text(
-                        if (session.level >= PUZZLE_LEVEL_COUNT) stringResource(R.string.hall_of_heroes_title)
-                        else stringResource(R.string.puzzle_cleared_title)
+                        if (session.level >= PUZZLE_LEVEL_COUNT) stringResource(FoundationR.string.hall_of_heroes_title)
+                        else stringResource(FoundationR.string.puzzle_cleared_title)
                     )
                 },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.puzzle_round_stars, session.roundStars))
-                        Text(stringResource(R.string.puzzle_cleared_message, session.moves, formatTime(session.elapsedSeconds)))
-                        Text(stringResource(R.string.puzzle_result_scans, session.scansUsed))
-                        Text(stringResource(R.string.puzzle_result_retries, session.retries))
-                        Text(stringResource(R.string.puzzle_round_score, session.roundScore))
-                        Text(stringResource(R.string.puzzle_total_score, session.totalScore))
-                    }
+                    PuzzleResultSummary(session)
                 },
                 confirmButton = {
                     TextButton(
@@ -752,36 +776,115 @@ private fun PuzzleScreen(
                         }
                     ) {
                         Text(
-                            if (session.level >= PUZZLE_LEVEL_COUNT) stringResource(R.string.hall_of_heroes_record_button)
-                            else stringResource(R.string.puzzle_continue)
+                            if (session.level >= PUZZLE_LEVEL_COUNT) stringResource(FoundationR.string.hall_of_heroes_record_button)
+                            else stringResource(FoundationR.string.puzzle_continue)
                         )
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { onSaveAndExit(session.saveTargetLevel, session.totalScore) }) {
-                        Text(stringResource(R.string.puzzle_save))
+                        Text(stringResource(FoundationR.string.puzzle_save))
                     }
                 }
             )
 
+            PuzzleOverlay.REVIVE -> PuzzleReviveDialog(
+                level = session.level,
+                onAnswer = { correct -> dispatch(PuzzleSessionEvent.ReviveAnswered(correct)) }
+            )
+
             PuzzleOverlay.TIMEOUT -> AlertDialog(
                 onDismissRequest = {},
-                title = { Text(stringResource(R.string.puzzle_time_up_title)) },
-                text = { Text(stringResource(R.string.puzzle_time_up_message)) },
+                title = { Text(stringResource(FoundationR.string.puzzle_time_up_title)) },
+                text = {
+                    Text(
+                        stringResource(
+                            if (session.reviveFailed) FoundationR.string.puzzle_revive_failed
+                            else FoundationR.string.puzzle_time_up_message
+                        )
+                    )
+                },
                 confirmButton = {
                     TextButton(onClick = { dispatch(PuzzleSessionEvent.RetryRequested) }) {
-                        Text(stringResource(R.string.puzzle_retry))
+                        Text(stringResource(FoundationR.string.puzzle_retry))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { onSaveAndExit(session.saveTargetLevel, session.totalScore) }) {
-                        Text(stringResource(R.string.puzzle_save_and_exit))
+                        Text(stringResource(FoundationR.string.puzzle_save_and_exit))
                     }
                 }
             )
 
             PuzzleOverlay.NONE -> Unit
         }
+    }
+}
+
+@Composable
+private fun PuzzleReviveDialog(level: Int, onAnswer: (Boolean) -> Unit) {
+    val questions = stringArrayResource(FoundationR.array.puzzle_revive_questions)
+    val options = stringArrayResource(FoundationR.array.puzzle_revive_options)
+    val answers = stringArrayResource(FoundationR.array.puzzle_revive_answers)
+    val questionIndex = (level - 1).mod(questions.size)
+    val correctIndex = answers[questionIndex].toInt()
+
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text(stringResource(FoundationR.string.puzzle_revive_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(FoundationR.string.puzzle_revive_prompt, PUZZLE_REVIVE_SECONDS))
+                Text(questions[questionIndex], style = MaterialTheme.typography.titleSmall)
+                repeat(3) { optionIndex ->
+                    OutlinedButton(
+                        onClick = { onAnswer(optionIndex == correctIndex) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(options[questionIndex * 3 + optionIndex])
+                    }
+                }
+            }
+        },
+        confirmButton = {}
+    )
+}
+
+@Composable
+private fun PuzzleResultSummary(session: PuzzleSessionState) {
+    val starDescription = stringResource(FoundationR.string.puzzle_round_stars, session.roundStars)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(PuzzleTargetBg)
+                .padding(vertical = 14.dp, horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = (1..3).joinToString("  ") { if (it <= session.roundStars) "★" else "☆" },
+                modifier = Modifier.semantics {
+                    contentDescription = starDescription
+                },
+                color = AccentGreen,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = stringResource(FoundationR.string.puzzle_round_score, session.roundScore),
+                color = Color.White,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+        Text(stringResource(FoundationR.string.puzzle_cleared_message, session.moves, formatTime(session.elapsedSeconds)))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(FoundationR.string.puzzle_result_scans, session.scansUsed))
+            Text(stringResource(FoundationR.string.puzzle_result_retries, session.retries))
+        }
+        Text(stringResource(FoundationR.string.puzzle_total_score, session.totalScore))
     }
 }
 
@@ -829,7 +932,7 @@ private fun PuzzleActionRow(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_puzzle_undo),
-                contentDescription = stringResource(R.string.puzzle_undo_icon_desc),
+                contentDescription = stringResource(FoundationR.string.puzzle_undo_icon_desc),
                 tint = AccentGreen
             )
         }
@@ -842,7 +945,7 @@ private fun PuzzleActionRow(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_puzzle_save),
-                contentDescription = stringResource(R.string.puzzle_save_icon_desc),
+                contentDescription = stringResource(FoundationR.string.puzzle_save_icon_desc),
                 tint = AccentGreen
             )
         }
@@ -862,13 +965,13 @@ private fun PuzzleStaleBanner(onRefresh: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = stringResource(R.string.puzzle_image_stale),
+                text = stringResource(FoundationR.string.puzzle_image_stale),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelMedium,
                 color = TextSubtle
             )
             TextButton(onClick = onRefresh) {
-                Text(stringResource(R.string.puzzle_refresh_image), color = AccentGreen)
+                Text(stringResource(FoundationR.string.puzzle_refresh_image), color = AccentGreen)
             }
         }
     }
@@ -900,7 +1003,7 @@ private fun PuzzleScanOverlay(
             ) {
                 AsyncImage(
                     model = imageUrl,
-                    contentDescription = stringResource(R.string.puzzle_hint_image_desc),
+                    contentDescription = stringResource(FoundationR.string.puzzle_hint_image_desc),
                     modifier = Modifier
                         .size(240.dp)
                         .clip(RoundedCornerShape(16.dp))
@@ -909,7 +1012,7 @@ private fun PuzzleScanOverlay(
                 )
             }
             Text(
-                text = stringResource(R.string.puzzle_scan_remaining, remainingSec.coerceAtLeast(1)),
+                text = stringResource(FoundationR.string.puzzle_scan_remaining, remainingSec.coerceAtLeast(1)),
                 color = AccentGreen,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier
@@ -918,7 +1021,7 @@ private fun PuzzleScanOverlay(
                     .semantics { liveRegion = LiveRegionMode.Polite }
             )
             Text(
-                text = stringResource(R.string.puzzle_hint_active),
+                text = stringResource(FoundationR.string.puzzle_hint_active),
                 color = TextSubtle,
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(top = 4.dp)
@@ -927,7 +1030,7 @@ private fun PuzzleScanOverlay(
                 onClick = onClose,
                 modifier = Modifier.padding(top = 10.dp)
             ) {
-                Text(stringResource(R.string.puzzle_scan_close), color = Color.White)
+                Text(stringResource(FoundationR.string.puzzle_scan_close), color = Color.White)
             }
         }
     }
@@ -944,7 +1047,6 @@ private fun PuzzleBoard(
     onBoardEvent: (PuzzleBoardEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var boardSizePx by remember { mutableIntStateOf(0) }
     var boardScale by remember(resetToken) { mutableStateOf(1f) }
     var pieces by rememberSaveable(resetToken, stateSaver = puzzlePiecesSaver) {
         mutableStateOf<List<PuzzlePieceState>>(emptyList())
@@ -954,31 +1056,11 @@ private fun PuzzleBoard(
     }
     var activeMoveStart by remember(resetToken) { mutableStateOf<PuzzlePieceState?>(null) }
     var activePieceId by remember(resetToken) { mutableIntStateOf(0) }
-    var playAreaHeightPx by remember { mutableIntStateOf(0) }
     var previousBoardSize by rememberSaveable(resetToken) { mutableIntStateOf(0) }
+    var previousPlayAreaWidth by rememberSaveable(resetToken) { mutableIntStateOf(0) }
     var previousPlayAreaHeight by rememberSaveable(resetToken) { mutableIntStateOf(0) }
     val density = LocalDensity.current
     val spacingPx = with(density) { 4.dp.toPx() }
-
-    LaunchedEffect(gridSize, level, boardSizePx, playAreaHeightPx, resetToken) {
-        if (boardSizePx > 0 && playAreaHeightPx > boardSizePx) {
-            if (pieces.isEmpty()) {
-                pieces = createPuzzlePieces(gridSize, boardSizePx.toFloat(), level, playAreaHeightPx.toFloat())
-            } else if (previousBoardSize > 0 && previousPlayAreaHeight > 0 &&
-                (previousBoardSize != boardSizePx || previousPlayAreaHeight != playAreaHeightPx)
-            ) {
-                val scaleX = boardSizePx.toFloat() / previousBoardSize
-                val scaleY = playAreaHeightPx.toFloat() / previousPlayAreaHeight
-                pieces = pieces.map { it.copy(x = it.x * scaleX, y = it.y * scaleY) }
-                undoStack = undoStack.map { move ->
-                    move.copy(previous = move.previous.copy(x = move.previous.x * scaleX, y = move.previous.y * scaleY))
-                }
-            }
-            previousBoardSize = boardSizePx
-            previousPlayAreaHeight = playAreaHeightPx
-            boardScale = 1f
-        }
-    }
 
     LaunchedEffect(undoRequest) {
         if (undoRequest > 0 && undoStack.isNotEmpty()) {
@@ -1000,20 +1082,60 @@ private fun PuzzleBoard(
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
-        val boardSize = if (maxWidth < maxHeight * 0.72f) maxWidth else maxHeight * 0.72f
+        val trayMinimumHeight = PuzzlePieceTouchTargetMin * gridSize.toFloat()
+        val boardSize = minOf(maxWidth, maxHeight * 0.56f, (maxHeight - trayMinimumHeight).coerceAtLeast(120.dp))
         val playAreaHeight = maxHeight
+        val boardSizePx = with(density) { boardSize.roundToPx() }
         val pieceSize = boardSize / gridSize
+        val playAreaWidthPx = with(density) { maxWidth.roundToPx() }
+        val boardLeftPx = (playAreaWidthPx - boardSizePx) / 2f
+        val canvasHeightPx = with(density) { playAreaHeight.roundToPx() }
+
+        LaunchedEffect(gridSize, level, boardSizePx, playAreaWidthPx, canvasHeightPx, resetToken) {
+            if (boardSizePx > 0 && canvasHeightPx > boardSizePx) {
+                if (pieces.isEmpty()) {
+                    pieces = createPuzzlePieces(
+                        gridSize = gridSize,
+                        boardSizePx = boardSizePx.toFloat(),
+                        level = level,
+                        playAreaHeightPx = canvasHeightPx.toFloat(),
+                        trayWidthPx = playAreaWidthPx.toFloat()
+                    )
+                } else if (previousBoardSize > 0 && previousPlayAreaWidth > 0 && previousPlayAreaHeight > 0 &&
+                    (previousBoardSize != boardSizePx || previousPlayAreaWidth != playAreaWidthPx || previousPlayAreaHeight != canvasHeightPx)
+                ) {
+                    val scaleX = playAreaWidthPx.toFloat() / previousPlayAreaWidth
+                    val scaleY = canvasHeightPx.toFloat() / previousPlayAreaHeight
+                    fun adaptPosition(piece: PuzzlePieceState): PuzzlePieceState = if (piece.snapped) {
+                        val tileSizePx = boardSizePx.toFloat() / gridSize
+                        piece.copy(
+                            x = boardLeftPx + piece.col * tileSizePx,
+                            y = piece.row * tileSizePx
+                        )
+                    } else {
+                        piece.copy(x = piece.x * scaleX, y = piece.y * scaleY)
+                    }
+                    pieces = pieces.map(::adaptPosition)
+                    undoStack = undoStack.map { move ->
+                        move.copy(previous = adaptPosition(move.previous))
+                    }
+                }
+                previousBoardSize = boardSizePx
+                previousPlayAreaWidth = playAreaWidthPx
+                previousPlayAreaHeight = canvasHeightPx
+                boardScale = 1f
+            }
+        }
+
+        val trayCellHeight = (playAreaHeight - boardSize) / gridSize
+        val trayCellWidth = maxWidth / gridSize
+        val trayPieceSize = minOf(pieceSize * 0.82f, trayCellHeight * 0.82f, trayCellWidth * 0.82f)
 
         Box(
             modifier = Modifier
-                .width(boardSize)
-                .fillMaxHeight()
+                .fillMaxSize()
                 .clip(RoundedCornerShape(14.dp))
                 .border(1.dp, DividerGreen, RoundedCornerShape(14.dp))
-                .onSizeChanged {
-                    boardSizePx = it.width
-                    playAreaHeightPx = it.height
-                }
                 .graphicsLayer {
                     scaleX = boardScale
                     scaleY = boardScale
@@ -1036,6 +1158,7 @@ private fun PuzzleBoard(
             Box(
                 modifier = Modifier
                     .size(boardSize)
+                    .align(Alignment.TopCenter)
                     .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
                     .background(PuzzleTargetBg)
                     .border(1.dp, DividerGreen, RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
@@ -1083,6 +1206,7 @@ private fun PuzzleBoard(
                     imageModel = imageModel,
                     gridSize = gridSize,
                     pieceSize = pieceSize,
+                    trayPieceSize = trayPieceSize,
                     enabled = enabled && !piece.snapped,
                     isDragging = activePieceId == piece.id,
                     spacingPx = spacingPx,
@@ -1099,7 +1223,8 @@ private fun PuzzleBoard(
                             delta = dragAmount / boardScale,
                             boardSizePx = boardSizePx.toFloat(),
                             gridSize = gridSize,
-                            playAreaHeightPx = playAreaHeightPx.toFloat()
+                            playAreaHeightPx = canvasHeightPx.toFloat(),
+                            playAreaWidthPx = playAreaWidthPx.toFloat()
                         )
                     },
                     onDragEnd = {
@@ -1108,7 +1233,8 @@ private fun PuzzleBoard(
                             pieces = pieces,
                             pieceId = piece.id,
                             gridSize = gridSize,
-                            boardSizePx = boardSizePx.toFloat()
+                            boardSizePx = boardSizePx.toFloat(),
+                            boardLeftPx = boardLeftPx
                         )
                         pieces = result.pieces
                         val after = result.pieces.firstOrNull { it.id == piece.id }
@@ -1134,6 +1260,7 @@ private fun PuzzlePiece(
     imageModel: Any,
     gridSize: Int,
     pieceSize: Dp,
+    trayPieceSize: Dp,
     enabled: Boolean,
     isDragging: Boolean,
     spacingPx: Float,
@@ -1143,8 +1270,9 @@ private fun PuzzlePiece(
     onDragEnd: () -> Unit
 ) {
     val targetTint = if (piece.snapped) AccentGreen.copy(alpha = 0.72f) else AccentGreen.copy(alpha = 0.4f)
-    val touchTargetSize = if (pieceSize < PuzzlePieceTouchTargetMin) PuzzlePieceTouchTargetMin else pieceSize
-    val touchInsetPx = with(LocalDensity.current) { ((touchTargetSize - pieceSize) / 2f).toPx() }
+    val drawnPieceSize = if (piece.snapped || isDragging) pieceSize else trayPieceSize
+    val touchTargetSize = maxOf(drawnPieceSize, PuzzlePieceTouchTargetMin)
+    val touchInsetPx = with(LocalDensity.current) { ((touchTargetSize - drawnPieceSize) / 2f).toPx() }
 
     Box(
         modifier = Modifier
@@ -1172,7 +1300,7 @@ private fun PuzzlePiece(
     ) {
         Box(
             modifier = Modifier
-                .size(pieceSize)
+                .size(drawnPieceSize)
                 .padding(2.dp)
                 .graphicsLayer {
                     val scale = when {
@@ -1190,7 +1318,7 @@ private fun PuzzlePiece(
         ) {
             AsyncImage(
                 model = imageModel,
-                contentDescription = stringResource(R.string.puzzle_tile_desc, piece.id),
+                contentDescription = stringResource(FoundationR.string.puzzle_tile_desc, piece.id),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
@@ -1213,7 +1341,7 @@ private fun PuzzleTopBarHeader(onBack: () -> Unit) {
     CenterAlignedTopAppBar(
         title = {
             Text(
-                text = stringResource(R.string.puzzle_game_title),
+                text = stringResource(FoundationR.string.puzzle_game_title),
                 color = AccentGreen,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
@@ -1225,7 +1353,7 @@ private fun PuzzleTopBarHeader(onBack: () -> Unit) {
             IconButton(onClick = onBack) {
                 Icon(
                     painter = painterResource(R.drawable.ic_header_back),
-                    contentDescription = stringResource(R.string.history_back),
+                    contentDescription = stringResource(FoundationR.string.history_back),
                     tint = AccentGreen
                 )
             }
@@ -1266,12 +1394,12 @@ private fun PuzzleTopBar(
             ) {
                 Column {
                     Text(
-                        text = stringResource(R.string.puzzle_top_bar_title),
+                        text = stringResource(FoundationR.string.puzzle_top_bar_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = Color.White
                     )
                     Text(
-                        text = stringResource(R.string.puzzle_level_progress, level, maxLevel),
+                        text = stringResource(FoundationR.string.puzzle_level_progress, level, maxLevel),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSubtle
                     )
@@ -1280,7 +1408,7 @@ private fun PuzzleTopBar(
                 // Expose the remaining duration to assistive technology, too; the chip is
                 // intentionally non-interactive, so it must not read as a button.
                 val timerText = formatTime(remainingSec)
-                val timerDescription = stringResource(R.string.puzzle_timer_desc, timerText)
+                val timerDescription = stringResource(FoundationR.string.puzzle_timer_desc, timerText)
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = Color.Transparent,
@@ -1298,7 +1426,7 @@ private fun PuzzleTopBar(
             }
 
             Text(
-                stringResource(R.string.puzzle_piece_progress, placedCount, totalPieces),
+                stringResource(FoundationR.string.puzzle_piece_progress, placedCount, totalPieces),
                 style = MaterialTheme.typography.labelMedium,
                 color = TextSubtle
             )
@@ -1315,8 +1443,8 @@ private fun PuzzleTopBar(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                PuzzleStatCard(stringResource(R.string.puzzle_stat_moves), moves.toString(), Modifier.weight(1f))
-                PuzzleStatCard(stringResource(R.string.puzzle_stat_score), score.toString(), Modifier.weight(1f))
+                PuzzleStatCard(stringResource(FoundationR.string.puzzle_stat_moves), moves.toString(), Modifier.weight(1f))
+                PuzzleStatCard(stringResource(FoundationR.string.puzzle_stat_score), score.toString(), Modifier.weight(1f))
             }
         }
     }
@@ -1343,7 +1471,7 @@ private fun PuzzleLevelImageStatus(
             when (load) {
                 is PuzzleImageLoadState.Failed -> {
                     Text(
-                        text = stringResource(R.string.puzzle_load_failed),
+                        text = stringResource(FoundationR.string.puzzle_load_failed),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White
                     )
@@ -1359,14 +1487,14 @@ private fun PuzzleLevelImageStatus(
                             contentColor = AccentGreen
                         )
                     ) {
-                        Text(stringResource(R.string.puzzle_retry))
+                        Text(stringResource(FoundationR.string.puzzle_retry))
                     }
                 }
 
                 else -> {
                     CircularProgressIndicator(color = AccentGreen)
                     Text(
-                        text = stringResource(R.string.puzzle_loading),
+                        text = stringResource(FoundationR.string.puzzle_loading),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSubtle
                     )
@@ -1450,15 +1578,16 @@ internal fun createPuzzlePieces(
     gridSize: Int,
     boardSizePx: Float,
     level: Int,
-    playAreaHeightPx: Float = boardSizePx
+    playAreaHeightPx: Float = boardSizePx,
+    trayWidthPx: Float = boardSizePx
 ): List<PuzzlePieceState> {
     val pieceSize = boardSizePx / gridSize
-    val trayTop = (boardSizePx + pieceSize * 0.16f).coerceAtMost(playAreaHeightPx - pieceSize)
-    val trayHeight = (playAreaHeightPx - trayTop).coerceAtLeast(pieceSize)
+    val trayHeight = (playAreaHeightPx - boardSizePx).coerceAtLeast(1f)
+    val trayTop = boardSizePx
+    val trayRowHeight = trayHeight / gridSize
     val trayColumns = gridSize.coerceAtLeast(1)
-    val trayRows = ceil((gridSize * gridSize) / trayColumns.toFloat()).roundToInt().coerceAtLeast(1)
-    val horizontalStep = if (trayColumns == 1) 0f else (boardSizePx - pieceSize) / (trayColumns - 1)
-    val verticalStep = if (trayRows == 1) 0f else (trayHeight - pieceSize) / (trayRows - 1)
+    val cellWidth = trayWidthPx / trayColumns
+    val trayPieceSize = minOf(pieceSize * 0.82f, trayRowHeight * 0.82f, cellWidth * 0.82f)
     val trayOrder = (0 until gridSize * gridSize).shuffled(Random(level * 31 + gridSize))
     return List(gridSize * gridSize) { index ->
         val row = index / gridSize
@@ -1466,24 +1595,15 @@ internal fun createPuzzlePieces(
         val trayIndex = trayOrder[index]
         val trayCol = trayIndex % trayColumns
         val trayRow = trayIndex / trayColumns
-        val rowNudge = if ((trayRow + level) % 2 == 0) pieceSize * 0.08f else -pieceSize * 0.08f
         PuzzlePieceState(
             id = index + 1,
             row = row,
             col = col,
-            x = (trayCol * horizontalStep + rowNudge).coerceIn(0f, boardSizePx - pieceSize),
-            y = (trayTop + trayRow * verticalStep).coerceIn(0f, playAreaHeightPx - pieceSize),
+            x = trayCol * cellWidth + (cellWidth - trayPieceSize) / 2f,
+            y = trayTop + trayRow * trayRowHeight + (trayRowHeight - trayPieceSize) / 2f,
             snapped = false,
             zIndex = index
         )
-    }.let { pieces ->
-        if (pieces.all { it.isNearTarget(gridSize, boardSizePx) }) {
-            pieces.mapIndexed { index, piece ->
-                if (index == pieces.lastIndex) piece.copy(x = 0f, y = 0f) else piece
-            }
-        } else {
-            pieces
-        }
     }
 }
 
@@ -1493,13 +1613,14 @@ internal fun dragPuzzlePiece(
     delta: Offset,
     boardSizePx: Float,
     gridSize: Int,
-    playAreaHeightPx: Float = boardSizePx
+    playAreaHeightPx: Float = boardSizePx,
+    playAreaWidthPx: Float = boardSizePx
 ): List<PuzzlePieceState> {
     val pieceSize = boardSizePx / gridSize
     return pieces.map { piece ->
         if (piece.id == pieceId && !piece.snapped) {
             piece.copy(
-                x = (piece.x + delta.x).coerceIn(0f, boardSizePx - pieceSize),
+                x = (piece.x + delta.x).coerceIn(0f, playAreaWidthPx - pieceSize),
                 y = (piece.y + delta.y).coerceIn(0f, playAreaHeightPx - pieceSize)
             )
         } else {
@@ -1517,15 +1638,16 @@ internal fun snapPuzzlePiece(
     pieces: List<PuzzlePieceState>,
     pieceId: Int,
     gridSize: Int,
-    boardSizePx: Float
+    boardSizePx: Float,
+    boardLeftPx: Float = 0f
 ): SnapResult {
     var didSnap = false
     val updated = pieces.map { piece ->
-        if (piece.id == pieceId && !piece.snapped && piece.isNearTarget(gridSize, boardSizePx)) {
+        if (piece.id == pieceId && !piece.snapped && piece.isNearTarget(gridSize, boardSizePx, boardLeftPx)) {
             didSnap = true
             val pieceSize = boardSizePx / gridSize
             piece.copy(
-                x = piece.col * pieceSize,
+                x = boardLeftPx + piece.col * pieceSize,
                 y = piece.row * pieceSize,
                 snapped = true
             )
@@ -1555,10 +1677,10 @@ internal fun hasPieceMoved(before: PuzzlePieceState, after: PuzzlePieceState): B
         before.snapped != after.snapped
 }
 
-private fun PuzzlePieceState.isNearTarget(gridSize: Int, boardSizePx: Float): Boolean {
+private fun PuzzlePieceState.isNearTarget(gridSize: Int, boardSizePx: Float, boardLeftPx: Float = 0f): Boolean {
     val pieceSize = boardSizePx / gridSize
     val snapThreshold = pieceSize * 0.38f
-    return abs(x - col * pieceSize) <= snapThreshold &&
+    return abs(x - (boardLeftPx + col * pieceSize)) <= snapThreshold &&
         abs(y - row * pieceSize) <= snapThreshold
 }
 

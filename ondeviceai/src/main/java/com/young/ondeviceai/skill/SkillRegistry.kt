@@ -1,9 +1,10 @@
 package com.young.ondeviceai.skill
 
+import com.young.foundation.AppLog
+
 import android.content.Context
 import com.young.ondeviceai.skill.flashlight.FlashlightSkill
 import com.young.ondeviceai.skill.qrcode.QrCodeSkill
-import com.young.ondeviceai.utils.AiLog
 
 /**
  * The skills this build ships. One entry per SKILL.md; the chat screen renders a
@@ -26,7 +27,7 @@ class SkillRegistry(val all: List<ChatSkill>) {
         private inline fun load(id: String, create: () -> ChatSkill): ChatSkill? =
             runCatching { create() }.onFailure { error ->
                 // Class name only: the asset text is domain knowledge, not user data.
-                AiLog.w("AiSkill", "skill=$id skipped " + error.javaClass.simpleName)
+                AppLog.w("AiSkill", "skill=$id skipped " + error.javaClass.simpleName)
             }.getOrNull()
     }
 }

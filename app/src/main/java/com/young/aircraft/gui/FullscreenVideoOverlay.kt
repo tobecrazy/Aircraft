@@ -1,5 +1,9 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.AppLog
+
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.view.TextureView
@@ -53,7 +57,6 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.young.aircraft.R
-import com.young.aircraft.utils.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -276,7 +279,7 @@ private fun FullscreenAssetVideoOverlay(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = stringResource(R.string.tutorial_video_skip),
+                    text = stringResource(FoundationR.string.tutorial_video_skip),
                     color = accent,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,

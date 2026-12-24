@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
@@ -199,12 +201,12 @@ private fun PdfReaderScreen(viewModel: PdfViewModel, onBack: () -> Unit) {
         PdfHeader(
             title = if (pageCount > 0) {
                 stringResource(
-                    R.string.pdf_reader_page_counter,
+                    FoundationR.string.pdf_reader_page_counter,
                     currentPage + 1,
                     pageCount
                 )
             } else {
-                stringResource(R.string.pdf_reader_title)
+                stringResource(FoundationR.string.pdf_reader_title)
             },
             onBack = onBack,
             onOpen = { picker.launch(arrayOf("application/pdf")) }
@@ -215,8 +217,8 @@ private fun PdfReaderScreen(viewModel: PdfViewModel, onBack: () -> Unit) {
             // Both empty and error states offer the picker; an error must not dead-end the screen.
             else -> MessagePane(
                 text = stringResource(
-                    if (errorRes != null) R.string.pdf_reader_error_invalid
-                    else R.string.pdf_reader_empty_hint
+                    if (errorRes != null) FoundationR.string.pdf_reader_error_invalid
+                    else FoundationR.string.pdf_reader_empty_hint
                 ),
                 onPickFile = { picker.launch(arrayOf("application/pdf")) }
             )
@@ -252,7 +254,7 @@ private fun MessagePane(text: String, onPickFile: () -> Unit) {
                 .testTag("btn_pick_pdf")
         ) {
             Text(
-                text = stringResource(R.string.pdf_reader_choose_file),
+                text = stringResource(FoundationR.string.pdf_reader_choose_file),
                 color = AccentGreen,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
@@ -403,7 +405,7 @@ private fun PdfPage(index: Int, widthPx: Int, viewModel: PdfViewModel) {
         bitmap?.let { page ->
             Image(
                 bitmap = page.asImageBitmap(),
-                contentDescription = stringResource(R.string.pdf_reader_page_desc, index + 1),
+                contentDescription = stringResource(FoundationR.string.pdf_reader_page_desc, index + 1),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.FillWidth
             )
@@ -423,7 +425,7 @@ private fun PdfHeader(title: String, onBack: () -> Unit, onOpen: () -> Unit) {
         IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
             Icon(
                 painter = painterResource(R.drawable.ic_header_back),
-                contentDescription = stringResource(R.string.history_cancel),
+                contentDescription = stringResource(FoundationR.string.history_cancel),
                 tint = AccentGreen
             )
         }
@@ -450,7 +452,7 @@ private fun PdfHeader(title: String, onBack: () -> Unit, onOpen: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = stringResource(R.string.pdf_reader_open),
+                text = stringResource(FoundationR.string.pdf_reader_open),
                 color = AccentGreen,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,

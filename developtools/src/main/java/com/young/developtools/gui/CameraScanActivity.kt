@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -123,7 +125,7 @@ class CameraScanActivity : BaseAircraftActivity() {
         if (granted) {
             viewModel.resetScan()
         } else {
-            viewModel.setError(R.string.qr_code_tool_camera_permission_denied)
+            viewModel.setError(FoundationR.string.qr_code_tool_camera_permission_denied)
         }
     }
 
@@ -158,13 +160,13 @@ class CameraScanActivity : BaseAircraftActivity() {
                     hasCameraPermission = hasCameraPermission,
                     analyzer = objectAnalyzer,
                     onBarcodeDetected = viewModel::onBarcodeDetected,
-                    onCameraError = { viewModel.setError(R.string.qr_code_tool_camera_error) },
+                    onCameraError = { viewModel.setError(FoundationR.string.qr_code_tool_camera_error) },
                     onSwitchLens = viewModel::toggleLens,
                     onLensUnavailable = {
                         viewModel.useRearLens()
                         ThemedMessage.makeText(
                             this,
-                            R.string.camera_scan_front_unavailable,
+                            FoundationR.string.camera_scan_front_unavailable,
                             ThemedMessage.LENGTH_SHORT
                         ).show()
                     },
@@ -206,7 +208,7 @@ class CameraScanActivity : BaseAircraftActivity() {
     private fun copyScanResult(result: String) {
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("QR Result", result))
-        ThemedMessage.makeText(this, R.string.qr_code_tool_copied, ThemedMessage.LENGTH_SHORT).show()
+        ThemedMessage.makeText(this, FoundationR.string.qr_code_tool_copied, ThemedMessage.LENGTH_SHORT).show()
     }
 }
 
@@ -292,7 +294,7 @@ private fun CameraScanScreen(
                 uiState.result == null
             ) {
                 Text(
-                    text = stringResource(R.string.qr_code_tool_scan_hint),
+                    text = stringResource(FoundationR.string.qr_code_tool_scan_hint),
                     color = TextSubtle,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
@@ -306,9 +308,9 @@ private fun CameraScanScreen(
                 ErrorCard(
                     message = stringResource(res),
                     primaryText = if (hasCameraPermission) {
-                        stringResource(R.string.camera_scan_retry)
+                        stringResource(FoundationR.string.camera_scan_retry)
                     } else {
-                        stringResource(R.string.camera_scan_open_settings)
+                        stringResource(FoundationR.string.camera_scan_open_settings)
                     },
                     // Retry clears the error so the preview rebinds; it must not
                     // re-request the camera permission the user already granted.
@@ -318,8 +320,8 @@ private fun CameraScanScreen(
 
             if (!hasCameraPermission && uiState.errorRes == null) {
                 ErrorCard(
-                    message = stringResource(R.string.camera_scan_permission_hint),
-                    primaryText = stringResource(R.string.camera_scan_grant),
+                    message = stringResource(FoundationR.string.camera_scan_permission_hint),
+                    primaryText = stringResource(FoundationR.string.camera_scan_grant),
                     onPrimary = onGrantPermission
                 )
             }
@@ -388,7 +390,7 @@ private fun CameraScanHeader(
     onSwitchLens: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val backDescription = stringResource(R.string.camera_scan_back)
+    val backDescription = stringResource(FoundationR.string.camera_scan_back)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -407,7 +409,7 @@ private fun CameraScanHeader(
             )
         }
         Text(
-            text = stringResource(R.string.camera_scan_title),
+            text = stringResource(FoundationR.string.camera_scan_title),
             color = AccentGreen,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
@@ -420,14 +422,14 @@ private fun CameraScanHeader(
         )
         if (showLensSwitch) {
             val switchLabel = if (lens == ScanLens.BACK) {
-                stringResource(R.string.camera_scan_front)
+                stringResource(FoundationR.string.camera_scan_front)
             } else {
-                stringResource(R.string.camera_scan_rear)
+                stringResource(FoundationR.string.camera_scan_rear)
             }
             val switchDescription = if (lens == ScanLens.BACK) {
-                stringResource(R.string.camera_scan_switch_to_front)
+                stringResource(FoundationR.string.camera_scan_switch_to_front)
             } else {
-                stringResource(R.string.camera_scan_switch_to_rear)
+                stringResource(FoundationR.string.camera_scan_switch_to_rear)
             }
             // Use a content-sized clickable Row rather than IconButton: IconButton
             // forces a 48dp box that is too narrow for the glyph plus the label, which
@@ -477,12 +479,12 @@ private fun ModeToggle(
         horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         ModeChip(
-            text = stringResource(R.string.camera_scan_mode_qr),
+            text = stringResource(FoundationR.string.camera_scan_mode_qr),
             selected = mode == ScanMode.QR,
             tag = "btn_mode_qr"
         ) { onModeChange(ScanMode.QR) }
         ModeChip(
-            text = stringResource(R.string.camera_scan_mode_object),
+            text = stringResource(FoundationR.string.camera_scan_mode_object),
             selected = mode == ScanMode.OBJECT,
             tag = "btn_mode_object"
         ) { onModeChange(ScanMode.OBJECT) }
@@ -687,7 +689,7 @@ private fun ObjectStatusCard(
     state.errorRes?.let { res ->
         ErrorCard(
             message = stringResource(res),
-            primaryText = stringResource(R.string.camera_scan_retry),
+            primaryText = stringResource(FoundationR.string.camera_scan_retry),
             onPrimary = onRetry
         )
         return
@@ -702,7 +704,7 @@ private fun ObjectStatusCard(
     ) {
         if (state.loading) {
             Text(
-                text = stringResource(R.string.camera_scan_object_loading),
+                text = stringResource(FoundationR.string.camera_scan_object_loading),
                 color = TextSubtle,
                 fontSize = 13.sp,
                 fontFamily = FontFamily.Monospace,
@@ -716,10 +718,10 @@ private fun ObjectStatusCard(
         ) {
             Text(
                 text = if (state.detections.isEmpty()) {
-                    stringResource(R.string.camera_scan_object_empty)
+                    stringResource(FoundationR.string.camera_scan_object_empty)
                 } else {
                     stringResource(
-                        R.string.camera_scan_object_stats,
+                        FoundationR.string.camera_scan_object_stats,
                         state.detections.size,
                         state.fps,
                         state.inferenceMs
@@ -743,9 +745,9 @@ private fun ObjectStatusCard(
                 Text(
                     text = stringResource(
                         if (state.paused) {
-                            R.string.camera_scan_object_resume
+                            FoundationR.string.camera_scan_object_resume
                         } else {
-                            R.string.camera_scan_object_pause
+                            FoundationR.string.camera_scan_object_pause
                         }
                     ),
                     fontSize = 12.sp
@@ -753,7 +755,7 @@ private fun ObjectStatusCard(
             }
         }
         Text(
-            text = stringResource(R.string.camera_scan_object_threshold, state.confidenceThreshold),
+            text = stringResource(FoundationR.string.camera_scan_object_threshold, state.confidenceThreshold),
             color = TextSubtle,
             fontSize = 11.sp,
             fontFamily = FontFamily.Monospace
@@ -773,7 +775,7 @@ private fun ObjectStatusCard(
             )
         )
         Text(
-            text = stringResource(R.string.camera_scan_object_hint),
+            text = stringResource(FoundationR.string.camera_scan_object_hint),
             color = TextSubtle,
             fontSize = 11.sp,
             fontFamily = FontFamily.Monospace
@@ -830,7 +832,7 @@ private fun ResultCard(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = stringResource(R.string.qr_code_tool_scan_result_label),
+            text = stringResource(FoundationR.string.qr_code_tool_scan_result_label),
             color = AccentGreen.copy(alpha = 0.6f),
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
@@ -858,7 +860,7 @@ private fun ResultCard(
                     contentColor = BackgroundDark
                 )
             ) {
-                Text(stringResource(R.string.qr_code_tool_copy_result), fontSize = 13.sp)
+                Text(stringResource(FoundationR.string.qr_code_tool_copy_result), fontSize = 13.sp)
             }
             Button(
                 onClick = onRescan,
@@ -871,7 +873,7 @@ private fun ResultCard(
                     contentColor = AccentGreen
                 )
             ) {
-                Text(stringResource(R.string.camera_scan_rescan), fontSize = 13.sp)
+                Text(stringResource(FoundationR.string.camera_scan_rescan), fontSize = 13.sp)
             }
         }
     }

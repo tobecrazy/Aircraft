@@ -1,5 +1,7 @@
 package com.young.ondeviceai.viewmodel
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
@@ -102,7 +104,7 @@ class OnDeviceAiSettingsViewModel(
                     verifying = it.verifying - model.fileName,
                     message = if (state == ModelChecksumState.OUTDATED) {
                         AiSettingsMessage(
-                            R.string.ai_model_settings_outdated_alert,
+                            FoundationR.string.ai_model_settings_outdated_alert,
                             model.fileName.removeSuffix(".litertlm")
                         )
                     } else {
@@ -172,9 +174,9 @@ class OnDeviceAiSettingsViewModel(
                 it.copy(
                     isSwitching = false,
                     message = if (switched) {
-                        AiSettingsMessage(R.string.ai_model_settings_switched, fileName.removeSuffix(".litertlm"))
+                        AiSettingsMessage(FoundationR.string.ai_model_settings_switched, fileName.removeSuffix(".litertlm"))
                     } else {
-                        AiSettingsMessage(R.string.ai_model_settings_switch_failed)
+                        AiSettingsMessage(FoundationR.string.ai_model_settings_switch_failed)
                     },
                 )
             }
@@ -195,7 +197,7 @@ class OnDeviceAiSettingsViewModel(
             _uiState.update {
                 it.copy(
                     message = AiSettingsMessage(
-                        if (deleted) R.string.ai_model_settings_deleted else R.string.ai_model_settings_delete_failed
+                        if (deleted) FoundationR.string.ai_model_settings_deleted else FoundationR.string.ai_model_settings_delete_failed
                     )
                 )
             }
@@ -217,8 +219,8 @@ class OnDeviceAiSettingsViewModel(
             _uiState.update {
                 it.copy(
                     message = AiSettingsMessage(
-                        if (cleared) R.string.ai_model_settings_cache_cleared
-                        else R.string.ai_model_settings_cache_clear_failed
+                        if (cleared) FoundationR.string.ai_model_settings_cache_cleared
+                        else FoundationR.string.ai_model_settings_cache_clear_failed
                     )
                 )
             }
@@ -245,21 +247,21 @@ class OnDeviceAiSettingsViewModel(
 }
 
 internal fun ModelImportResult.downloadMessageRes(): Int = when (this) {
-    ModelImportResult.SUCCESS -> R.string.ai_model_settings_download_done
-    ModelImportResult.ALREADY_INSTALLED -> R.string.ai_model_settings_import_kept
-    ModelImportResult.UNSUPPORTED_FILE -> R.string.ai_model_settings_import_unsupported
-    ModelImportResult.INVALID_MODEL -> R.string.ai_model_settings_download_invalid
-    ModelImportResult.NO_SPACE -> R.string.ai_model_settings_download_no_space
-    ModelImportResult.FAILED -> R.string.ai_model_settings_download_failed
-    ModelImportResult.CHECKSUM_MISMATCH -> R.string.ai_model_settings_checksum_mismatch
+    ModelImportResult.SUCCESS -> FoundationR.string.ai_model_settings_download_done
+    ModelImportResult.ALREADY_INSTALLED -> FoundationR.string.ai_model_settings_import_kept
+    ModelImportResult.UNSUPPORTED_FILE -> FoundationR.string.ai_model_settings_import_unsupported
+    ModelImportResult.INVALID_MODEL -> FoundationR.string.ai_model_settings_download_invalid
+    ModelImportResult.NO_SPACE -> FoundationR.string.ai_model_settings_download_no_space
+    ModelImportResult.FAILED -> FoundationR.string.ai_model_settings_download_failed
+    ModelImportResult.CHECKSUM_MISMATCH -> FoundationR.string.ai_model_settings_checksum_mismatch
 }
 
 internal fun ModelImportResult.messageRes(): Int = when (this) {
-    ModelImportResult.SUCCESS -> R.string.ai_model_settings_import_done
-    ModelImportResult.ALREADY_INSTALLED -> R.string.ai_model_settings_import_kept
-    ModelImportResult.UNSUPPORTED_FILE -> R.string.ai_model_settings_import_unsupported
-    ModelImportResult.INVALID_MODEL -> R.string.ai_model_settings_import_invalid
-    ModelImportResult.NO_SPACE -> R.string.ai_model_settings_import_no_space
-    ModelImportResult.FAILED -> R.string.ai_model_settings_import_failed
-    ModelImportResult.CHECKSUM_MISMATCH -> R.string.ai_model_settings_checksum_mismatch
+    ModelImportResult.SUCCESS -> FoundationR.string.ai_model_settings_import_done
+    ModelImportResult.ALREADY_INSTALLED -> FoundationR.string.ai_model_settings_import_kept
+    ModelImportResult.UNSUPPORTED_FILE -> FoundationR.string.ai_model_settings_import_unsupported
+    ModelImportResult.INVALID_MODEL -> FoundationR.string.ai_model_settings_import_invalid
+    ModelImportResult.NO_SPACE -> FoundationR.string.ai_model_settings_import_no_space
+    ModelImportResult.FAILED -> FoundationR.string.ai_model_settings_import_failed
+    ModelImportResult.CHECKSUM_MISMATCH -> FoundationR.string.ai_model_settings_checksum_mismatch
 }

@@ -1,5 +1,7 @@
 package com.young.aircraft.ui
 
+import com.young.foundation.AppLog
+
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -12,7 +14,6 @@ import android.graphics.Shader
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.VibratorManager
-import com.young.aircraft.utils.AppLog
 import com.young.aircraft.utils.CrashReporter
 import android.view.KeyEvent
 import android.view.MotionEvent

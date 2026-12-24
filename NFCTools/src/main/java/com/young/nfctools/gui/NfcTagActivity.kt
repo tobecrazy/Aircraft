@@ -1,5 +1,7 @@
 package com.young.nfctools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -91,7 +93,7 @@ class NfcTagActivity : BaseNfcActivity() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, uri))
         } catch (ignored: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.nfc_tag_link_open_failed, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, FoundationR.string.nfc_tag_link_open_failed, Toast.LENGTH_SHORT).show()
         }
     }
 

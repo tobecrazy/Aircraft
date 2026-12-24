@@ -1,5 +1,7 @@
 package com.young.developtools.viewmodel
 
+import com.young.foundation.R as FoundationR
+
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
@@ -126,8 +128,8 @@ class PdfViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 .onFailure { error ->
                     _errorRes.value = when (error) {
-                        is SecurityException -> R.string.pdf_reader_error_no_permission
-                        else -> R.string.pdf_reader_error_invalid
+                        is SecurityException -> FoundationR.string.pdf_reader_error_no_permission
+                        else -> FoundationR.string.pdf_reader_error_invalid
                     }
                 }
         }

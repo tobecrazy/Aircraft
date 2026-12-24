@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
@@ -25,17 +27,17 @@ class LaunchActivityScreenTest {
             // The entrance animation runs on the real clock; polling tolerates it.
             assertTrue(
                 "hub title must render",
-                hub.waitForText(scenarioString(R.string.app_name).uppercase())
+                hub.waitForText(scenarioString(FoundationR.string.app_name).uppercase())
             )
-            assertTrue("jet hint must render", hub.waitForText(R.string.launch_jet_hint))
-            assertTrue("start action must be present", hub.waitForText(R.string.launch_start_mission))
+            assertTrue("jet hint must render", hub.waitForText(FoundationR.string.launch_jet_hint))
+            assertTrue("start action must be present", hub.waitForText(FoundationR.string.launch_start_mission))
         }
     }
 
     @Test
     fun hubSettingsActionOpensSettings() {
         withScreen(LaunchActivity::class.java) { hub ->
-            assertTrue("settings action must render", hub.waitForText(R.string.launch_jet_hint))
+            assertTrue("settings action must render", hub.waitForText(FoundationR.string.launch_jet_hint))
             assertTrue("settings action must be clickable", hub.clickTag("btn_settings"))
 
             val settings = awaitResumed(SettingsActivity::class.java, timeoutMs = 60_000)
@@ -52,7 +54,7 @@ class LaunchActivityScreenTest {
             .putBoolean(SettingsRepository.KEY_TUTORIAL_VIDEO_SHOWN, true)
             .commit()
         withScreen(LaunchActivity::class.java) { hub ->
-            assertTrue("start action must render", hub.waitForText(R.string.launch_start_mission))
+            assertTrue("start action must render", hub.waitForText(FoundationR.string.launch_start_mission))
 
             // A stored save opens the resume dialog first; both paths lead into
             // MainActivity, so pick whichever action the hub is offering.

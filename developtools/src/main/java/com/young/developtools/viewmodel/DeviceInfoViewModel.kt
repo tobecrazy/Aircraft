@@ -1,5 +1,7 @@
 package com.young.developtools.viewmodel
 
+import com.young.foundation.R as FoundationR
+
 import android.app.ActivityManager
 import android.content.Context
 import android.net.ConnectivityManager
@@ -102,25 +104,25 @@ class DeviceInfoViewModel(
 
         return DeviceStaticInfo(
             deviceModel = appContext.getString(
-                R.string.device_info_fmt_device_model,
+                FoundationR.string.device_info_fmt_device_model,
                 Build.MANUFACTURER.uppercase(Locale.getDefault()),
                 Build.MODEL
             ),
             androidVersion = appContext.getString(
-                R.string.device_info_fmt_android,
+                FoundationR.string.device_info_fmt_android,
                 Build.VERSION.RELEASE,
                 Build.VERSION.SDK_INT
             ),
             cpuInfo = getCpuInfo(),
             screenResolution = appContext.getString(
-                R.string.device_info_fmt_resolution,
+                FoundationR.string.device_info_fmt_resolution,
                 dm.widthPixels,
                 dm.heightPixels,
                 dm.densityDpi
             ),
             bootTime = dateFormat.format(Date(bootTimeMillis)),
             appVersion = appContext.getString(
-                R.string.device_info_fmt_version,
+                FoundationR.string.device_info_fmt_version,
                 com.young.developtools.DevTools.hostVersionName(appContext)
             )
         )
@@ -208,9 +210,9 @@ class DeviceInfoViewModel(
                     ?.substringAfter(":")?.trim()
             }
             val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
-            appContext.getString(R.string.device_info_fmt_cpu_detail, hardware ?: Build.HARDWARE, cpuCores, abi)
+            appContext.getString(FoundationR.string.device_info_fmt_cpu_detail, hardware ?: Build.HARDWARE, cpuCores, abi)
         } catch (_: Exception) {
-            appContext.getString(R.string.device_info_fmt_cpu_detail, Build.HARDWARE, Runtime.getRuntime().availableProcessors(), "")
+            appContext.getString(FoundationR.string.device_info_fmt_cpu_detail, Build.HARDWARE, Runtime.getRuntime().availableProcessors(), "")
         }
     }
 
@@ -546,26 +548,26 @@ class DeviceInfoViewModel(
                     val rssi = info?.rssi ?: 0
                     val signalLevel = WifiManager.calculateSignalLevel(rssi, 5)
                     detail = if (ssid.isNotEmpty() && ssid != "<unknown ssid>") {
-                        appContext.getString(R.string.device_info_net_wifi_detail_ext, ssid, linkSpeed, rssi, signalLevel)
+                        appContext.getString(FoundationR.string.device_info_net_wifi_detail_ext, ssid, linkSpeed, rssi, signalLevel)
                     } else {
-                        appContext.getString(R.string.device_info_net_connected_speed, linkSpeed)
+                        appContext.getString(FoundationR.string.device_info_net_connected_speed, linkSpeed)
                     }
                 }
                 caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> {
                     type = NetworkType.CELLULAR
                     val downstream = caps.linkDownstreamBandwidthKbps
                     detail = if (downstream > 0)
-                        appContext.getString(R.string.device_info_net_cellular_speed, downstream / 1000)
+                        appContext.getString(FoundationR.string.device_info_net_cellular_speed, downstream / 1000)
                     else
-                        appContext.getString(R.string.device_info_net_mobile_data)
+                        appContext.getString(FoundationR.string.device_info_net_mobile_data)
                 }
                 caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> {
                     type = NetworkType.ETHERNET
-                    detail = appContext.getString(R.string.device_info_net_wired)
+                    detail = appContext.getString(FoundationR.string.device_info_net_wired)
                 }
                 else -> {
                     type = NetworkType.OTHER
-                    detail = appContext.getString(R.string.device_info_net_connected)
+                    detail = appContext.getString(FoundationR.string.device_info_net_connected)
                 }
             }
 
@@ -640,19 +642,19 @@ class DeviceInfoViewModel(
                 String.format(Locale.getDefault(), "%02d:%02d:%02d", h, mm, ss)
             }
             totalDays < 30 -> {
-                appContext.getString(R.string.device_info_fmt_uptime_day_hms, totalDays, hh, mm, ss)
+                appContext.getString(FoundationR.string.device_info_fmt_uptime_day_hms, totalDays, hh, mm, ss)
             }
             totalDays < 365 -> {
                 val months = totalDays / 30
                 val days = totalDays % 30
-                appContext.getString(R.string.device_info_fmt_uptime_month, months, days, hh, mm, ss)
+                appContext.getString(FoundationR.string.device_info_fmt_uptime_month, months, days, hh, mm, ss)
             }
             else -> {
                 val years = totalDays / 365
                 val remainDays = totalDays % 365
                 val months = remainDays / 30
                 val days = remainDays % 30
-                appContext.getString(R.string.device_info_fmt_uptime_year, years, months, days, hh, mm, ss)
+                appContext.getString(FoundationR.string.device_info_fmt_uptime_year, years, months, days, hh, mm, ss)
             }
         }
     }

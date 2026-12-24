@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
@@ -156,20 +158,20 @@ private fun AboutMeScreen(
                 )
             }
             item {
-                SectionHeader(title = stringResource(R.string.about_me_developer_section_title))
+                SectionHeader(title = stringResource(FoundationR.string.about_me_developer_section_title))
             }
             item {
                 NarrativeCard(
-                    title = stringResource(R.string.about_me_summary),
+                    title = stringResource(FoundationR.string.about_me_summary),
                     paragraphs = developerParagraphs
                 )
             }
             item {
-                SectionHeader(title = stringResource(R.string.about_me_project_section_title))
+                SectionHeader(title = stringResource(FoundationR.string.about_me_project_section_title))
             }
             item {
                 ProjectNarrativeCard(
-                    title = stringResource(R.string.about_aircraft_title),
+                    title = stringResource(FoundationR.string.about_aircraft_title),
                     repoLine = repoLine,
                     paragraphs = projectParagraphs,
                     onOpenRepo = onOpenRepo
@@ -185,7 +187,7 @@ private fun AboutMeTopBar(onBack: () -> Unit) {
     CenterAlignedTopAppBar(
         title = {
             Text(
-                text = stringResource(R.string.about_me_title),
+                text = stringResource(FoundationR.string.about_me_title),
                 color = AccentGreen,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
@@ -197,7 +199,7 @@ private fun AboutMeTopBar(onBack: () -> Unit) {
             IconButton(onClick = onBack) {
                 Icon(
                     painter = painterResource(R.drawable.ic_header_back),
-                    contentDescription = stringResource(R.string.history_back),
+                    contentDescription = stringResource(FoundationR.string.history_back),
                     tint = AccentGreen
                 )
             }
@@ -292,10 +294,10 @@ private fun HeroTextPanel(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        HeroChip(text = stringResource(R.string.app_name))
+        HeroChip(text = stringResource(FoundationR.string.app_name))
 
         Text(
-            text = stringResource(R.string.about_me_title),
+            text = stringResource(FoundationR.string.about_me_title),
             color = Color.White,
             fontSize = 28.sp,
             lineHeight = 32.sp,
@@ -304,7 +306,7 @@ private fun HeroTextPanel(
         )
 
         Text(
-            text = stringResource(R.string.about_me_summary),
+            text = stringResource(FoundationR.string.about_me_summary),
             color = TextBody,
             fontSize = 14.sp,
             lineHeight = 22.sp,
@@ -315,8 +317,8 @@ private fun HeroTextPanel(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            HeroChip(text = stringResource(R.string.about_github_label), accent = true)
-            HeroChip(text = stringResource(R.string.about_aircraft_title))
+            HeroChip(text = stringResource(FoundationR.string.about_github_label), accent = true)
+            HeroChip(text = stringResource(FoundationR.string.about_aircraft_title))
         }
 
         Button(
@@ -330,7 +332,7 @@ private fun HeroTextPanel(
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
         ) {
             Text(
-                text = stringResource(R.string.about_github_label),
+                text = stringResource(FoundationR.string.about_github_label),
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.15.sp
@@ -393,7 +395,7 @@ private fun HeroImagePanel(
                 .data(PROFILE_IMAGE_URL)
                 .crossfade(true)
                 .build(),
-            contentDescription = stringResource(R.string.about_me_profile_content_description),
+            contentDescription = stringResource(FoundationR.string.about_me_profile_content_description),
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1.15f)
@@ -506,7 +508,7 @@ private fun ProjectNarrativeCard(
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.about_github_label),
+                    text = stringResource(FoundationR.string.about_github_label),
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold
                 )

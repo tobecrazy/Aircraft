@@ -1,9 +1,10 @@
 package com.young.aircraft.utils
 
+import com.young.foundation.AppLog
+
 import android.app.Application
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,14 +33,17 @@ class AppLogTest {
     }
 
     @Test
-    fun `disabled switch silences every level`() {
+    fun `disabled switch keeps error logs and silences other levels`() {
         AppLog.i(tag, "info")
         AppLog.d(tag) { "debug" }
         AppLog.w(tag, "warn")
         AppLog.e(tag, "error", IOException("boom"))
         AppLog.v(tag, "verbose")
 
-        assertTrue(ShadowLog.getLogsForTag(tag).isEmpty())
+        val logged = ShadowLog.getLogsForTag(tag)
+        assertEquals(listOf("error"), logged.map { it.msg })
+        assertEquals(android.util.Log.ERROR, logged.single().type)
+        assertEquals("boom", logged.single().throwable?.message)
     }
 
     @Test

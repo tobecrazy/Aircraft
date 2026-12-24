@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -118,7 +120,7 @@ class FlashlightActivity : BaseAircraftActivity() {
     ) { granted ->
         hasCameraPermission = granted
         if (!granted) {
-            ThemedMessage.makeText(this, R.string.flashlight_permission_denied, ThemedMessage.LENGTH_SHORT).show()
+            ThemedMessage.makeText(this, FoundationR.string.flashlight_permission_denied, ThemedMessage.LENGTH_SHORT).show()
         }
     }
 
@@ -262,7 +264,7 @@ private fun FlashlightScreen(
                 title = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = stringResource(R.string.flashlight_title),
+                            text = stringResource(FoundationR.string.flashlight_title),
                             color = AccentGreen,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
@@ -271,8 +273,8 @@ private fun FlashlightScreen(
                         )
                         Text(
                             text = stringResource(
-                                if (uiState.isFlashAvailable) R.string.flashlight_available
-                                else R.string.flashlight_unavailable
+                                if (uiState.isFlashAvailable) FoundationR.string.flashlight_available
+                                else FoundationR.string.flashlight_unavailable
                             ),
                             color = TextSubtle,
                             fontSize = 10.sp,
@@ -284,7 +286,7 @@ private fun FlashlightScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_header_back),
-                            contentDescription = stringResource(R.string.history_back),
+                            contentDescription = stringResource(FoundationR.string.history_back),
                             tint = AccentGreen
                         )
                     }
@@ -385,8 +387,8 @@ private fun FlashStatusPanel(
                 )
                 Text(
                     text = stringResource(
-                        if (uiState.isFlashAvailable) R.string.flashlight_available
-                        else R.string.flashlight_unavailable
+                        if (uiState.isFlashAvailable) FoundationR.string.flashlight_available
+                        else FoundationR.string.flashlight_unavailable
                     ),
                     modifier = Modifier
                         .weight(1f)
@@ -399,7 +401,7 @@ private fun FlashStatusPanel(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = stringResource(R.string.flashlight_percent, (uiState.brightnessLevel * 100).roundToInt()),
+                    text = stringResource(FoundationR.string.flashlight_percent, (uiState.brightnessLevel * 100).roundToInt()),
                     color = TextSubtle,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -413,13 +415,13 @@ private fun FlashStatusPanel(
             ) {
                 StatusPill(
                     label = stringResource(
-                        if (uiState.isOn) R.string.flashlight_toggle_on else R.string.flashlight_toggle_off
+                        if (uiState.isOn) FoundationR.string.flashlight_toggle_on else FoundationR.string.flashlight_toggle_off
                     ),
                     active = uiState.isOn,
                     modifier = Modifier.weight(1f)
                 )
                 StatusPill(
-                    label = stringResource(R.string.flashlight_sos_button),
+                    label = stringResource(FoundationR.string.flashlight_sos_button),
                     active = uiState.isSosMode,
                     modifier = Modifier.weight(1f)
                 )
@@ -430,16 +432,16 @@ private fun FlashStatusPanel(
             ) {
                 StatusPill(
                     label = stringResource(
-                        if (hasCameraPermission) R.string.flashlight_permission_ready
-                        else R.string.flashlight_permission_title
+                        if (hasCameraPermission) FoundationR.string.flashlight_permission_ready
+                        else FoundationR.string.flashlight_permission_title
                     ),
                     active = hasCameraPermission,
                     modifier = Modifier.weight(1f)
                 )
                 StatusPill(
                     label = stringResource(
-                        if (uiState.maxBrightnessLevel > 1) R.string.flashlight_brightness_multilevel
-                        else R.string.flashlight_brightness_binary
+                        if (uiState.maxBrightnessLevel > 1) FoundationR.string.flashlight_brightness_multilevel
+                        else FoundationR.string.flashlight_brightness_binary
                     ),
                     active = uiState.maxBrightnessLevel > 1,
                     modifier = Modifier.weight(1f)
@@ -571,8 +573,8 @@ internal fun TorchHero(
                 )
             }
             Text(
-                text = if (isSosMode) stringResource(R.string.flashlight_sos_button)
-                else stringResource(R.string.flashlight_toggle_title),
+                text = if (isSosMode) stringResource(FoundationR.string.flashlight_sos_button)
+                else stringResource(FoundationR.string.flashlight_toggle_title),
                 color = if (isOn) AccentGreen else TextSubtle,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -593,14 +595,14 @@ internal fun TorchHero(
 private fun PermissionCard(onRequestPermission: () -> Unit) {
     ControlCard(borderColor = FlashCritical.copy(alpha = 0.42f)) {
         Text(
-            text = stringResource(R.string.flashlight_permission_title),
+            text = stringResource(FoundationR.string.flashlight_permission_title),
             color = FlashCritical,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace
         )
         Text(
-            text = stringResource(R.string.flashlight_permission_message),
+            text = stringResource(FoundationR.string.flashlight_permission_message),
             color = TextSubtle,
             fontSize = 12.sp,
             fontFamily = FontFamily.Monospace,
@@ -614,7 +616,7 @@ private fun PermissionCard(onRequestPermission: () -> Unit) {
             shape = RoundedCornerShape(8.dp),
             colors = ButtonDefaults.buttonColors(containerColor = AccentGreen, contentColor = Color(0xFF07120D))
         ) {
-            Text(text = stringResource(R.string.flashlight_permission_button), fontFamily = FontFamily.Monospace)
+            Text(text = stringResource(FoundationR.string.flashlight_permission_button), fontFamily = FontFamily.Monospace)
         }
     }
 }
@@ -625,12 +627,12 @@ private fun ToggleCard(
     controlsEnabled: Boolean,
     onToggleFlashlight: (Boolean) -> Unit
 ) {
-    val torchLabel = stringResource(R.string.flashlight_toggle_title)
+    val torchLabel = stringResource(FoundationR.string.flashlight_toggle_title)
     ControlCard {
         SectionHeader(
-            title = stringResource(R.string.flashlight_toggle_title),
+            title = stringResource(FoundationR.string.flashlight_toggle_title),
             value = stringResource(
-                if (uiState.isOn) R.string.flashlight_toggle_on else R.string.flashlight_toggle_off
+                if (uiState.isOn) FoundationR.string.flashlight_toggle_on else FoundationR.string.flashlight_toggle_off
             )
         )
         Row(
@@ -641,7 +643,7 @@ private fun ToggleCard(
         ) {
             Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                 Text(
-                    text = stringResource(R.string.flashlight_summary),
+                    text = stringResource(FoundationR.string.flashlight_summary),
                     color = TextBright,
                     fontSize = 13.sp,
                     fontFamily = FontFamily.Monospace,
@@ -670,12 +672,12 @@ private fun SosCard(
 ) {
     // A bare Slider only reports a percentage; for a millisecond range that reads as
     // nonsense, so give it a name and the actual value.
-    val blinkLabel = stringResource(R.string.flashlight_blink_speed)
-    val blinkState = stringResource(R.string.flashlight_ms_per_unit, uiState.sosUnitMs.roundToInt())
+    val blinkLabel = stringResource(FoundationR.string.flashlight_blink_speed)
+    val blinkState = stringResource(FoundationR.string.flashlight_ms_per_unit, uiState.sosUnitMs.roundToInt())
     ControlCard {
         SectionHeader(
-            title = stringResource(R.string.flashlight_sos_title),
-            value = stringResource(R.string.flashlight_ms_per_unit, uiState.sosUnitMs.roundToInt())
+            title = stringResource(FoundationR.string.flashlight_sos_title),
+            value = stringResource(FoundationR.string.flashlight_ms_per_unit, uiState.sosUnitMs.roundToInt())
         )
         Row(
             modifier = Modifier
@@ -685,7 +687,7 @@ private fun SosCard(
         ) {
             Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                 Text(
-                    text = stringResource(R.string.flashlight_sos_summary),
+                    text = stringResource(FoundationR.string.flashlight_sos_summary),
                     color = TextSubtle,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
@@ -704,11 +706,11 @@ private fun SosCard(
                 ),
                 shape = RoundedCornerShape(8.dp)
             ) {
-                Text(text = stringResource(R.string.flashlight_sos_button), fontFamily = FontFamily.Monospace)
+                Text(text = stringResource(FoundationR.string.flashlight_sos_button), fontFamily = FontFamily.Monospace)
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
-        SliderTrackLabel(title = stringResource(R.string.flashlight_blink_speed))
+        SliderTrackLabel(title = stringResource(FoundationR.string.flashlight_blink_speed))
         Slider(
             value = uiState.sosUnitMs,
             enabled = controlsEnabled && uiState.isFlashAvailable,
@@ -729,9 +731,9 @@ private fun SosCard(
             )
         )
         Row(modifier = Modifier.fillMaxWidth()) {
-            Text(text = stringResource(R.string.flashlight_fast), color = TextSubtle, fontSize = 11.sp)
+            Text(text = stringResource(FoundationR.string.flashlight_fast), color = TextSubtle, fontSize = 11.sp)
             Spacer(modifier = Modifier.weight(1f))
-            Text(text = stringResource(R.string.flashlight_slow), color = TextSubtle, fontSize = 11.sp)
+            Text(text = stringResource(FoundationR.string.flashlight_slow), color = TextSubtle, fontSize = 11.sp)
         }
     }
 }
@@ -742,13 +744,13 @@ private fun BrightnessCard(
     controlsEnabled: Boolean,
     onBrightnessChange: (Float) -> Unit
 ) {
-    val brightnessLabel = stringResource(R.string.flashlight_brightness_title)
+    val brightnessLabel = stringResource(FoundationR.string.flashlight_brightness_title)
     val brightnessState =
-        stringResource(R.string.flashlight_percent, (uiState.brightnessLevel * 100).roundToInt())
+        stringResource(FoundationR.string.flashlight_percent, (uiState.brightnessLevel * 100).roundToInt())
     ControlCard {
         SectionHeader(
-            title = stringResource(R.string.flashlight_brightness_title),
-            value = stringResource(R.string.flashlight_percent, (uiState.brightnessLevel * 100).roundToInt())
+            title = stringResource(FoundationR.string.flashlight_brightness_title),
+            value = stringResource(FoundationR.string.flashlight_percent, (uiState.brightnessLevel * 100).roundToInt())
         )
         Slider(
             value = uiState.brightnessLevel,
@@ -770,7 +772,7 @@ private fun BrightnessCard(
         )
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || uiState.maxBrightnessLevel <= 1) {
             Text(
-                text = stringResource(R.string.flashlight_android_13_note),
+                text = stringResource(FoundationR.string.flashlight_android_13_note),
                 color = TextSubtle,
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
@@ -867,7 +869,7 @@ private fun BatteryOptimizationDialog(
         textContentColor = TextBright,
         title = {
             Text(
-                text = stringResource(R.string.flashlight_battery_prompt_title),
+                text = stringResource(FoundationR.string.flashlight_battery_prompt_title),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace
@@ -875,7 +877,7 @@ private fun BatteryOptimizationDialog(
         },
         text = {
             Text(
-                text = stringResource(R.string.flashlight_battery_prompt_message),
+                text = stringResource(FoundationR.string.flashlight_battery_prompt_message),
                 fontSize = 13.sp,
                 fontFamily = FontFamily.Monospace
             )
@@ -889,7 +891,7 @@ private fun BatteryOptimizationDialog(
                 )
             ) {
                 Text(
-                    text = stringResource(R.string.flashlight_battery_prompt_open),
+                    text = stringResource(FoundationR.string.flashlight_battery_prompt_open),
                     fontFamily = FontFamily.Monospace
                 )
             }
@@ -901,7 +903,7 @@ private fun BatteryOptimizationDialog(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TextSubtle)
             ) {
                 Text(
-                    text = stringResource(R.string.flashlight_battery_prompt_dismiss),
+                    text = stringResource(FoundationR.string.flashlight_battery_prompt_dismiss),
                     fontFamily = FontFamily.Monospace
                 )
             }

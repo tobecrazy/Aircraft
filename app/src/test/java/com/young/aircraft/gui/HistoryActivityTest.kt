@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Looper
@@ -89,16 +91,16 @@ class HistoryActivityTest {
                 drainAsyncWork()
                 val nodes = findAllNodes(root(activity))
 
-                assertTrue(nodes.any { it.displayText() == context.getString(R.string.history_no_records) })
-                assertTrue(nodes.any { it.displayText() == context.getString(R.string.history_empty_summary) })
+                assertTrue(nodes.any { it.displayText() == context.getString(FoundationR.string.history_no_records) })
+                assertTrue(nodes.any { it.displayText() == context.getString(FoundationR.string.history_empty_summary) })
                 assertTrue(
                     nodes.any {
-                        it.displayText() == context.getString(R.string.history_summary_record_count, 0)
+                        it.displayText() == context.getString(FoundationR.string.history_summary_record_count, 0)
                     }
                 )
                 assertTrue(
                     nodes.any {
-                        it.displayText() == context.getString(R.string.history_summary_best_score_empty)
+                        it.displayText() == context.getString(FoundationR.string.history_summary_best_score_empty)
                     }
                 )
             }
@@ -115,17 +117,17 @@ class HistoryActivityTest {
                 val texts = findAllNodes(root(activity)).mapNotNull { it.displayText() }
 
                 assertTrue("Ace Pilot" in texts)
-                assertTrue(context.getString(R.string.level, "10") in texts)
+                assertTrue(context.getString(FoundationR.string.level, "10") in texts)
                 assertTrue("12,345" in texts)
                 // Only the top record carries the gold TOP RECORD badge label.
-                assertTrue(context.getString(R.string.history_top_record_label) in texts)
-                assertTrue(context.getString(R.string.difficulty_easy) in texts)
-                assertTrue(context.getString(R.string.difficulty_normal) in texts)
+                assertTrue(context.getString(FoundationR.string.history_top_record_label) in texts)
+                assertTrue(context.getString(FoundationR.string.difficulty_easy) in texts)
+                assertTrue(context.getString(FoundationR.string.difficulty_normal) in texts)
                 assertTrue(
-                    context.getString(R.string.history_summary_with_top_pilot, "Ace Pilot", 10) in texts
+                    context.getString(FoundationR.string.history_summary_with_top_pilot, "Ace Pilot", 10) in texts
                 )
                 assertTrue(
-                    context.getString(R.string.history_summary_best_score, "12,345") in texts
+                    context.getString(FoundationR.string.history_summary_best_score, "12,345") in texts
                 )
             }
         }
@@ -141,7 +143,7 @@ class HistoryActivityTest {
 
                 // First card's delete button (content description = history_delete).
                 val deleteNode = findAllNodes(root(activity)).firstOrNull {
-                    it.displayText() == context.getString(R.string.history_delete)
+                    it.displayText() == context.getString(FoundationR.string.history_delete)
                 }
                 assertNotNull(deleteNode)
                 deleteNode!!.config[SemanticsActions.OnClick].action?.invoke()
@@ -186,7 +188,7 @@ class HistoryActivityTest {
                             .firstOrNull { it.config.contains(SemanticsActions.ScrollBy) }
                     }
 
-                val summaryScroller = scrollerAbove(context.getString(R.string.history_summary_title))
+                val summaryScroller = scrollerAbove(context.getString(FoundationR.string.history_summary_title))
                 val recordScroller = scrollerAbove("Ace Pilot")
 
                 assertEquals(

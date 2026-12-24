@@ -1,11 +1,14 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.AppLog
+
+import com.young.foundation.R as FoundationR
+
 import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.Bundle
 import android.os.IBinder
-import com.young.aircraft.utils.AppLog
 import com.young.aircraft.utils.CrashReporter
 import android.view.Window
 import android.view.WindowInsets
@@ -165,9 +168,9 @@ class MainActivity : AppCompatActivity() {
             coreView.pauseGame()
         }
         val difficultyLabel = when (viewModel.getDifficulty()) {
-            GameDifficulty.EASY -> getString(R.string.difficulty_easy)
-            GameDifficulty.NORMAL -> getString(R.string.difficulty_normal)
-            GameDifficulty.HARD -> getString(R.string.difficulty_hard)
+            GameDifficulty.EASY -> getString(FoundationR.string.difficulty_easy)
+            GameDifficulty.NORMAL -> getString(FoundationR.string.difficulty_normal)
+            GameDifficulty.HARD -> getString(FoundationR.string.difficulty_hard)
         }
         // Read once: themes change only from Settings, which exits the game (same accepted
         // staleness as RichTextEditorActivity.accentArgb).
@@ -182,9 +185,9 @@ class MainActivity : AppCompatActivity() {
                     AndroidView(factory = { coreView }, modifier = Modifier.fillMaxSize())
                     GameHudOverlay(
                         state = hudState,
-                        sectorChip = getString(R.string.game_hud_chip_sector, startLevel),
-                        difficultyChip = getString(R.string.game_hud_chip_difficulty, difficultyLabel),
-                        airframeChip = getString(R.string.game_hud_chip_airframe, jetPlaneIndex + 1),
+                        sectorChip = getString(FoundationR.string.game_hud_chip_sector, startLevel),
+                        difficultyChip = getString(FoundationR.string.game_hud_chip_difficulty, difficultyLabel),
+                        airframeChip = getString(FoundationR.string.game_hud_chip_airframe, jetPlaneIndex + 1),
                         accent = accent,
                         onPause = ::showPauseOverlay,
                         onResume = { hidePauseOverlay() },
@@ -216,10 +219,10 @@ class MainActivity : AppCompatActivity() {
         coreView.onGameOver = {
             val score = viewModel.calculateScore(coreView.totalKills)
             showGameDialog(
-                badgeText = getString(R.string.game_over_badge),
-                title = getString(R.string.game_over_title),
-                message = getString(R.string.game_over_message, coreView.level, score),
-                positiveText = getString(R.string.game_over_save),
+                badgeText = getString(FoundationR.string.game_over_badge),
+                title = getString(FoundationR.string.game_over_title),
+                message = getString(FoundationR.string.game_over_message, coreView.level, score),
+                positiveText = getString(FoundationR.string.game_over_save),
                 primaryStatValue = coreView.totalKills,
                 secondaryStatValue = score,
                 onPositive = {
@@ -228,7 +231,7 @@ class MainActivity : AppCompatActivity() {
                         finish()
                     }
                 },
-                negativeText = getString(R.string.game_over_discard),
+                negativeText = getString(FoundationR.string.game_over_discard),
                 onNegative = {
                     lifecycleScope.launch {
                         viewModel.deletePlayerData()
@@ -240,10 +243,10 @@ class MainActivity : AppCompatActivity() {
         coreView.onLevelComplete = { completedLevel ->
             val score = viewModel.calculateScore(coreView.totalKills)
             showGameDialog(
-                badgeText = getString(R.string.level_complete_badge),
-                title = getString(R.string.level_complete, completedLevel),
-                message = getString(R.string.level_complete_message, completedLevel),
-                positiveText = getString(R.string.next_level),
+                badgeText = getString(FoundationR.string.level_complete_badge),
+                title = getString(FoundationR.string.level_complete, completedLevel),
+                message = getString(FoundationR.string.level_complete_message, completedLevel),
+                positiveText = getString(FoundationR.string.next_level),
                 primaryStatValue = coreView.enemiesDestroyedThisLevel,
                 secondaryStatValue = score,
                 onPositive = {
@@ -354,12 +357,12 @@ class MainActivity : AppCompatActivity() {
                 title = title,
                 message = message,
                 primaryStat = GameDialogStat(
-                    label = getString(R.string.stat_kills).let { "\u2694 $it" },
+                    label = getString(FoundationR.string.stat_kills).let { "\u2694 $it" },
                     value = primaryStatValue.toString(),
                     countUp = primaryStatValue > 0
                 ),
                 secondaryStat = GameDialogStat(
-                    label = getString(R.string.stat_score).let { "\u2605 $it" },
+                    label = getString(FoundationR.string.stat_score).let { "\u2605 $it" },
                     value = secondaryStatValue.toString(),
                     countUp = secondaryStatValue > 0
                 ),
@@ -405,7 +408,7 @@ class MainActivity : AppCompatActivity() {
             if (!dialog.isShowing) return
             val heroName = HallOfHeroesNameUtils.resolveSubmittedName(
                 rawName.ifBlank { null },
-                getString(R.string.hall_of_heroes_anonymous)
+                getString(FoundationR.string.hall_of_heroes_anonymous)
             )
             dialog.dismiss()
             lifecycleScope.launch {
@@ -427,7 +430,7 @@ class MainActivity : AppCompatActivity() {
         dialog.window?.let { WindowCompat.setDecorFitsSystemWindows(it, false) }
         dialog.setDialogComposeContent(this) {
             HallOfHeroesContent(
-                hint = getString(R.string.hall_of_heroes_hint),
+                hint = getString(FoundationR.string.hall_of_heroes_hint),
                 onRecord = ::recordHero
             )
         }
@@ -448,7 +451,7 @@ class MainActivity : AppCompatActivity() {
     private fun exitApp() {
         if ((System.currentTimeMillis() - exitTime) > 2000) {
             ThemedMessage.makeText(
-                this, getString(R.string.exit_warning_msg),
+                this, getString(FoundationR.string.exit_warning_msg),
                 ThemedMessage.LENGTH_SHORT
             ).show()
             exitTime = System.currentTimeMillis()
@@ -570,7 +573,7 @@ private fun HallOfHeroesContent(hint: String, onRecord: (String) -> Unit) {
         )
 
         Text(
-            text = stringResource(R.string.hall_of_heroes_badge),
+            text = stringResource(FoundationR.string.hall_of_heroes_badge),
             color = MedalBadgeText,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
@@ -584,14 +587,14 @@ private fun HallOfHeroesContent(hint: String, onRecord: (String) -> Unit) {
 
         Image(
             painter = painterResource(R.drawable.ic_hall_of_heroes_medal),
-            contentDescription = stringResource(R.string.hall_of_heroes_medal_content_description),
+            contentDescription = stringResource(FoundationR.string.hall_of_heroes_medal_content_description),
             modifier = Modifier
                 .padding(top = 18.dp)
                 .size(152.dp)
         )
 
         Text(
-            text = stringResource(R.string.hall_of_heroes_title),
+            text = stringResource(FoundationR.string.hall_of_heroes_title),
             color = SheetTitleColor,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
@@ -600,7 +603,7 @@ private fun HallOfHeroesContent(hint: String, onRecord: (String) -> Unit) {
         )
 
         Text(
-            text = stringResource(R.string.hall_of_heroes_message),
+            text = stringResource(FoundationR.string.hall_of_heroes_message),
             color = SheetMessageColor,
             fontSize = 15.sp,
             lineHeight = 19.sp,
@@ -619,7 +622,7 @@ private fun HallOfHeroesContent(hint: String, onRecord: (String) -> Unit) {
                 .padding(horizontal = 14.dp, vertical = 14.dp)
         ) {
             Text(
-                text = stringResource(R.string.hall_of_heroes_prompt),
+                text = stringResource(FoundationR.string.hall_of_heroes_prompt),
                 color = SheetPromptColor,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
@@ -651,7 +654,7 @@ private fun HallOfHeroesContent(hint: String, onRecord: (String) -> Unit) {
                     decorator = { inner ->
                         if (heroName.isEmpty()) {
                             Text(
-                                text = stringResource(R.string.hall_of_heroes_name_hint),
+                                text = stringResource(FoundationR.string.hall_of_heroes_name_hint),
                                 color = InputHintColor,
                                 fontSize = 15.sp,
                                 fontFamily = FontFamily.Monospace,
@@ -682,7 +685,7 @@ private fun HallOfHeroesContent(hint: String, onRecord: (String) -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = stringResource(R.string.hall_of_heroes_record_button),
+                text = stringResource(FoundationR.string.hall_of_heroes_record_button),
                 color = RecordButtonText,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,

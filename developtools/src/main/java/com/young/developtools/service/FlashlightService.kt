@@ -1,5 +1,7 @@
 package com.young.developtools.service
 
+import com.young.foundation.R as FoundationR
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -190,10 +192,10 @@ class FlashlightService : Service() {
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                getString(R.string.flashlight_notification_channel),
+                getString(FoundationR.string.flashlight_notification_channel),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = getString(R.string.flashlight_notification_channel_description)
+                description = getString(FoundationR.string.flashlight_notification_channel_description)
                 setShowBadge(false)
                 setSound(null, null)
                 enableVibration(false)
@@ -203,8 +205,8 @@ class FlashlightService : Service() {
 
     private fun notificationFor(action: String?): Notification {
         val contentText = getString(
-            if (action == ACTION_SOS_ON) R.string.flashlight_notification_sos_on
-            else R.string.flashlight_notification_torch_on
+            if (action == ACTION_SOS_ON) FoundationR.string.flashlight_notification_sos_on
+            else FoundationR.string.flashlight_notification_torch_on
         )
 
         val contentIntent = PendingIntent.getActivity(
@@ -225,14 +227,14 @@ class FlashlightService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_flashlight)
-            .setContentTitle(getString(R.string.flashlight_title))
+            .setContentTitle(getString(FoundationR.string.flashlight_title))
             .setContentText(contentText)
             .setContentIntent(contentIntent)
             .setOngoing(true)
             .setSilent(true)
             .setShowWhen(false)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .addAction(0, getString(R.string.flashlight_notification_action_off), offIntent)
+            .addAction(0, getString(FoundationR.string.flashlight_notification_action_off), offIntent)
             .build()
     }
 

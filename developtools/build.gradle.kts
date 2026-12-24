@@ -1,5 +1,4 @@
 import aircraft.buildlogic.registerLogCheck
-import aircraft.buildlogic.registerStringUsageCheck
 
 plugins {
     id("aircraft.android.library")
@@ -15,17 +14,17 @@ android {
     }
 }
 
-// Mirrors :app's checkAppLogUsage: android.util.Log is only legal inside DevLog.kt.
+// Mirrors :app's checkAppLogUsage; production logging comes from :foundation.
 registerLogCheck(
     "checkDevLogUsage",
-    "/utils/DevLog.kt",
-    "Use DevLog instead of android.util.Log in developtools production sources"
+    "/utils/AppLog.kt",
+    "Use foundation AppLog instead of android.util.Log in developtools production sources"
 )
 
-// Mirrors :app's checkAppStringUsage for this module's own strings.
-registerStringUsageCheck("checkDevStringUsage")
+tasks.configureEach { if (name.startsWith("lint")) dependsOn(":foundation:checkFoundationStringUsage") }
 
 dependencies {
+    implementation(project(":foundation"))
     implementation(project(":richtexteditor"))
     implementation(project(":supperbanner"))
     implementation(project(":ondeviceai"))

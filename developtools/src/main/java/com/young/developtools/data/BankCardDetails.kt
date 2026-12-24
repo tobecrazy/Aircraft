@@ -1,5 +1,7 @@
 package com.young.developtools.data
 
+import com.young.foundation.R as FoundationR
+
 import androidx.annotation.StringRes
 import com.young.developtools.R
 import java.time.YearMonth
@@ -248,37 +250,37 @@ private class KnownBank(@StringRes nameRes: Int, val zh: List<String>, en: List<
  * upper-cased text with runs of whitespace collapsed.
  */
 private val knownBanks = listOf(
-    KnownBank(R.string.card_scan_bank_icbc, listOf("中国工商银行", "中國工商銀行", "工商银行", "工商銀行"),
+    KnownBank(FoundationR.string.card_scan_bank_icbc, listOf("中国工商银行", "中國工商銀行", "工商银行", "工商銀行"),
         listOf("INDUSTRIAL AND COMMERCIAL BANK OF CHINA", "ICBC")),
-    KnownBank(R.string.card_scan_bank_ccb, listOf("中国建设银行", "中國建設銀行", "建设银行", "建設銀行"),
+    KnownBank(FoundationR.string.card_scan_bank_ccb, listOf("中国建设银行", "中國建設銀行", "建设银行", "建設銀行"),
         listOf("CHINA CONSTRUCTION BANK")),
-    KnownBank(R.string.card_scan_bank_abc, listOf("中国农业银行", "中國農業銀行", "农业银行", "農業銀行"),
+    KnownBank(FoundationR.string.card_scan_bank_abc, listOf("中国农业银行", "中國農業銀行", "农业银行", "農業銀行"),
         listOf("AGRICULTURAL BANK OF CHINA")),
-    KnownBank(R.string.card_scan_bank_boc, listOf("中国银行", "中國銀行"), listOf("BANK OF CHINA")),
-    KnownBank(R.string.card_scan_bank_bocom, listOf("交通银行", "交通銀行"),
+    KnownBank(FoundationR.string.card_scan_bank_boc, listOf("中国银行", "中國銀行"), listOf("BANK OF CHINA")),
+    KnownBank(FoundationR.string.card_scan_bank_bocom, listOf("交通银行", "交通銀行"),
         listOf("BANK OF COMMUNICATIONS", "BANKCOMM")),
-    KnownBank(R.string.card_scan_bank_cmb, listOf("招商银行", "招商銀行"), listOf("CHINA MERCHANTS BANK")),
-    KnownBank(R.string.card_scan_bank_psbc, listOf("中国邮政储蓄银行", "中國郵政儲蓄銀行", "邮政储蓄银行", "邮储银行"),
+    KnownBank(FoundationR.string.card_scan_bank_cmb, listOf("招商银行", "招商銀行"), listOf("CHINA MERCHANTS BANK")),
+    KnownBank(FoundationR.string.card_scan_bank_psbc, listOf("中国邮政储蓄银行", "中國郵政儲蓄銀行", "邮政储蓄银行", "邮储银行"),
         listOf("POSTAL SAVINGS BANK OF CHINA", "PSBC")),
-    KnownBank(R.string.card_scan_bank_citic, listOf("中信银行", "中信銀行"), listOf("CITIC BANK")),
-    KnownBank(R.string.card_scan_bank_ceb, listOf("光大银行", "光大銀行"), listOf("EVERBRIGHT BANK")),
-    KnownBank(R.string.card_scan_bank_hxb, listOf("华夏银行", "華夏銀行"), listOf("HUA XIA BANK", "HUAXIA BANK")),
-    KnownBank(R.string.card_scan_bank_cmbc, listOf("民生银行", "民生銀行"), listOf("MINSHENG BANK")),
-    KnownBank(R.string.card_scan_bank_cgb, listOf("广发银行", "廣發銀行"), listOf("GUANGFA BANK")),
-    KnownBank(R.string.card_scan_bank_pab, listOf("平安银行", "平安銀行"), listOf("PING AN BANK", "PINGAN BANK")),
-    KnownBank(R.string.card_scan_bank_cib, listOf("兴业银行", "興業銀行"), listOf("INDUSTRIAL BANK")),
-    KnownBank(R.string.card_scan_bank_spdb, listOf("浦发银行", "浦東發展銀行", "浦东发展银行"),
+    KnownBank(FoundationR.string.card_scan_bank_citic, listOf("中信银行", "中信銀行"), listOf("CITIC BANK")),
+    KnownBank(FoundationR.string.card_scan_bank_ceb, listOf("光大银行", "光大銀行"), listOf("EVERBRIGHT BANK")),
+    KnownBank(FoundationR.string.card_scan_bank_hxb, listOf("华夏银行", "華夏銀行"), listOf("HUA XIA BANK", "HUAXIA BANK")),
+    KnownBank(FoundationR.string.card_scan_bank_cmbc, listOf("民生银行", "民生銀行"), listOf("MINSHENG BANK")),
+    KnownBank(FoundationR.string.card_scan_bank_cgb, listOf("广发银行", "廣發銀行"), listOf("GUANGFA BANK")),
+    KnownBank(FoundationR.string.card_scan_bank_pab, listOf("平安银行", "平安銀行"), listOf("PING AN BANK", "PINGAN BANK")),
+    KnownBank(FoundationR.string.card_scan_bank_cib, listOf("兴业银行", "興業銀行"), listOf("INDUSTRIAL BANK")),
+    KnownBank(FoundationR.string.card_scan_bank_spdb, listOf("浦发银行", "浦東發展銀行", "浦东发展银行"),
         listOf("SHANGHAI PUDONG DEVELOPMENT BANK", "SPD BANK")),
-    KnownBank(R.string.card_scan_bank_bob, listOf("北京银行", "北京銀行"), listOf("BANK OF BEIJING")),
-    KnownBank(R.string.card_scan_bank_bosc, listOf("上海银行", "上海銀行"), listOf("BANK OF SHANGHAI")),
-    KnownBank(R.string.card_scan_bank_jsb, listOf("江苏银行", "江蘇銀行"), listOf("BANK OF JIANGSU")),
-    KnownBank(R.string.card_scan_bank_nbcb, listOf("宁波银行", "寧波銀行"), listOf("BANK OF NINGBO")),
-    KnownBank(R.string.card_scan_bank_czb, listOf("浙商银行", "浙商銀行"), listOf("ZHESHANG BANK")),
-    KnownBank(R.string.card_scan_bank_cbhb, listOf("渤海银行", "渤海銀行"), listOf("BOHAI BANK")),
-    KnownBank(R.string.card_scan_bank_hfb, listOf("恒丰银行", "恒豐銀行", "恆豐銀行"), listOf("HENGFENG BANK")),
-    KnownBank(R.string.card_scan_bank_hsbc, listOf("汇丰", "滙豐", "匯豐"), listOf("HSBC")),
-    KnownBank(R.string.card_scan_bank_scb, listOf("渣打"), listOf("STANDARD CHARTERED")),
-    KnownBank(R.string.card_scan_bank_citi, listOf("花旗"), listOf("CITIBANK")),
+    KnownBank(FoundationR.string.card_scan_bank_bob, listOf("北京银行", "北京銀行"), listOf("BANK OF BEIJING")),
+    KnownBank(FoundationR.string.card_scan_bank_bosc, listOf("上海银行", "上海銀行"), listOf("BANK OF SHANGHAI")),
+    KnownBank(FoundationR.string.card_scan_bank_jsb, listOf("江苏银行", "江蘇銀行"), listOf("BANK OF JIANGSU")),
+    KnownBank(FoundationR.string.card_scan_bank_nbcb, listOf("宁波银行", "寧波銀行"), listOf("BANK OF NINGBO")),
+    KnownBank(FoundationR.string.card_scan_bank_czb, listOf("浙商银行", "浙商銀行"), listOf("ZHESHANG BANK")),
+    KnownBank(FoundationR.string.card_scan_bank_cbhb, listOf("渤海银行", "渤海銀行"), listOf("BOHAI BANK")),
+    KnownBank(FoundationR.string.card_scan_bank_hfb, listOf("恒丰银行", "恒豐銀行", "恆豐銀行"), listOf("HENGFENG BANK")),
+    KnownBank(FoundationR.string.card_scan_bank_hsbc, listOf("汇丰", "滙豐", "匯豐"), listOf("HSBC")),
+    KnownBank(FoundationR.string.card_scan_bank_scb, listOf("渣打"), listOf("STANDARD CHARTERED")),
+    KnownBank(FoundationR.string.card_scan_bank_citi, listOf("花旗"), listOf("CITIBANK")),
 )
 
 /** Any other "<name>银行" printed on one line; capped so a slogan is not taken for a name. */

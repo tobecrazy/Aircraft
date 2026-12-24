@@ -1,5 +1,7 @@
 package com.young.ondeviceai.utils
 
+import com.young.foundation.AppLog
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Build
@@ -162,7 +164,7 @@ class GemmaOnDeviceReader(
 
     override suspend fun read(bitmap: Bitmap, prompt: String, label: String): String? {
         if (installedModel() == null) {
-            AiLog.i(TAG, "read $label skipped: no usable model ${modelInventory()}")
+            AppLog.i(TAG, "read $label skipped: no usable model ${modelInventory()}")
             return null
         }
         // Encoded before the call returns: the bitmap belongs to the caller and may
@@ -173,7 +175,7 @@ class GemmaOnDeviceReader(
         return withContext(Dispatchers.IO) {
             lock.withLock {
                 if (closed.get()) {
-                    AiLog.i(TAG, "read $label skipped: reader closed")
+                    AppLog.i(TAG, "read $label skipped: reader closed")
                     return@withLock null
                 }
                 val trace = AiReadTrace(label, bitmap.width, bitmap.height, image, encodeMs, prompt.length)
@@ -261,7 +263,7 @@ class GemmaOnDeviceReader(
         // Chat accepts text-only models; the scanner's own list still requires vision.
         val chatModels = store.chatModels()
         if (chatModels.isEmpty()) {
-            AiLog.i(TAG, "chat skipped: no chat model " + modelInventory())
+            AppLog.i(TAG, "chat skipped: no chat model " + modelInventory())
             return null
         }
         // Encoded before the call suspends: the bitmap belongs to the caller.
@@ -269,14 +271,14 @@ class GemmaOnDeviceReader(
         return withContext(Dispatchers.IO) {
             lock.withLock {
                 if (closed.get()) {
-                    AiLog.i(TAG, "chat skipped: reader closed")
+                    AppLog.i(TAG, "chat skipped: reader closed")
                     return@withLock null
                 }
                 val loadStart = SystemClock.elapsedRealtime()
                 val loaded = try {
                     loadEngine(config.accelerator, chatModels)
                 } catch (error: Exception) {
-                    AiLog.w(TAG, "chat LOAD_FAILED ms=" + (SystemClock.elapsedRealtime() - loadStart) + " " + error.summary())
+                    AppLog.w(TAG, "chat LOAD_FAILED ms=" + (SystemClock.elapsedRealtime() - loadStart) + " " + error.summary())
                     throw error
                 } ?: return@withLock null
                 val loadMs = SystemClock.elapsedRealtime() - loadStart
@@ -308,7 +310,7 @@ class GemmaOnDeviceReader(
                             toolCallCount += names.size
                             toolCallNames += names
                         }
-                        AiLog.d(TAG) {
+                        AppLog.d(TAG) {
                             "chat msg role=" + message.role.name +
                                 " parts=" + message.contents.contents.joinToString(",") { it.javaClass.simpleName } +
                                 " textChars=" + chunk.length +
@@ -322,7 +324,7 @@ class GemmaOnDeviceReader(
                 } catch (cancellation: CancellationException) {
                     // The coroutine was stopped: end the native decode as well.
                     runCatching { active.cancelProcess() }
-                    AiLog.i(
+                    AppLog.i(
                         TAG,
                         "chat CANCELLED model=" + activeModelName() +
                             " inferMs=" + (SystemClock.elapsedRealtime() - startedAt) +
@@ -330,7 +332,7 @@ class GemmaOnDeviceReader(
                     )
                     throw cancellation
                 } catch (error: Exception) {
-                    AiLog.w(
+                    AppLog.w(
                         TAG,
                         "chat INFER_FAILED model=" + activeModelName() +
                             " inferMs=" + (SystemClock.elapsedRealtime() - startedAt) +
@@ -339,7 +341,7 @@ class GemmaOnDeviceReader(
                     throw error
                 }
                 // Counts and timings only: the prompt and reply hold user data.
-                AiLog.i(
+                AppLog.i(
                     TAG,
                     "chat OK model=" + activeModelName() + " loadMs=" + loadMs +
                         " inferMs=" + (SystemClock.elapsedRealtime() - startedAt) +
@@ -360,7 +362,7 @@ class GemmaOnDeviceReader(
         // the main thread, and the native engine must outlive the decode.
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             lock.withLock {
-                AiLog.d(TAG) { "close engine=${engineModel?.name ?: "none"}" }
+                AppLog.d(TAG) { "close engine=${engineModel?.name ?: "none"}" }
                 closeEngineLocked()
             }
         }
@@ -380,7 +382,7 @@ class GemmaOnDeviceReader(
             if (engineKey == models.firstOrNull()?.loadKey() && engineAccelerator == accelerator) return current
             closeEngineLocked()
         }
-        AiLog.i(TAG, "load " + modelInventory() + " accelerator=" + accelerator.name)
+        AppLog.i(TAG, "load " + modelInventory() + " accelerator=" + accelerator.name)
         var lastError: Exception? = null
         for (model in models) {
             try {
@@ -391,7 +393,7 @@ class GemmaOnDeviceReader(
                     engineAccelerator = accelerator
                 }
             } catch (error: Exception) {
-                AiLog.w(TAG, "load model=" + model.name + " unusable on every backend; skipped")
+                AppLog.w(TAG, "load model=" + model.name + " unusable on every backend; skipped")
                 store.markUnloadable(model)
                 lastError = error
             }
@@ -436,7 +438,7 @@ class GemmaOnDeviceReader(
             val startedAt = SystemClock.elapsedRealtime()
             // Benchmark counters (prefill/decode token rates) cost little and only
             // feed the debug trace, so they follow the log switch.
-            val benchmark = AiLog.enabled
+            val benchmark = AppLog.enabled
             try {
                 @OptIn(ExperimentalApi::class)
                 ExperimentalFlags.enableBenchmark = benchmark
@@ -445,7 +447,7 @@ class GemmaOnDeviceReader(
                 workingBackends[key] = index
                 engineBackend = combo
                 benchmarkEnabled = benchmark
-                AiLog.i(
+                AppLog.i(
                     TAG,
                     "engine model=${model.name} backend=$combo ready " +
                         "ms=${SystemClock.elapsedRealtime() - startedAt} " +
@@ -453,7 +455,7 @@ class GemmaOnDeviceReader(
                 )
                 return candidate
             } catch (error: Exception) {
-                AiLog.w(
+                AppLog.w(
                     TAG,
                     "engine model=${model.name} backend=$combo failed " +
                         "ms=${SystemClock.elapsedRealtime() - startedAt} ${error.summary()}",
@@ -596,7 +598,7 @@ class GemmaOnDeviceReader(
                 append(stats)
                 error?.let { append(' ').append(it.summary()) }
             }
-            if (error == null) AiLog.i(TAG, line) else AiLog.w(TAG, line)
+            if (error == null) AppLog.i(TAG, line) else AppLog.w(TAG, line)
         }
     }
 

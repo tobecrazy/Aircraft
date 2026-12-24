@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -223,12 +225,12 @@ fun DeviceInfoScreen(
                     .padding(horizontal = 14.dp)
             ) {
                 HeroCard(uiState.staticInfo, uiState.time, wide = wide)
-                SectionHeader(R.string.device_info_section_resources)
+                SectionHeader(FoundationR.string.device_info_section_resources)
                 CpuCard(cpu = uiState.cpu, cpuInfo = uiState.staticInfo.cpuInfo)
                 MemoryDiskRow(uiState.memory, uiState.disk, stacked = statsStacked)
                 BatteryCard(uiState.battery)
                 NetworkCard(uiState.network)
-                SectionHeader(R.string.device_info_section_system)
+                SectionHeader(FoundationR.string.device_info_section_system)
                 SystemInfoCard(uiState.staticInfo, systemInfoWide = wide)
                 Spacer(modifier = Modifier.height(24.dp))
             }
@@ -255,12 +257,12 @@ private fun MonitorHeader(onBack: () -> Unit) {
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_header_back),
-                contentDescription = stringResource(R.string.history_cancel),
+                contentDescription = stringResource(FoundationR.string.history_cancel),
                 tint = AccentGreen
             )
         }
         Text(
-            text = stringResource(R.string.title_activity_device_info),
+            text = stringResource(FoundationR.string.title_activity_device_info),
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(horizontal = 56.dp, vertical = 8.dp),
@@ -320,7 +322,7 @@ private fun HeroCard(
             .padding(horizontal = 18.dp, vertical = 18.dp)
     ) {
         GaugeChip(
-            text = stringResource(R.string.device_info_title),
+            text = stringResource(FoundationR.string.device_info_title),
             textColor = TextBright,
             textSize = 11.sp
         )
@@ -352,7 +354,7 @@ private fun HeroCard(
             )
         }
         Text(
-            text = stringResource(R.string.device_info_summary),
+            text = stringResource(FoundationR.string.device_info_summary),
             modifier = Modifier.padding(top = 10.dp),
             color = TextBody,
             fontSize = 13.sp,
@@ -367,16 +369,16 @@ private fun HeroCard(
                     .padding(top = 16.dp, bottom = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                HeroTimeItem(R.string.device_info_current_time, time.currentTime, AccentGreen, Modifier.weight(1f))
-                HeroTimeItem(R.string.device_info_uptime, time.uptime, TextPrimary, Modifier.weight(1f))
+                HeroTimeItem(FoundationR.string.device_info_current_time, time.currentTime, AccentGreen, Modifier.weight(1f))
+                HeroTimeItem(FoundationR.string.device_info_uptime, time.uptime, TextPrimary, Modifier.weight(1f))
             }
         } else {
             HeroTimeItem(
-                R.string.device_info_current_time, time.currentTime, AccentGreen,
+                FoundationR.string.device_info_current_time, time.currentTime, AccentGreen,
                 Modifier.fillMaxWidth().padding(top = 16.dp)
             )
             HeroTimeItem(
-                R.string.device_info_uptime, time.uptime, TextPrimary,
+                FoundationR.string.device_info_uptime, time.uptime, TextPrimary,
                 Modifier.fillMaxWidth().padding(top = 10.dp)
             )
         }
@@ -436,7 +438,7 @@ private fun CpuCard(cpu: CpuState, cpuInfo: String) {
 private fun CpuHeading(cpuInfo: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         Text(
-            text = stringResource(R.string.device_info_cpu),
+            text = stringResource(FoundationR.string.device_info_cpu),
             color = TextPrimary,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
@@ -484,7 +486,7 @@ private fun CpuReading(cpu: CpuState, stacked: Boolean, modifier: Modifier = Mod
             // is never presented as measured.
             if (cpu.isEstimate) {
                 GaugeChip(
-                    text = stringResource(R.string.device_info_cpu_estimated),
+                    text = stringResource(FoundationR.string.device_info_cpu_estimated),
                     textColor = Color(0x99FFFFFF),
                     textSize = 10.sp,
                     bold = false
@@ -565,27 +567,27 @@ private fun CoreIndexLabel(core: CoreUsage) {
 
 @Composable
 private fun corePctText(core: CoreUsage, cpuIsEstimate: Boolean): String = when {
-    !core.isOnline -> stringResource(R.string.device_info_cpu_core_off)
-    !core.pctAvailable -> stringResource(R.string.device_info_cpu_unavailable)
+    !core.isOnline -> stringResource(FoundationR.string.device_info_cpu_core_off)
+    !core.pctAvailable -> stringResource(FoundationR.string.device_info_cpu_unavailable)
     cpuIsEstimate && core.freqMhz != null ->
-        stringResource(R.string.device_info_fmt_core_pct_freq_est, core.pct, core.freqMhz)
-    core.freqMhz != null -> stringResource(R.string.device_info_fmt_core_pct_freq, core.pct, core.freqMhz)
-    else -> stringResource(R.string.device_info_fmt_core_pct, core.pct)
+        stringResource(FoundationR.string.device_info_fmt_core_pct_freq_est, core.pct, core.freqMhz)
+    core.freqMhz != null -> stringResource(FoundationR.string.device_info_fmt_core_pct_freq, core.pct, core.freqMhz)
+    else -> stringResource(FoundationR.string.device_info_fmt_core_pct, core.pct)
 }
 
 @Composable
 private fun cpuOverallPctText(cpu: CpuState): String = when {
-    !cpu.overallPctAvailable -> stringResource(R.string.device_info_cpu_unavailable)
-    cpu.isEstimate -> stringResource(R.string.device_info_fmt_pct_est, cpu.overallPct)
-    else -> stringResource(R.string.device_info_fmt_pct, cpu.overallPct)
+    !cpu.overallPctAvailable -> stringResource(FoundationR.string.device_info_cpu_unavailable)
+    cpu.isEstimate -> stringResource(FoundationR.string.device_info_fmt_pct_est, cpu.overallPct)
+    else -> stringResource(FoundationR.string.device_info_fmt_pct, cpu.overallPct)
 }
 
 @Composable
 private fun cpuTempText(temp: Float?): String =
     if (temp != null) {
-        stringResource(R.string.device_info_fmt_cpu_temp, temp)
+        stringResource(FoundationR.string.device_info_fmt_cpu_temp, temp)
     } else {
-        stringResource(R.string.device_info_cpu_temp_na)
+        stringResource(FoundationR.string.device_info_cpu_temp_na)
     }
 
 @Composable
@@ -595,24 +597,24 @@ private fun MemoryDiskRow(memory: MemoryState, disk: DiskState, stacked: Boolean
     if (stacked) {
         Column(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
             ResourceStatCard(
-                labelRes = R.string.device_info_memory,
-                scopeRes = R.string.device_info_memory_scope,
+                labelRes = FoundationR.string.device_info_memory,
+                scopeRes = FoundationR.string.device_info_memory_scope,
                 available = memory.pctAvailable,
                 pct = memory.pct,
                 detail = stringResource(
-                    R.string.device_info_fmt_memory_detail,
+                    FoundationR.string.device_info_fmt_memory_detail,
                     memory.usedGB, memory.availGB, memory.totalGB,
                     memory.buffersGB, memory.cachedGB
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
             ResourceStatCard(
-                labelRes = R.string.device_info_disk,
-                scopeRes = R.string.device_info_disk_scope,
+                labelRes = FoundationR.string.device_info_disk,
+                scopeRes = FoundationR.string.device_info_disk_scope,
                 available = disk.pctAvailable,
                 pct = disk.pct,
                 detail = stringResource(
-                    R.string.device_info_fmt_disk_detail,
+                    FoundationR.string.device_info_fmt_disk_detail,
                     disk.usedGB, disk.availGB, disk.totalGB
                 ),
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
@@ -622,24 +624,24 @@ private fun MemoryDiskRow(memory: MemoryState, disk: DiskState, stacked: Boolean
     }
     Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
         ResourceStatCard(
-            labelRes = R.string.device_info_memory,
-            scopeRes = R.string.device_info_memory_scope,
+            labelRes = FoundationR.string.device_info_memory,
+            scopeRes = FoundationR.string.device_info_memory_scope,
             available = memory.pctAvailable,
             pct = memory.pct,
             detail = stringResource(
-                R.string.device_info_fmt_memory_detail,
+                FoundationR.string.device_info_fmt_memory_detail,
                 memory.usedGB, memory.availGB, memory.totalGB,
                 memory.buffersGB, memory.cachedGB
             ),
             modifier = Modifier.weight(1f).padding(end = 5.dp)
         )
         ResourceStatCard(
-            labelRes = R.string.device_info_disk,
-            scopeRes = R.string.device_info_disk_scope,
+            labelRes = FoundationR.string.device_info_disk,
+            scopeRes = FoundationR.string.device_info_disk_scope,
             available = disk.pctAvailable,
             pct = disk.pct,
             detail = stringResource(
-                R.string.device_info_fmt_disk_detail,
+                FoundationR.string.device_info_fmt_disk_detail,
                 disk.usedGB, disk.availGB, disk.totalGB
             ),
             modifier = Modifier.weight(1f).padding(start = 5.dp)
@@ -658,7 +660,7 @@ private fun ResourceStatCard(
 ) {
     // An unreadable source must not look like a measured 0%; render N/A and
     // keep the empty track uncolored.
-    val unavailableText = stringResource(R.string.device_info_cpu_unavailable)
+    val unavailableText = stringResource(FoundationR.string.device_info_cpu_unavailable)
     CardBox(modifier = modifier) {
         Column {
             ItemLabel(labelRes)
@@ -669,7 +671,7 @@ private fun ResourceStatCard(
                 fontFamily = FontFamily.Monospace
             )
             Text(
-                text = if (available) stringResource(R.string.device_info_fmt_pct, pct) else unavailableText,
+                text = if (available) stringResource(FoundationR.string.device_info_fmt_pct, pct) else unavailableText,
                 modifier = Modifier.padding(top = 8.dp),
                 color = if (available) pctColor(pct) else TextMuted,
                 fontSize = 24.sp,
@@ -692,13 +694,13 @@ private fun ResourceStatCard(
 private fun BatteryCard(battery: BatteryState) {
     CardBox(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
         Column {
-            ItemLabel(R.string.device_info_battery)
+            ItemLabel(FoundationR.string.device_info_battery)
             Row(
                 modifier = Modifier.padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.device_info_fmt_pct, battery.pct),
+                    text = stringResource(FoundationR.string.device_info_fmt_pct, battery.pct),
                     color = batteryPctColor(battery.pct),
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
@@ -707,8 +709,8 @@ private fun BatteryCard(battery: BatteryState) {
                 Spacer(modifier = Modifier.width(10.dp))
                 GaugeChip(
                     text = stringResource(
-                        if (battery.isCharging) R.string.device_info_battery_charging
-                        else R.string.device_info_battery_discharging
+                        if (battery.isCharging) FoundationR.string.device_info_battery_charging
+                        else FoundationR.string.device_info_battery_discharging
                     ),
                     textColor = TextBright,
                     textSize = 10.sp,
@@ -723,7 +725,7 @@ private fun BatteryCard(battery: BatteryState) {
 private fun NetworkCard(network: NetworkState) {
     CardBox(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
         Column {
-            ItemLabel(R.string.device_info_network)
+            ItemLabel(FoundationR.string.device_info_network)
             Text(
                 text = networkName(network.type),
                 modifier = Modifier.padding(top = 8.dp),
@@ -743,12 +745,12 @@ private fun NetworkCard(network: NetworkState) {
                 Text(
                     text = if (network.throughputReady) {
                         stringResource(
-                            R.string.device_info_net_throughput,
+                            FoundationR.string.device_info_net_throughput,
                             formatBytes(network.rxBytesPerSec),
                             formatBytes(network.txBytesPerSec)
                         )
                     } else {
-                        stringResource(R.string.device_info_net_throughput_init)
+                        stringResource(FoundationR.string.device_info_net_throughput_init)
                     },
                     modifier = Modifier.padding(top = 8.dp),
                     color = AccentGreen,
@@ -757,7 +759,7 @@ private fun NetworkCard(network: NetworkState) {
                     fontFamily = FontFamily.Monospace
                 )
                 Text(
-                    text = stringResource(R.string.device_info_net_ip, network.ipAddress),
+                    text = stringResource(FoundationR.string.device_info_net_ip, network.ipAddress),
                     modifier = Modifier.padding(top = 4.dp),
                     color = TextMuted,
                     fontSize = 10.sp,
@@ -771,11 +773,11 @@ private fun NetworkCard(network: NetworkState) {
 @Composable
 private fun networkName(type: NetworkType): String = stringResource(
     when (type) {
-        NetworkType.OFFLINE -> R.string.device_info_net_offline
-        NetworkType.WIFI -> R.string.device_info_net_wifi
-        NetworkType.CELLULAR -> R.string.device_info_net_cellular
-        NetworkType.ETHERNET -> R.string.device_info_net_ethernet
-        NetworkType.OTHER -> R.string.device_info_net_online
+        NetworkType.OFFLINE -> FoundationR.string.device_info_net_offline
+        NetworkType.WIFI -> FoundationR.string.device_info_net_wifi
+        NetworkType.CELLULAR -> FoundationR.string.device_info_net_cellular
+        NetworkType.ETHERNET -> FoundationR.string.device_info_net_ethernet
+        NetworkType.OTHER -> FoundationR.string.device_info_net_online
     }
 )
 
@@ -792,14 +794,14 @@ private fun SystemInfoCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 InfoItem(
-                    labelRes = R.string.device_info_screen_resolution,
+                    labelRes = FoundationR.string.device_info_screen_resolution,
                     value = staticInfo.screenResolution,
                     valueColor = TextBody,
                     valueSize = 12.sp,
                     modifier = Modifier.weight(1f)
                 )
                 InfoItem(
-                    labelRes = R.string.device_info_boot_time,
+                    labelRes = FoundationR.string.device_info_boot_time,
                     value = staticInfo.bootTime,
                     valueColor = TextBody,
                     valueSize = 12.sp,
@@ -809,14 +811,14 @@ private fun SystemInfoCard(
         } else {
             Column {
                 InfoItem(
-                    labelRes = R.string.device_info_screen_resolution,
+                    labelRes = FoundationR.string.device_info_screen_resolution,
                     value = staticInfo.screenResolution,
                     valueColor = TextBody,
                     valueSize = 12.sp,
                     modifier = Modifier.fillMaxWidth()
                 )
                 InfoItem(
-                    labelRes = R.string.device_info_boot_time,
+                    labelRes = FoundationR.string.device_info_boot_time,
                     value = staticInfo.bootTime,
                     valueColor = TextBody,
                     valueSize = 12.sp,

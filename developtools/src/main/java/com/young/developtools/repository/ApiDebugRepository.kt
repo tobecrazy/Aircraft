@@ -1,8 +1,9 @@
 package com.young.developtools.repository
 
+import com.young.foundation.AppLog
+
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
-import com.young.developtools.utils.DevLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -95,7 +96,7 @@ class ApiDebugRepository(
 
             Result.success(debugResponse)
         } catch (e: Exception) {
-            DevLog.e(TAG, "API request failed: ${e.message}", e)
+            AppLog.e(TAG, "API request failed: ${e.message}", e)
             responseTime = System.currentTimeMillis() - startTime
             error = e.message ?: "Unknown error"
 
@@ -135,7 +136,7 @@ class ApiDebugRepository(
             )
             historyStore.insert(history)
         } catch (e: Exception) {
-            DevLog.e(TAG, "Failed to save to history: ${e.message}", e)
+            AppLog.e(TAG, "Failed to save to history: ${e.message}", e)
         }
     }
 
@@ -167,7 +168,7 @@ class ApiDebugRepository(
             ).type
             gson.fromJson<Map<String, String>>(json, type) ?: emptyMap()
         } catch (e: Exception) {
-            DevLog.e(TAG, "Failed to parse stored request headers: ${e.message}", e)
+            AppLog.e(TAG, "Failed to parse stored request headers: ${e.message}", e)
             emptyMap()
         }
     }
@@ -182,7 +183,7 @@ class ApiDebugRepository(
             ).type
             gson.fromJson<Map<String, List<String>>>(json, type) ?: emptyMap()
         } catch (e: Exception) {
-            DevLog.e(TAG, "Failed to parse stored response headers: ${e.message}", e)
+            AppLog.e(TAG, "Failed to parse stored response headers: ${e.message}", e)
             emptyMap()
         }
     }

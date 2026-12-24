@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · English
 
-Aircraft is a Kotlin Android vertical-scrolling shooter built on a custom `SurfaceView` + Canvas game loop. The current project includes the `:app` module plus five Android library modules — `:richtexteditor`, `:supperbanner`, `:developtools`, `:ondeviceai`, and `:NFCTools` — plus a `build-logic` included build carrying the shared Gradle convention plugins. The app combines a first-launch privacy gate, a four-screen onboarding flow, 10 time-based combat stages, a separate 10-level puzzle mode, boss fights, collectible power-ups, QR code, flashlight, an NFC bank-card reader plus NDEF tag read/write, and an on-device bank-card / ID-card scanner with an on-device vision-model fallback, local progress saving, localized About screens, a Remote Config–driven forced-update gate, and debug-only developer tools (including an API debug tool with request history and a card scanner). The canonical repository is `https://github.com/tobecrazy/Aircraft`.
+Aircraft is a Kotlin Android vertical-scrolling shooter built on a custom `SurfaceView` + Canvas game loop. The current project includes the `:app` module plus six Android library modules — `:foundation`, `:richtexteditor`, `:supperbanner`, `:developtools`, `:ondeviceai`, and `:NFCTools` — plus a `build-logic` included build carrying the shared Gradle convention plugins. The app combines a first-launch privacy gate, a four-screen onboarding flow, 10 time-based combat stages, a separate 10-level puzzle mode, boss fights, collectible power-ups, QR code, flashlight, an NFC bank-card reader plus NDEF tag read/write, and an on-device bank-card / ID-card scanner with an on-device vision-model fallback, local progress saving, localized About screens, a Remote Config–driven forced-update gate, and debug-only developer tools (including an API debug tool with request history and a card scanner). The canonical repository is `https://github.com/tobecrazy/Aircraft`.
 
 ## Download
 
@@ -55,6 +55,7 @@ The demo above walks through the on-device AI feature, with no request leaving t
 
 | Package | Color | Key Classes | Responsibility |
 |---------|-------|-------------|----------------|
+| `foundation/` | Amber | `AppLog`, centralized string resources (5 locales) | Shared logging and strings used by app and feature modules |
 | `common/` | Green | `AircraftApplication`, `AircraftRemoteConfig`, `RepoUpdateConfig`, `RepoUpdateConfigStore`, `LauncherIconManager`, `GameStateManager` | App lifecycle, Firebase Remote Config parameters + minimum-version enforcement, repo-JSON update fallback, launcher icon selection, game-state broadcasting via SharedFlow |
 | `data/` | Orange | `PlayerAircraft`, `EnemyState`, `BossState`, `RedEnvelopeState`, `RocketState`, `MedicalKitState`, `ShieldState`, `TimeFreezeState`, `PlayerGameData`, `PlayerGameDataDao`, `AppDatabase`, `ApiRequestHistory`, `ApiRequestHistoryDao`, `SettingsRepository`, `RoomApiHistoryStore`, `GameState`, `GameMode`, `GameDifficulty`, `AircraftConstants` | Data models, Room persistence, SharedPreferences repository, game state enums, HUD constants, Room-backed implementation of the dev-tools history contract |
 | `ui/` (Game Engine) | Blue | `DrawBaseObject`, `Aircraft`, `DrawBackground`, `DrawHeader`, `Enemies`, `BossEnemy`, `BossFireworksEffect`, `RedEnvelopes`, `MedicalKits`, `Shields`, `TimeFreezes`, `ExplosionEffect`, `GameCoreView`, `GameHudFormatter`, `WideScreen`, `theme/AircraftTheme` | 30 FPS rendering, collision detection, level progression, HUD formatting, boss-defeat fireworks |
@@ -64,10 +65,10 @@ The demo above walks through the on-device AI feature, with no request leaving t
 | `gui/` (Presentation) | Purple | `BaseAircraftActivity`, `PrivacyPolicyAcceptActivity`, `OnboardingActivity`, `LaunchActivity`, `MainActivity`, `GameHudScreen`, `MandatoryUpdateActivity`, `PuzzleActivity`, `HistoryActivity`, `SettingsActivity`, `SettingsScreen`, `GameSettingsActivity`, `LanguageSettingsActivity`, `AboutAircraftActivity`, `AboutMeActivity`, `PrivacyPolicyActivity`, `DataPrivacyActivity`, `StarFieldView`, `ThemedMessage`, `gui/dialogs/*` | Game/user screens, navigation, Compose-only UI (no ViewBinding), themed dialogs/Snackbars, blocking update gate (tool Activities live in `:developtools`) |
 | `service/` | Pink | `MusicService`, `MusicBinder` | BGM/SFX bound service (`FlashlightService` lives in `:developtools`) |
 | `providers/` | Gray | `DatabaseProvider` | Singleton DB provider |
-| `developtools/` | Slate-blue | `gui/` (15 tool Activities, incl. `CardScanActivity` and `CameraScanActivity`), `objectdetect/` (`Detection`, `ObjectDetector`, `YoloV8Detector`, `YuvFrameConverter`, `ObjectFrameAnalyzer`, `ObjectLabels` for localized names, plus the pure letterbox/decode/NMS/smoothing math), `viewmodel/` (15 tool ViewModels + 2 UiState files, plus the `CaptureReadiness` / `StillCaptureGate` still-capture rules), `data/` (`ImageDetails`, `BannerDetails`, `BankCard`, `BankCardDetails`, `BankCardSlotDecoder`, `CardScan`, `CardAiReply`, `ContactsRepository`, `ChinaPhoneNumber`, `EmailAddress`, `LogSettings`), `repository/` (`ApiDebugRepository`, `ApiHistoryStore`, `InMemoryApiHistoryStore`), `service/` (`FlashlightService`), `utils/` (`DeveloperMode`, `DebugTools` per-variant, `DevLog`, `DevPrefs`, `DataUriUtils`, `FilePickerHelper`, `CardAiReader`/`GemmaCardReader` wrapper, `CardMarks`, `ImagePreprocessor`, `ImageQuality`) | All developer/utility screens + gate, logging, history contract, the bank/ID-card scan pipeline (prompts + reply gates), and live 601-class YOLOv8n object detection on OpenCV DNN; on-device model engine/settings come from `:ondeviceai`; host wiring via `DevTools` |
-| `ondeviceai/` | Violet | `data/OnDeviceAiModelStore.kt` + `data/ModelDownloader.kt` + `data/CardAiModelCatalog.kt` (model catalog from `assets/modelconfig.json`, discovery, import/download/delete/switch, prefs), `utils/GemmaOnDeviceReader.kt` (LiteRT-LM engine), `gui/OnDeviceAiSettingsActivity` + `gui/OnDeviceAiChatActivity` + their ViewModels, `data/ChatStore.kt` (sampling config + text-only history in prefs), `ui/theme`/`gui/dialogs` self-contained copies, `skill/` (`ChatSkill`, `SkillMarkdown`, `SkillRegistry`, QR and flashlight skills/tools), `utils/AiPrefs` + `AiLog`, `data/ModelCapabilities` | Reusable on-device vision-model engine, side-loaded/downloaded `.litertlm` model management, a local AI chat page with sampling/system-prompt settings, on-device chat history and `SKILL.md`-driven QR/flashlight tools, self-contained like `:supperbanner`; currently consumed as a project dependency by `:developtools` (no maven-publish). Never depends on `:app`/`:developtools` |
+| `developtools/` | Slate-blue | `gui/` (15 tool Activities, incl. `CardScanActivity` and `CameraScanActivity`), `objectdetect/` (`Detection`, `ObjectDetector`, `YoloV8Detector`, `YuvFrameConverter`, `ObjectFrameAnalyzer`, `ObjectLabels` for localized names, plus the pure letterbox/decode/NMS/smoothing math), `viewmodel/` (15 tool ViewModels + 2 UiState files, plus the `CaptureReadiness` / `StillCaptureGate` still-capture rules), `data/` (`ImageDetails`, `BannerDetails`, `BankCard`, `BankCardDetails`, `BankCardSlotDecoder`, `CardScan`, `CardAiReply`, `ContactsRepository`, `ChinaPhoneNumber`, `EmailAddress`, `LogSettings`), `repository/` (`ApiDebugRepository`, `ApiHistoryStore`, `InMemoryApiHistoryStore`), `service/` (`FlashlightService`), `utils/` (`DeveloperMode`, `DebugTools` per-variant, `DevPrefs`, `DataUriUtils`, `FilePickerHelper`, `CardAiReader`/`GemmaCardReader` wrapper, `CardMarks`, `ImagePreprocessor`, `ImageQuality`) | All developer/utility screens + gate, logging, history contract, the bank/ID-card scan pipeline (prompts + reply gates), and live 601-class YOLOv8n object detection on OpenCV DNN; on-device model engine/settings come from `:ondeviceai`; host wiring via `DevTools` |
+| `ondeviceai/` | Violet | `data/OnDeviceAiModelStore.kt` + `data/ModelDownloader.kt` + `data/CardAiModelCatalog.kt` (model catalog from `assets/modelconfig.json`, discovery, import/download/delete/switch, prefs), `utils/GemmaOnDeviceReader.kt` (LiteRT-LM engine), `gui/OnDeviceAiSettingsActivity` + `gui/OnDeviceAiChatActivity` + their ViewModels, `data/ChatStore.kt` (sampling config + text-only history in prefs), `ui/theme`/`gui/dialogs` self-contained copies, `skill/` (`ChatSkill`, `SkillMarkdown`, `SkillRegistry`, QR and flashlight skills/tools), `utils/AiPrefs` + shared `AppLog`, `data/ModelCapabilities` | Reusable on-device vision-model engine, side-loaded/downloaded `.litertlm` model management, a local AI chat page with sampling/system-prompt settings, on-device chat history and `SKILL.md`-driven QR/flashlight tools, self-contained like `:supperbanner`; currently consumed as a project dependency by `:developtools` (no maven-publish). Never depends on `:app`/`:developtools` |
 | `NFCTools/` | Amber | `emv/` (TLV, APDU, PDOL profiles, Track 2, Luhn, `EmvCardReader`), `nfc/` (reader-mode tag source, IsoDep transport, availability, `SecureClipboard`), `tag/` (NDEF parsing, `TagMessage`/`TagDraft`, `TagWriter` + write policy, `TagViewModel`), `ui/` (Compose screens + `NfcCardViewModel`), `gui/` (`NfcCardActivity`, `NfcTagActivity`) | NFC bank-card reader for PAN + expiry (mask/reveal, 60-second sensitive clipboard, camera-scan fallback) plus a link/text NDEF reader-writer for NTAG-style tags; self-contained module consumed by `:developtools` (no maven-publish) |
-| `utils/` | Light green | `ScreenUtils`, `BitmapUtils`, `HallOfHeroesNameUtils`, `AppLog`, `CrashReporter`, `GameInterruptionShield` | Screen metrics, bitmap utilities, name formatting, runtime log kill-switch, fail-safe Crashlytics facade (breadcrumbs + non-fatal records, no-ops when Firebase is absent), combat DND shield (tool helpers live in `:developtools`) |
+| `utils/` | Light green | `ScreenUtils`, `BitmapUtils`, `HallOfHeroesNameUtils`, `CrashReporter`, `GameInterruptionShield` | Screen metrics, bitmap utilities, name formatting, runtime log kill-switch, fail-safe Crashlytics facade (breadcrumbs + non-fatal records, no-ops when Firebase is absent), combat DND shield (tool helpers live in `:developtools`) |
 
 ### Key Relationships
 
@@ -161,7 +162,7 @@ Shared Compose screens, game/clear-cache dialogs, native confirmation dialogs, a
 - Chat skills: each `assets/*SKILL.md` becomes a chip that adds its instruction and LiteRT-LM `ToolSet` to chat. The QR skill renders a 512 px code (ZXing, 900 UTF-8 bytes max) and preserves its payload in history; explicit requests have a local fallback if the model omits the tool call. The flashlight skill controls `FlashlightService` through the host bridge, with the same fallback for clear on/off commands. Skill chips remain usable when model metadata reports no function calling. Chat model selection stays independent from the scanner model
 - Flashlight utility backed by a camera-type foreground service (`FlashlightService`): Camera2 torch on/off, SOS blink mode with `PARTIAL_WAKE_LOCK` for accurate pacing when the screen is off, Android 13+ brightness levels, persistent notification with a "Turn off" action, and a one-shot battery-optimization whitelist prompt that fires after the first successful torch-on
 - Device information screen (`DeviceInfoActivity`, Jetpack Compose) with CPU, memory, disk, battery, and network telemetry; the hero card places Current Time and Uptime side by side, and the System Info card places Screen Resolution and Boot Time side by side, while a foldable's hinge reports FLAT (unfolded) — both stack otherwise, via Jetpack WindowManager posture detection
-- Runtime app-log switch: `AppLog` gates every `android.util.Log` call on a `@Volatile` flag seeded from `BuildConfig.DEBUG` and toggled from Settings → Assistant Tools; the toggle persists in DataStore Preferences, and the `checkAppLogUsage` Gradle task fails `lint*` if any production source bypasses `AppLog` for `android.util.Log`
+- Runtime app-log switch: `AppLog` in `:foundation` gates every `android.util.Log` call on a `@Volatile` flag seeded from `BuildConfig.DEBUG` and toggled from Settings → Assistant Tools; the toggle persists in DataStore Preferences, and the `checkAppLogUsage` Gradle task fails `lint*` if any production source bypasses `AppLog` for `android.util.Log`
 - Remote Config update enforcement runs in `ActivityLifecycleCallbacks` rather than a base class: `AircraftApplication` re-checks the version on every `onActivityResumed` and again whenever a real-time config update activates, so the gate applies to every Activity without them opting in. `MandatoryUpdateActivity` disables the back button and finishes itself once the requirement is lifted; a malformed version string fails open (treated as "no update needed")
 - Robolectric coverage for onboarding, privacy gate, About Me Compose UI wiring, leaderboard styling, string parity, and gameplay formulas; the `:developtools` suite covers every tool screen (QR, flashlight, device info incl. foldable layout, PDF, API debug, contacts, banner details, card scan) plus the scan rules (`CaptureReadiness`, `CardMarks`, `StillCaptureGate`, `BankCardDetails`) while `:ondeviceai` covers the model store and the AI settings and chat screens; device-only checks (`GemmaCardReaderTest`, `OpenCvSupportTest`) live in `:developtools`' androidTest set
 
@@ -204,11 +205,7 @@ richtexteditor/
 ├── src/main/java/com/young/richtext/
 │   └── RichTextEditorView.kt           # Reusable rich-text editor custom view and HTML/Markdown helpers
 ├── src/main/res/
-│   ├── layout/view_rich_text_editor.xml
-│   ├── values/strings.xml
-│   ├── values-zh/strings.xml
-│   ├── values-zh-rTW/strings.xml       # Traditional Chinese (Taiwan)
-│   └── values-zh-rHK/strings.xml       # Traditional Chinese (Hong Kong)
+│   └── layout/view_rich_text_editor.xml
 └── src/test/java/com/young/richtext/
     └── RichTextEditorViewTest.kt       # Markdown conversion, plain-text escaping, image-tap URL round-trip, preview format
 
@@ -247,15 +244,15 @@ developtools/
 │   ├── repository/                     # ApiDebugRepository (OkHttp/Gson) + ApiHistoryStore contract + InMemoryApiHistoryStore
 │   ├── service/                        # FlashlightService (foregroundServiceType=camera)
 │   ├── ui/                             # FormFactorPreviews + WideScreen + theme/AircraftTheme copies (read DevPrefs, same prefs file)
-│   └── utils/                          # DeveloperMode, DevLog, DevPrefs (same aircraft_prefs file/keys), DevUrls, DataUriUtils, FilePickerHelper, CardAiReader/GemmaCardReader wrapper, CardMarks, ImagePreprocessor, ImageQuality, apidebug/
+│   └── utils/                          # DeveloperMode, DevPrefs (same aircraft_prefs file/keys), DevUrls, DataUriUtils, FilePickerHelper, CardAiReader/GemmaCardReader wrapper, CardMarks, ImagePreprocessor, ImageQuality, apidebug/
 ├── src/debug|release/java/com/young/developtools/utils/
 │   └── DebugTools.kt                  # Source-set split gate: debug isEnabled=true, release=false no-op
-├── src/main/res/                       # Tool strings (4 locales), drawables, DialogAnimation + QrToolBottomSheet styles, Theme.Aircraft.Common fallback
-├── src/test/java/com/young/developtools/ # Module Robolectric/JUnit suites incl. module StringResourceTest
+├── src/main/res/                       # Tool drawables, DialogAnimation + QrToolBottomSheet styles, Theme.Aircraft.Common fallback
+├── src/test/java/com/young/developtools/ # Module Robolectric/JUnit suites
 └── src/androidTest/java/com/young/developtools/ # Connected screen tests (device) + GemmaCardReader / OpenCV device checks
 
 NFCTools/
-├── build.gradle.kts                    # aircraft.android.library + compose; module strings/checkNfcStringUsage, no project-module dependency
+├── build.gradle.kts                    # aircraft.android.library + compose; depends on :foundation for shared strings
 ├── consumer-rules.pro                  # No reflection or keep rules needed
 ├── src/main/AndroidManifest.xml        # NFC permission (uses-feature required=false) + NfcCardActivity / NfcTagActivity
 ├── src/main/java/com/young/nfctools/
@@ -265,21 +262,21 @@ NFCTools/
 │   ├── tag/                            # NdefRecordParser, TagMessage/TagRecord/TagDraft, TagReader, TagWriter + TagWritePolicy, TagLanguages, TagViewModel
 │   ├── ui/                             # NfcCardScreen + NfcCardViewModel, NfcTagScreen, shared NfcComponents, theme/AircraftTheme copy
 │   └── gui/                            # NfcCardActivity, NfcTagActivity + BaseNfcActivity
-├── src/main/res/                       # 4-locale strings, theme/color fallback, back icon
+├── src/main/res/                       # theme/color fallback, back icon; strings come from :foundation
 └── src/test/java/com/young/nfctools/   # EMV parser/reader tests (scripted transceiver), ViewModel retry, screen previews/state, string parity
 
 ondeviceai/
-├── build.gradle.kts                    # aircraft.android.library + compose; LiteRT-LM dependency, buildConfig for AiLog, log/string checks
+├── build.gradle.kts                    # aircraft.android.library + compose; LiteRT-LM dependency, buildConfig, shared :foundation logging/strings
 ├── consumer-rules.pro                  # Keeps com.google.ai.edge.litertlm.** for its JNI callbacks
 ├── src/main/AndroidManifest.xml        # OnDeviceAiSettingsActivity + OnDeviceAiChatActivity + optional OpenCL/vndksupport hints
 ├── src/main/java/com/young/ondeviceai/
 │   ├── data/                           # OnDeviceAiModelStore + model types/inspector (export/import/delete/switch, unloadable records)
 │   ├── gui/                            # OnDeviceAiSettingsActivity + OnDeviceAiChatActivity (opened from Settings › Support & Tools, no developer gate) + BaseOnDeviceAiActivity + ThemedMessage + dialogs/showThemed copies
 │   ├── ui/                             # WideScreen + theme/AircraftTheme copies (read AiPrefs, same prefs file)
-│   ├── utils/                          # GemmaOnDeviceReader (LiteRT-LM), OnDeviceAiReader/OnDeviceAiChat, AiPrefs, AiLog
+│   ├── utils/                          # GemmaOnDeviceReader (LiteRT-LM), OnDeviceAiReader/OnDeviceAiChat, AiPrefs
 │   └── viewmodel/                      # OnDeviceAiSettingsViewModel + OnDeviceAiChatViewModel + UiStates
-├── src/main/res/                       # AI model strings (4 locales), drawables, Theme.Aircraft.Common + color fallback
-└── src/test/java/com/young/ondeviceai/ # Model store, settings/chat ViewModel+Activity and StringResource suites
+├── src/main/res/                       # drawables, Theme.Aircraft.Common + color fallback; strings come from :foundation
+└── src/test/java/com/young/ondeviceai/ # Model store and settings/chat ViewModel+Activity suites
 
 app/
 ├── build.gradle.kts                    # aircraft.android.application convention + KSP/Firebase plugins; signing, R8, buildTools 37.0.0, generateRepoUpdateConfig, checkAppLogUsage stay here
@@ -363,7 +360,6 @@ app/
 │   │   └── theme/
 │   │       └── AircraftTheme.kt            # Shared tactical palette, themeAccent/aircraftColorScheme, live preference listener
 │   ├── utils/
-│   │   ├── AppLog.kt                       # Runtime kill-switch wrapper over android.util.Log; d() takes a lambda so disabled messages are never built
 │   │   ├── BitmapUtils.kt                  # Bitmap loading, scaling, mirroring, rotation
 │   │   ├── CrashReporter.kt                # Firebase Crashlytics facade: breadcrumb logging + non-fatal record(log(key, value) pairs); fails safe when Firebase is absent, expected control-flow exceptions only log a breadcrumb
 │   │   ├── GameInterruptionShield.kt       # Combat Do-Not-Disturb shield: requests DND full-suppression during dogfights; null when unauthorized (callers fall back to auto-pause)
@@ -417,11 +413,10 @@ app/
 - `QRChineseRoundtripTest` and `RichTextMarkdownTest` for QR text round-tripping and editor Markdown output
 - `PlayerGameDataTest` for timestamp-aware data-class behavior
 - `StarFieldViewTest` for the animated onboarding/privacy background
-- `StringResourceTest` for locale parity and resource usage coverage
 
 `richtexteditor/src/test` includes focused unit tests for Markdown conversion, plain-text escaping, image tap URL round-tripping, and preview image format support. `supperbanner/src/test` covers banner auto-play interval clamping and the Robolectric-backed color palette and page transformers (`SupperBannerViewColorsTest`, `SupperBannerTransformerTest`, `@Config(sdk = [34])`).
 
-`NFCTools/src/test` covers the reader without hardware: `TlvParserTest`, `PdolBuilderTest`, `Track2ParserTest`, `LuhnTest`, `EmvCardReaderTest` (success, PPSE fallback, profile retry, missing expiry, bad Luhn, tag lost, no payment app), `CardInfoTest`, `NfcCardViewModelTest` (retry after success, no-NFC state) and `NfcCardScreenTest` (masking, reveal, copy-all, fallback button), the tag suite `NdefRecordParserTest` (link/text/other records, control-character cleanup, truncation), `TagMessageTest`, `TagLanguagesTest`, `TagWritePolicyTest` (read-only before size, overwrite consent), `TagViewModelTest` (read/write modes, overwrite confirmation, result states) and `NfcTagScreenTest`, plus `AircraftThemeTest`; `StringResourceTest` guards its 4 locales.
+`NFCTools/src/test` covers the reader without hardware: `TlvParserTest`, `PdolBuilderTest`, `Track2ParserTest`, `LuhnTest`, `EmvCardReaderTest` (success, PPSE fallback, profile retry, missing expiry, bad Luhn, tag lost, no payment app), `CardInfoTest`, `NfcCardViewModelTest` (retry after success, no-NFC state) and `NfcCardScreenTest` (masking, reveal, copy-all, fallback button), the tag suite `NdefRecordParserTest` (link/text/other records, control-character cleanup, truncation), `TagMessageTest`, `TagLanguagesTest`, `TagWritePolicyTest` (read-only before size, overwrite consent), `TagViewModelTest` (read/write modes, overwrite confirmation, result states) and `NfcTagScreenTest`, plus `AircraftThemeTest`.
 
 `developtools/src/test` holds every tool screen suite, mirrored from the app: `DevelopSettingsActivityTest` (version-badge toggle, crash dialog, QR notification), `AndroidDevAssistantToolsActivityTest` (module grid, toggles, log switch, and app-browser navigation), `AppListActivityTest` (user/system/all filters, search, empty state, details intent, rememberSaveable persistence across recreation, and back navigation over Robolectric's PackageManager shadow), `ApiDebugToolActivityTest` / `ApiDebugToolViewModelTest` / `ApiDebugRepositoryTest` (validation gate, history load-back over a fake store), `QRCodeToolActivityTest`, `RichTextEditorActivityTest`, `RichTextMarkdownTest`, `ShowImageDetailsActivityTest`, `DeviceInfoActivityTest` (unavailable/estimate rendering, layout, and navigation) plus `DeviceInfoViewModelTest` (source-unavailable retention, CPU estimate labeling, sampling lifecycle), `FlashlightTorchHeroTest`, `FlashlightViewModelTest` (SOS timing, brightness mapping), `PdfViewModelTest`, `DominantPageIndexTest`, `DeviceResourceCalculatorsTest`, `ContactsRepositoryTest` / `ContactsValidationTest` / `ContactsViewModelTest`, `BankCardTest`, `IdCardParserTest` (GB 11643 checksum cross-checked against ISO 7064 over generated prefixes, date validity, portrait/emblem layout parsing), `CardScanViewModelTest` (bank locking, ID side auto-detection, the still capture/resume transitions, reset and type switching), `BankCardDetailsTest` / `BankCardSlotDecoderTest` (multi-frame voting for expiry, printed networks and issuing bank), `CaptureReadinessTest` / `CardMarksTest` / `StillCaptureGateTest` (still-readiness thresholds, UnionPay-logo / EMV-chip geometry and orientation, one capture in flight), `ImagePreprocessorTest` (rectification, contrast and the pure-Kotlin fallback), `CardAiReplyTest` (AI reply checksum gates, OCR corroboration, digit-free trace), `CardAiReaderTest` (card prompt/label mapping and delegation to the `:ondeviceai` engine), `LogSettingsTest` / `LogSet... [truncated]
 
@@ -442,7 +437,7 @@ app/
 | Rocket | 1 | `rocket.png` |
 | Backgrounds | 5 | `background.jpg`, `background_1.jpg` to `background_4.jpg` |
 | Audio | 6 | 2 BGM tracks + fire/hit/enemy-hit/game-over SFX |
-| Localization | 4 | English (`values/`) + Simplified (`values-zh/`), Taiwan Traditional (`values-zh-rTW/`), Hong Kong Traditional (`values-zh-rHK/`) |
+| Localization | 5 | English (`values/`), British English (`values-en-rGB/`), Simplified (`values-zh/`), Taiwan Traditional (`values-zh-rTW/`), Hong Kong Traditional (`values-zh-rHK/`) — all strings live in `:foundation` |
 
 ## Level Progression
 
@@ -473,7 +468,7 @@ app/
 - **Build scripts**: Kotlin DSL (`*.gradle.kts`)
 - **Release minification**: R8 code shrinking + resource shrinking enabled (mapping files uploaded to Crashlytics automatically)
 - **Dependency versions**: `gradle/libs.versions.toml` Gradle version catalog
-- **Shared build setup**: `build-logic` included build (`aircraft.android.library` / `aircraft.android.compose` / `aircraft.android.application` convention plugins for SDK levels, Java 17, unit-test resources, Compose + BOM, and the AppLog/DevLog usage checks; see `docs/build-logic-extraction-plan.md`)
+- **Shared build setup**: `build-logic` included build (`aircraft.android.library` / `aircraft.android.compose` / `aircraft.android.application` convention plugins for SDK levels, Java 17, unit-test resources, Compose + BOM, and the AppLog usage checks; see `docs/build-logic-extraction-plan.md`)
 
 ## Build
 

@@ -1,10 +1,12 @@
 package com.young.developtools.data
 
+import com.young.foundation.AppLog
+import com.young.developtools.DevTools
+
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
-import com.young.developtools.utils.DevLog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -19,7 +21,8 @@ class LogSettings(context: Context) {
 
     suspend fun setEnabled(value: Boolean) {
         appContext.logDataStore.edit { preferences -> preferences[enabledKey] = value }
-        DevLog.setEnabledAndForward(value)
+        AppLog.enabled = value
+        runCatching { DevTools.onLogEnabledChanged?.invoke(value) }
     }
 
     companion object {

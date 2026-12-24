@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.res.Configuration
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasScrollAction
@@ -51,12 +53,12 @@ class PrivacyPolicyFontScaleTest {
             composeRule.waitForIdle()
             // The hero is taller than its pane at 200%, so scroll the switch into view.
             composeRule.onNodeWithTag("privacy_header_scroll")
-                .performScrollToNode(hasText(text(R.string.policy_lang_en)))
+                .performScrollToNode(hasText(text(FoundationR.string.policy_lang_en)))
 
             val labels = listOf(
-                text(R.string.policy_lang_hans),
-                text(R.string.policy_lang_hant),
-                text(R.string.policy_lang_en)
+                text(FoundationR.string.policy_lang_hans),
+                text(FoundationR.string.policy_lang_hant),
+                text(FoundationR.string.policy_lang_en)
             )
             val segments = labels.map {
                 composeRule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot
@@ -103,7 +105,7 @@ class PrivacyPolicyFontScaleTest {
             val pane = composeRule.onNodeWithTag("privacy_header_scroll")
             pane.assert(hasScrollAction())
 
-            val title = composeRule.onNodeWithText(text(R.string.privacy_policy_banner_title))
+            val title = composeRule.onNodeWithText(text(FoundationR.string.privacy_policy_banner_title))
             val before = title.fetchSemanticsNode().boundsInRoot
             pane.performTouchInput { swipeUp() }
             composeRule.waitForIdle()

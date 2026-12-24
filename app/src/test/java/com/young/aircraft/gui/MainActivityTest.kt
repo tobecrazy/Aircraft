@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import android.view.View
 import android.view.ViewGroup
@@ -73,7 +75,7 @@ class MainActivityTest {
     val chain: RuleChain = RuleChain.outerRule(dbRule).around(composeRule)
 
     private fun resumeNodeCount(): Int =
-        composeRule.onAllNodesWithText(context.getString(R.string.pause_resume))
+        composeRule.onAllNodesWithText(context.getString(FoundationR.string.pause_resume))
             .fetchSemanticsNodes().size
 
     private fun skipNodeCount(): Int =
@@ -84,19 +86,19 @@ class MainActivityTest {
         composeRule.waitForIdle()
         org.junit.Assert.assertEquals(0, resumeNodeCount())
 
-        composeRule.onNodeWithText(context.getString(R.string.game_hud_pause)).performClick()
+        composeRule.onNodeWithText(context.getString(FoundationR.string.game_hud_pause)).performClick()
         composeRule.waitUntil(10_000) { resumeNodeCount() > 0 }
 
-        composeRule.onNodeWithText(context.getString(R.string.pause_resume)).performClick()
+        composeRule.onNodeWithText(context.getString(FoundationR.string.pause_resume)).performClick()
         composeRule.waitUntil(10_000) { resumeNodeCount() == 0 }
     }
 
     @Test
     fun `quit button finishes activity from pause overlay`() {
-        composeRule.onNodeWithText(context.getString(R.string.game_hud_pause)).performClick()
+        composeRule.onNodeWithText(context.getString(FoundationR.string.game_hud_pause)).performClick()
         composeRule.waitUntil(10_000) { resumeNodeCount() > 0 }
 
-        composeRule.onNodeWithText(context.getString(R.string.pause_quit)).performClick()
+        composeRule.onNodeWithText(context.getString(FoundationR.string.pause_quit)).performClick()
         composeRule.waitUntil(10_000) { composeRule.activity.isFinishing }
     }
 
@@ -119,11 +121,11 @@ class MainActivityTest {
         composeRule.activityRule.scenario.recreate()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(context.getString(R.string.game_hud_chip_sector, 1)).assertExists()
+        composeRule.onNodeWithText(context.getString(FoundationR.string.game_hud_chip_sector, 1)).assertExists()
         composeRule.onNodeWithText(
-            context.getString(R.string.game_hud_chip_difficulty, context.getString(R.string.difficulty_hard))
+            context.getString(FoundationR.string.game_hud_chip_difficulty, context.getString(FoundationR.string.difficulty_hard))
         ).assertExists()
-        composeRule.onNodeWithText(context.getString(R.string.game_hud_chip_airframe, 1)).assertExists()
+        composeRule.onNodeWithText(context.getString(FoundationR.string.game_hud_chip_airframe, 1)).assertExists()
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.Manifest
 import android.app.Application
 import android.app.Notification
@@ -76,7 +78,7 @@ class DevelopSettingsActivityTest {
                 assertTrue(prefs.isInvincibleModeEnabled())
                 assertEquals(true, lastInvincible)
                 assertEquals(
-                    context.getString(R.string.invincible_mode_on),
+                    context.getString(FoundationR.string.invincible_mode_on),
                     snackbarText(activity)
                 )
 
@@ -87,7 +89,7 @@ class DevelopSettingsActivityTest {
                 assertFalse(prefs.isInvincibleModeEnabled())
                 assertEquals(false, lastInvincible)
                 assertEquals(
-                    context.getString(R.string.invincible_mode_off),
+                    context.getString(FoundationR.string.invincible_mode_off),
                     snackbarText(activity)
                 )
             }
@@ -174,7 +176,7 @@ class DevelopSettingsActivityTest {
                 val dialog = ShadowDialog.getLatestDialog() as? androidx.appcompat.app.AlertDialog
                 assertNotNull(dialog)
                 assertEquals(
-                    activity.getString(R.string.develop_settings_notification_dialog_message),
+                    activity.getString(FoundationR.string.develop_settings_notification_dialog_message),
                     dialog!!.findViewById<TextView>(android.R.id.message)?.text
                 )
 
@@ -183,8 +185,8 @@ class DevelopSettingsActivityTest {
 
                 val notification = shadowOf(notificationManager).getNotification(1010)
                 val expectedMessage = activity.getString(
-                    R.string.develop_settings_notification_message,
-                    activity.getString(R.string.app_name)
+                    FoundationR.string.develop_settings_notification_message,
+                    activity.getString(FoundationR.string.app_name)
                 )
 
                 assertNotNull(notification)

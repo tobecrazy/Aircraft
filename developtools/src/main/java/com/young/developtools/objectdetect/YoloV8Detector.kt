@@ -1,7 +1,8 @@
 package com.young.developtools.objectdetect
 
+import com.young.foundation.AppLog
+
 import android.content.Context
-import com.young.developtools.utils.DevLog
 import com.young.developtools.utils.OpenCvSupport
 import org.opencv.core.CvType
 import org.opencv.core.Mat
@@ -161,7 +162,7 @@ class YoloV8Detector private constructor(
             if (net.empty()) {
                 throw ObjectDetectionException(ObjectDetectionError.MODEL_INVALID)
             }
-            DevLog.d(TAG) { "YOLOv8n loaded from ${modelFile.absolutePath}" }
+            AppLog.d(TAG) { "YOLOv8n loaded from ${modelFile.absolutePath}" }
             return YoloV8Detector(net, labels, inputSize, confidenceThreshold, nmsThreshold)
         }
 
@@ -170,7 +171,7 @@ class YoloV8Detector private constructor(
                 lines.map { it.trim() }.filter { it.isNotEmpty() }.toList()
             }
         } catch (e: IOException) {
-            DevLog.w(TAG, "Missing Open Images labels asset: ${e.message}")
+            AppLog.w(TAG, "Missing Open Images labels asset: ${e.message}")
             emptyList()
         }
 

@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.content.Context
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -56,7 +58,7 @@ class GameSettingsActivityTest {
     @Test
     fun `back button finishes activity`() {
         composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.history_cancel)
+            composeRule.activity.getString(FoundationR.string.history_cancel)
         ).performClick()
         composeRule.waitForIdle()
 
@@ -67,31 +69,31 @@ class GameSettingsActivityTest {
     fun `selecting difficulty updates repository`() {
         assertEquals(GameDifficulty.NORMAL, repository().getDifficulty())
 
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.difficulty_easy)).performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(FoundationR.string.difficulty_easy)).performClick()
         assertEquals(GameDifficulty.EASY, repository().getDifficulty())
 
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.difficulty_hard)).performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(FoundationR.string.difficulty_hard)).performClick()
         assertEquals(GameDifficulty.HARD, repository().getDifficulty())
     }
 
     @Test
     fun `toggling sound rows updates repository`() {
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.background_sound_title)).performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(FoundationR.string.background_sound_title)).performClick()
         assertFalse(repository().isBackgroundSoundEnabled())
 
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.combat_sound_title)).performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(FoundationR.string.combat_sound_title)).performClick()
         assertFalse(repository().isCombatSoundEnabled())
 
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.hit_shake_effect_title)).performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(FoundationR.string.hit_shake_effect_title)).performClick()
         assertFalse(repository().isHitShakeEffectEnabled())
     }
 
     @Test
     fun `selecting bgm format updates repository`() {
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.bgm_format_ogg)).performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(FoundationR.string.bgm_format_ogg)).performClick()
         assertEquals(SettingsRepository.BGM_FORMAT_OGG, repository().getBgmFormat())
 
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.bgm_format_mp3)).performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(FoundationR.string.bgm_format_mp3)).performClick()
         assertEquals(SettingsRepository.BGM_FORMAT_MP3, repository().getBgmFormat())
     }
 }

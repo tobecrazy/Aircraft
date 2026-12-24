@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
@@ -57,24 +59,24 @@ class DeviceInfoActivityTest {
         val activity = composeRule.activity
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(activity.getString(R.string.title_activity_device_info))
-            .assertTextEquals(activity.getString(R.string.title_activity_device_info))
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.title_activity_device_info))
+            .assertTextEquals(activity.getString(FoundationR.string.title_activity_device_info))
 
         composeRule.onNodeWithTag("device_info_scroll")
-            .performScrollToNode(hasText(activity.getString(R.string.device_info_section_resources)))
-        composeRule.onNodeWithText(activity.getString(R.string.device_info_section_resources))
+            .performScrollToNode(hasText(activity.getString(FoundationR.string.device_info_section_resources)))
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_section_resources))
             .assertExists()
 
         composeRule.onNodeWithTag("device_info_scroll")
-            .performScrollToNode(hasText(activity.getString(R.string.device_info_section_system)))
-        composeRule.onNodeWithText(activity.getString(R.string.device_info_section_system))
+            .performScrollToNode(hasText(activity.getString(FoundationR.string.device_info_section_system)))
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_section_system))
             .assertExists()
     }
 
     @Test
     fun `back button finishes activity`() {
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.history_cancel))
+        composeRule.onNodeWithContentDescription(composeRule.activity.getString(FoundationR.string.history_cancel))
             .performClick()
         assertTrue(composeRule.activity.isFinishing)
     }
@@ -104,9 +106,9 @@ class DeviceInfoActivityTest {
 
     private fun heroTimeBounds(): Pair<Rect, Rect> {
         val activity = composeRule.activity
-        val current = composeRule.onNodeWithText(activity.getString(R.string.device_info_current_time))
+        val current = composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_current_time))
             .fetchSemanticsNode().boundsInRoot
-        val uptime = composeRule.onNodeWithText(activity.getString(R.string.device_info_uptime))
+        val uptime = composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_uptime))
             .fetchSemanticsNode().boundsInRoot
         return current to uptime
     }
@@ -114,10 +116,10 @@ class DeviceInfoActivityTest {
     private fun systemInfoBounds(): Pair<Rect, Rect> {
         val activity = composeRule.activity
         composeRule.onNodeWithTag("device_info_scroll")
-            .performScrollToNode(hasText(activity.getString(R.string.device_info_boot_time)))
-        val resolution = composeRule.onNodeWithText(activity.getString(R.string.device_info_screen_resolution))
+            .performScrollToNode(hasText(activity.getString(FoundationR.string.device_info_boot_time)))
+        val resolution = composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_screen_resolution))
             .fetchSemanticsNode().boundsInRoot
-        val boot = composeRule.onNodeWithText(activity.getString(R.string.device_info_boot_time))
+        val boot = composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_boot_time))
             .fetchSemanticsNode().boundsInRoot
         return resolution to boot
     }
@@ -138,16 +140,16 @@ class DeviceInfoActivityTest {
 
         // Overall frequency-based utilization is shown with "~" plus an
         // explicit chip, never presented as a measured value.
-        composeRule.onNodeWithText(activity.getString(R.string.device_info_fmt_pct_est, 44)).assertExists()
-        composeRule.onNodeWithText(activity.getString(R.string.device_info_cpu_estimated)).assertExists()
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_fmt_pct_est, 44)).assertExists()
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_cpu_estimated)).assertExists()
         // Per core: estimate format, OFF for hotplugged core, N/A for the one
         // whose utilization cannot be read (distinct from a measured 0%).
-        composeRule.onNodeWithText(activity.getString(R.string.device_info_fmt_core_pct_freq_est, 50, 2400)).assertExists()
-        composeRule.onNodeWithText(activity.getString(R.string.device_info_cpu_core_off)).assertExists()
-        composeRule.onNodeWithText(activity.getString(R.string.device_info_cpu_unavailable)).assertExists()
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_fmt_core_pct_freq_est, 50, 2400)).assertExists()
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_cpu_core_off)).assertExists()
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_cpu_unavailable)).assertExists()
         // Scope labels tell the reader what each percentage measures.
-        composeRule.onNodeWithText(activity.getString(R.string.device_info_memory_scope)).assertExists()
-        composeRule.onNodeWithText(activity.getString(R.string.device_info_disk_scope)).assertExists()
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_memory_scope)).assertExists()
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_disk_scope)).assertExists()
     }
 
     @Test
@@ -200,7 +202,7 @@ class DeviceInfoActivityTest {
         composeRule.waitForIdle()
 
         // Overall N/A plus one per non-measurable core.
-        composeRule.onAllNodesWithText(activity.getString(R.string.device_info_cpu_unavailable))
+        composeRule.onAllNodesWithText(activity.getString(FoundationR.string.device_info_cpu_unavailable))
             .assertCountEquals(5)
     }
 
@@ -274,11 +276,11 @@ class DeviceInfoActivityTest {
         }
         composeRule.waitForIdle()
 
-        val na = activity.getString(R.string.device_info_cpu_unavailable)
+        val na = activity.getString(FoundationR.string.device_info_cpu_unavailable)
         // Two cards × two N/A texts (percent + detail).
         composeRule.onAllNodesWithText(na).assertCountEquals(4)
         // No fabricated "0%" anywhere on screen.
-        composeRule.onAllNodesWithText(activity.getString(R.string.device_info_fmt_pct, 0))
+        composeRule.onAllNodesWithText(activity.getString(FoundationR.string.device_info_fmt_pct, 0))
             .assertCountEquals(0)
     }
 
@@ -287,8 +289,8 @@ class DeviceInfoActivityTest {
         val activity = composeRule.activity
         composeRule.waitForIdle()
         stopLiveSampling(activity)
-        val memory = activity.getString(R.string.device_info_memory)
-        val disk = activity.getString(R.string.device_info_disk)
+        val memory = activity.getString(FoundationR.string.device_info_memory)
+        val disk = activity.getString(FoundationR.string.device_info_disk)
 
         fun renderAt(widthDp: Int) {
             activity.setContent {
@@ -353,11 +355,11 @@ class DeviceInfoActivityTest {
 
         // Small controllable layout: at 2× font scale every core value and
         // label must still wrap and remain addressable, not clipped away.
-        composeRule.onNodeWithText(activity.getString(R.string.device_info_fmt_pct_est, 44)).assertExists()
-        composeRule.onNodeWithText(activity.getString(R.string.device_info_cpu_estimated)).assertExists()
-        composeRule.onNodeWithText(activity.getString(R.string.device_info_memory_scope)).assertExists()
-        composeRule.onNodeWithText(activity.getString(R.string.device_info_disk_scope)).assertExists()
-        composeRule.onNodeWithText(activity.getString(R.string.device_info_cpu_unavailable)).assertExists()
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_fmt_pct_est, 44)).assertExists()
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_cpu_estimated)).assertExists()
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_memory_scope)).assertExists()
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_disk_scope)).assertExists()
+        composeRule.onNodeWithText(activity.getString(FoundationR.string.device_info_cpu_unavailable)).assertExists()
     }
 
     // ── Uptime format unit tests ──────────────────────────────────────

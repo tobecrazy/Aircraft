@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
@@ -201,7 +203,7 @@ private fun LaunchScreen(
                 enter = fadeIn(tween(400, delayMillis = 200))
             ) {
                 Text(
-                    text = stringResource(R.string.launch_jet_hint),
+                    text = stringResource(FoundationR.string.launch_jet_hint),
                     color = TextMuted,
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
@@ -281,7 +283,7 @@ private fun LaunchHeader() {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = stringResource(R.string.app_name).uppercase(),
+            text = stringResource(FoundationR.string.app_name).uppercase(),
             color = AccentGreen,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
@@ -318,7 +320,7 @@ private fun JetPlaneSelector(
         ) { index ->
             Image(
                 painter = painterResource(jetPlanes[index]),
-                contentDescription = stringResource(R.string.launch_jet_hint),
+                contentDescription = stringResource(FoundationR.string.launch_jet_hint),
                 modifier = Modifier.size(110.dp)
             )
         }
@@ -342,7 +344,7 @@ private fun ActionButtons(
                     slideInVertically(tween(400, delayMillis = 300)) { 30 }
         ) {
             TacticalButton(
-                text = stringResource(R.string.launch_start_mission),
+                text = stringResource(FoundationR.string.launch_start_mission),
                 isPrimary = true,
                 onClick = onStartGame,
                 testTag = "btn_start_mission"
@@ -355,7 +357,7 @@ private fun ActionButtons(
                     slideInVertically(tween(400, delayMillis = 400)) { 30 }
         ) {
             TacticalButton(
-                text = stringResource(R.string.launch_battle_log),
+                text = stringResource(FoundationR.string.launch_battle_log),
                 isPrimary = false,
                 onClick = onHistory,
                 testTag = "btn_battle_log"
@@ -368,7 +370,7 @@ private fun ActionButtons(
                     slideInVertically(tween(400, delayMillis = 500)) { 30 }
         ) {
             TacticalButton(
-                text = stringResource(R.string.launch_settings),
+                text = stringResource(FoundationR.string.launch_settings),
                 isPrimary = false,
                 onClick = onSettings,
                 testTag = "btn_settings"
@@ -435,7 +437,7 @@ private fun SavedGameDialog(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = stringResource(R.string.continue_game_title).uppercase(),
+                    text = stringResource(FoundationR.string.continue_game_title).uppercase(),
                     color = AccentGreen,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
@@ -455,7 +457,7 @@ private fun SavedGameDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = stringResource(R.string.continue_game_message, info.level),
+                    text = stringResource(FoundationR.string.continue_game_message, info.level),
                     color = TextBright,
                     fontSize = 14.sp,
                     fontFamily = FontFamily.Monospace,
@@ -466,7 +468,7 @@ private fun SavedGameDialog(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 TacticalButton(
-                    text = stringResource(R.string.continue_game_continue).uppercase(),
+                    text = stringResource(FoundationR.string.continue_game_continue).uppercase(),
                     isPrimary = true,
                     onClick = onContinue,
                     testTag = "dialog_btn_continue"
@@ -475,7 +477,7 @@ private fun SavedGameDialog(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 TacticalButton(
-                    text = stringResource(R.string.continue_game_new).uppercase(),
+                    text = stringResource(FoundationR.string.continue_game_new).uppercase(),
                     isPrimary = false,
                     onClick = onNewGame,
                     testTag = "dialog_btn_new_game"

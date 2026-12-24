@@ -1,7 +1,8 @@
 package com.young.developtools.viewmodel
 
+import com.young.foundation.AppLog
+
 import com.young.developtools.data.LogSettings
-import com.young.developtools.utils.DevLog
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +27,7 @@ class LogSettingsViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        DevLog.enabled = false
+        AppLog.enabled = false
         settings = mock()
         whenever(settings.enabledFlow).thenReturn(stored)
     }
@@ -34,12 +35,12 @@ class LogSettingsViewModelTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
-        DevLog.enabled = false
+        AppLog.enabled = false
     }
 
     @Test
     fun `state seeds from the runtime switch so frame one is correct`() {
-        DevLog.enabled = true
+        AppLog.enabled = true
 
         assertEquals(true, LogSettingsViewModel(settings).enabled.value)
     }

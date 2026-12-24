@@ -1,5 +1,9 @@
 package com.young.aircraft.common
 
+import com.young.foundation.AppLog
+
+import com.young.foundation.R as FoundationR
+
 import com.google.firebase.remoteconfig.ConfigUpdate
 import com.google.firebase.remoteconfig.ConfigUpdateListener
 import com.google.firebase.remoteconfig.ConfigUpdateListenerRegistration
@@ -8,7 +12,6 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfigException
 import com.google.firebase.remoteconfig.remoteConfigSettings
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.young.aircraft.BuildConfig
-import com.young.aircraft.utils.AppLog
 import com.young.aircraft.utils.CrashReporter
 import org.json.JSONObject
 import java.math.BigInteger
@@ -42,7 +45,7 @@ object AircraftRemoteConfig {
 
     /**
      * Placeholder accepted in Firebase Remote Config and app-update.json.
-     * It means "use the bundled, localized [com.young.aircraft.R.string.welcome_message]",
+     * It means "use the bundled, localized [FoundationR.string.welcome_message]",
      * so a single remote value renders correctly in every language.
      */
     const val WELCOME_MESSAGE_PLACEHOLDER = "{{welcome_message}}"

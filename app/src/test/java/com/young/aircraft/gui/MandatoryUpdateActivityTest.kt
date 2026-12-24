@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.app.Application
 import androidx.test.core.app.ActivityScenario
 import com.young.aircraft.R
@@ -37,8 +39,8 @@ class MandatoryUpdateActivityTest {
                         ?: error("Compose semantics tree is missing"))
                         .mapNotNull { it.displayText() }
 
-                    assertTrue(activity.getString(R.string.remote_update_required_title) in texts)
-                    assertTrue(activity.getString(R.string.remote_update_current_version) in texts)
+                    assertTrue(activity.getString(FoundationR.string.remote_update_required_title) in texts)
+                    assertTrue(activity.getString(FoundationR.string.remote_update_current_version) in texts)
                     assertTrue(texts.any { it.contains("99.0.0") })
                 }
             }

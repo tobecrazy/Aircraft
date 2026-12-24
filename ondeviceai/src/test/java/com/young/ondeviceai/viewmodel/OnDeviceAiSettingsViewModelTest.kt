@@ -1,5 +1,7 @@
 package com.young.ondeviceai.viewmodel
 
+import com.young.foundation.R as FoundationR
+
 import android.net.Uri
 import com.young.ondeviceai.R
 import com.young.ondeviceai.data.AiModelStore
@@ -76,7 +78,7 @@ class OnDeviceAiSettingsViewModelTest {
 
         val state = model.uiState.value
         assertNull(state.importProgress)
-        assertEquals(AiSettingsMessage(R.string.ai_model_settings_import_done), state.message)
+        assertEquals(AiSettingsMessage(FoundationR.string.ai_model_settings_import_done), state.message)
         assertTrue(state.models.first { it.fileName == E4B }.installed)
 
         model.consumeMessage()
@@ -86,12 +88,12 @@ class OnDeviceAiSettingsViewModelTest {
     @Test
     fun `import outcomes map to their messages`() {
         val cases = mapOf(
-            ModelImportResult.ALREADY_INSTALLED to R.string.ai_model_settings_import_kept,
-            ModelImportResult.INVALID_MODEL to R.string.ai_model_settings_import_invalid,
-            ModelImportResult.UNSUPPORTED_FILE to R.string.ai_model_settings_import_unsupported,
-            ModelImportResult.NO_SPACE to R.string.ai_model_settings_import_no_space,
-            ModelImportResult.FAILED to R.string.ai_model_settings_import_failed,
-            ModelImportResult.CHECKSUM_MISMATCH to R.string.ai_model_settings_checksum_mismatch,
+            ModelImportResult.ALREADY_INSTALLED to FoundationR.string.ai_model_settings_import_kept,
+            ModelImportResult.INVALID_MODEL to FoundationR.string.ai_model_settings_import_invalid,
+            ModelImportResult.UNSUPPORTED_FILE to FoundationR.string.ai_model_settings_import_unsupported,
+            ModelImportResult.NO_SPACE to FoundationR.string.ai_model_settings_import_no_space,
+            ModelImportResult.FAILED to FoundationR.string.ai_model_settings_import_failed,
+            ModelImportResult.CHECKSUM_MISMATCH to FoundationR.string.ai_model_settings_checksum_mismatch,
         )
         cases.forEach { (result, message) ->
             val model = viewModel(FakeStore().apply { importResult = result })
@@ -109,7 +111,7 @@ class OnDeviceAiSettingsViewModelTest {
 
         model.importModel(source)
 
-        assertEquals(AiSettingsMessage(R.string.ai_model_settings_import_failed), model.uiState.value.message)
+        assertEquals(AiSettingsMessage(FoundationR.string.ai_model_settings_import_failed), model.uiState.value.message)
         assertFalse(model.uiState.value.isImporting)
     }
 
@@ -133,7 +135,7 @@ class OnDeviceAiSettingsViewModelTest {
         val state = model.uiState.value
         assertNull(state.downloadingModel)
         assertEquals(0, state.downloadProgress)
-        assertEquals(AiSettingsMessage(R.string.ai_model_settings_download_done), state.message)
+        assertEquals(AiSettingsMessage(FoundationR.string.ai_model_settings_download_done), state.message)
         assertTrue(state.models.first { it.fileName == E2B }.installed)
     }
 
@@ -153,12 +155,12 @@ class OnDeviceAiSettingsViewModelTest {
     @Test
     fun `download outcomes map to their messages`() {
         val cases = mapOf(
-            ModelImportResult.SUCCESS to R.string.ai_model_settings_download_done,
-            ModelImportResult.ALREADY_INSTALLED to R.string.ai_model_settings_import_kept,
-            ModelImportResult.INVALID_MODEL to R.string.ai_model_settings_download_invalid,
-            ModelImportResult.NO_SPACE to R.string.ai_model_settings_download_no_space,
-            ModelImportResult.FAILED to R.string.ai_model_settings_download_failed,
-            ModelImportResult.CHECKSUM_MISMATCH to R.string.ai_model_settings_checksum_mismatch,
+            ModelImportResult.SUCCESS to FoundationR.string.ai_model_settings_download_done,
+            ModelImportResult.ALREADY_INSTALLED to FoundationR.string.ai_model_settings_import_kept,
+            ModelImportResult.INVALID_MODEL to FoundationR.string.ai_model_settings_download_invalid,
+            ModelImportResult.NO_SPACE to FoundationR.string.ai_model_settings_download_no_space,
+            ModelImportResult.FAILED to FoundationR.string.ai_model_settings_download_failed,
+            ModelImportResult.CHECKSUM_MISMATCH to FoundationR.string.ai_model_settings_checksum_mismatch,
         )
         cases.forEach { (result, message) ->
             val model = viewModel(FakeStore().apply { downloadResult = result })
@@ -176,7 +178,7 @@ class OnDeviceAiSettingsViewModelTest {
 
         model.downloadModel(E2B)
 
-        assertEquals(AiSettingsMessage(R.string.ai_model_settings_download_failed), model.uiState.value.message)
+        assertEquals(AiSettingsMessage(FoundationR.string.ai_model_settings_download_failed), model.uiState.value.message)
         assertNull(model.uiState.value.downloadingModel)
     }
 
@@ -224,7 +226,7 @@ class OnDeviceAiSettingsViewModelTest {
         val model = viewModel(store)
 
         assertEquals(
-            AiSettingsMessage(R.string.ai_model_settings_outdated_alert, "gemma-4-E2B-it"),
+            AiSettingsMessage(FoundationR.string.ai_model_settings_outdated_alert, "gemma-4-E2B-it"),
             model.uiState.value.message,
         )
         assertTrue(model.uiState.value.models.first { it.fileName == E2B }.canUpdate)
@@ -266,7 +268,7 @@ class OnDeviceAiSettingsViewModelTest {
 
         assertEquals(1, store.clearCacheCalls)
         assertEquals(0L, model.uiState.value.cachedDownloadBytes)
-        assertEquals(AiSettingsMessage(R.string.ai_model_settings_cache_cleared), model.uiState.value.message)
+        assertEquals(AiSettingsMessage(FoundationR.string.ai_model_settings_cache_cleared), model.uiState.value.message)
     }
 
     @Test
@@ -279,7 +281,7 @@ class OnDeviceAiSettingsViewModelTest {
 
         model.clearDownloadCache()
 
-        assertEquals(AiSettingsMessage(R.string.ai_model_settings_cache_clear_failed), model.uiState.value.message)
+        assertEquals(AiSettingsMessage(FoundationR.string.ai_model_settings_cache_clear_failed), model.uiState.value.message)
     }
 
     @Test
@@ -301,11 +303,11 @@ class OnDeviceAiSettingsViewModelTest {
         val model = viewModel(store)
 
         model.deleteModel(E4B)
-        assertEquals(AiSettingsMessage(R.string.ai_model_settings_deleted), model.uiState.value.message)
+        assertEquals(AiSettingsMessage(FoundationR.string.ai_model_settings_deleted), model.uiState.value.message)
         assertFalse(model.uiState.value.models.first { it.fileName == E4B }.installed)
 
         model.deleteModel(E4B)
-        assertEquals(AiSettingsMessage(R.string.ai_model_settings_delete_failed), model.uiState.value.message)
+        assertEquals(AiSettingsMessage(FoundationR.string.ai_model_settings_delete_failed), model.uiState.value.message)
     }
 
     @Test
@@ -322,7 +324,7 @@ class OnDeviceAiSettingsViewModelTest {
         val state = model.uiState.value
         assertFalse(state.isSwitching)
         assertTrue(state.models.first { it.fileName == E2B }.active)
-        assertEquals(AiSettingsMessage(R.string.ai_model_settings_switched, "gemma-4-E2B-it"), state.message)
+        assertEquals(AiSettingsMessage(FoundationR.string.ai_model_settings_switched, "gemma-4-E2B-it"), state.message)
     }
 
     @Test
@@ -353,7 +355,7 @@ class OnDeviceAiSettingsViewModelTest {
 
         model.switchModel(E2B)
 
-        assertEquals(AiSettingsMessage(R.string.ai_model_settings_switch_failed), model.uiState.value.message)
+        assertEquals(AiSettingsMessage(FoundationR.string.ai_model_settings_switch_failed), model.uiState.value.message)
         assertTrue(model.uiState.value.models.first { it.fileName == E4B }.active)
     }
 

@@ -1,5 +1,7 @@
 package com.young.developtools.gui
 
+import com.young.foundation.R as FoundationR
+
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipDescription
@@ -238,7 +240,7 @@ class CardScanActivity : BaseAircraftActivity() {
         if (granted) {
             viewModel.resetScan()
         } else {
-            viewModel.setError(R.string.qr_code_tool_camera_permission_denied)
+            viewModel.setError(FoundationR.string.qr_code_tool_camera_permission_denied)
         }
     }
 
@@ -282,7 +284,7 @@ class CardScanActivity : BaseAircraftActivity() {
             viewModel.recognizeImage(InputImage.fromBitmap(prepared, 0), prepared)
         }.onFailure {
             // A file that cannot even be decoded must not leave the preview off.
-            viewModel.resumeLiveAfterImageRead(R.string.card_scan_error)
+            viewModel.resumeLiveAfterImageRead(FoundationR.string.card_scan_error)
         }
     }
 
@@ -349,13 +351,13 @@ class CardScanActivity : BaseAircraftActivity() {
                     onStill = viewModel::recognizeStill,
                     onStillFailed = viewModel::onStillCaptureFailed,
                     onHint = viewModel::setHint,
-                    onCameraError = { viewModel.setError(R.string.qr_code_tool_camera_error) },
+                    onCameraError = { viewModel.setError(FoundationR.string.qr_code_tool_camera_error) },
                     onSwitchLens = viewModel::toggleLens,
                     onLensUnavailable = {
                         viewModel.useRearLens()
                         ThemedMessage.makeText(
                             this,
-                            R.string.camera_scan_front_unavailable,
+                            FoundationR.string.camera_scan_front_unavailable,
                             ThemedMessage.LENGTH_SHORT
                         ).show()
                     },
@@ -400,7 +402,7 @@ class CardScanActivity : BaseAircraftActivity() {
             delay(60_000.milliseconds)
             clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
         }
-        ThemedMessage.makeText(this, R.string.qr_code_tool_copied, ThemedMessage.LENGTH_SHORT).show()
+        ThemedMessage.makeText(this, FoundationR.string.qr_code_tool_copied, ThemedMessage.LENGTH_SHORT).show()
     }
 }
 
@@ -583,9 +585,9 @@ private fun CardScanScreen(
                 ErrorCard(
                     message = stringResource(res),
                     primaryText = if (hasCameraPermission) {
-                        stringResource(R.string.camera_scan_retry)
+                        stringResource(FoundationR.string.camera_scan_retry)
                     } else {
-                        stringResource(R.string.camera_scan_open_settings)
+                        stringResource(FoundationR.string.camera_scan_open_settings)
                     },
                     // Retry clears the error so the preview rebinds; it must not
                     // re-request the camera permission the user already granted.
@@ -599,8 +601,8 @@ private fun CardScanScreen(
                 !uiState.isGalleryScan
             ) {
                 ErrorCard(
-                    message = stringResource(R.string.card_scan_permission_hint),
-                    primaryText = stringResource(R.string.camera_scan_grant),
+                    message = stringResource(FoundationR.string.card_scan_permission_hint),
+                    primaryText = stringResource(FoundationR.string.camera_scan_grant),
                     onPrimary = onGrantPermission,
                     iconRes = R.drawable.ic_card_scan_lock,
                     iconTint = AccentGreen,
@@ -688,7 +690,7 @@ private fun CardScanScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = stringResource(R.string.card_scan_pick_image),
+                text = stringResource(FoundationR.string.card_scan_pick_image),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -722,15 +724,15 @@ private val ButtonShape = RoundedCornerShape(14.dp)
 private val ButtonContentPadding = PaddingValues(horizontal = 12.dp)
 
 private fun CardType.hintRes(): Int = when (this) {
-    CardType.BANK_CARD -> R.string.card_scan_hint_bank
-    CardType.ID_CARD -> R.string.card_scan_hint_id
+    CardType.BANK_CARD -> FoundationR.string.card_scan_hint_bank
+    CardType.ID_CARD -> FoundationR.string.card_scan_hint_id
 }
 
 private fun ScanHint.hintRes(): Int = when (this) {
-    ScanHint.BLUR -> R.string.card_scan_hint_blur
-    ScanHint.DARK -> R.string.card_scan_hint_dark
-    ScanHint.BRIGHT -> R.string.card_scan_hint_bright
-    ScanHint.GLARE -> R.string.card_scan_hint_glare
+    ScanHint.BLUR -> FoundationR.string.card_scan_hint_blur
+    ScanHint.DARK -> FoundationR.string.card_scan_hint_dark
+    ScanHint.BRIGHT -> FoundationR.string.card_scan_hint_bright
+    ScanHint.GLARE -> FoundationR.string.card_scan_hint_glare
 }
 
 /** Brief white flash over the preview each time a still is requested. */
@@ -795,9 +797,9 @@ private fun ScanStatusPanel(
             Text(
                 text = stringResource(
                     when {
-                        stillProcessing -> R.string.card_scan_still_processing
-                        cardInView -> R.string.card_scan_card_steady
-                        else -> R.string.card_scan_scanning
+                        stillProcessing -> FoundationR.string.card_scan_still_processing
+                        cardInView -> FoundationR.string.card_scan_card_steady
+                        else -> FoundationR.string.card_scan_scanning
                     }
                 ),
                 color = AccentGreen,
@@ -890,7 +892,7 @@ private fun RecognitionProgressOverlay(aiReading: Boolean) {
             }
             Text(
                 text = stringResource(
-                    if (aiReading) R.string.card_scan_ai_reading else R.string.card_scan_recognizing_image
+                    if (aiReading) FoundationR.string.card_scan_ai_reading else FoundationR.string.card_scan_recognizing_image
                 ),
                 color = TextBright,
                 fontSize = 14.sp,
@@ -932,14 +934,14 @@ private fun ModeSelector(
         )
         Row(modifier = Modifier.fillMaxWidth().selectableGroup()) {
             ModeChip(
-                labelRes = R.string.card_scan_mode_bank,
+                labelRes = FoundationR.string.card_scan_mode_bank,
                 selected = selected == CardType.BANK_CARD,
                 testTag = "btn_mode_bank",
                 onClick = { onSelect(CardType.BANK_CARD) },
                 modifier = Modifier.weight(1f)
             )
             ModeChip(
-                labelRes = R.string.card_scan_mode_id,
+                labelRes = FoundationR.string.card_scan_mode_id,
                 selected = selected == CardType.ID_CARD,
                 testTag = "btn_mode_id",
                 onClick = { onSelect(CardType.ID_CARD) },
@@ -1133,12 +1135,12 @@ private fun CardScanHeader(
         IconButton(onClick = onBack) {
             Icon(
                 painter = painterResource(R.drawable.ic_header_back),
-                contentDescription = stringResource(R.string.card_scan_back),
+                contentDescription = stringResource(FoundationR.string.card_scan_back),
                 tint = AccentGreen
             )
         }
         Text(
-            text = stringResource(R.string.card_scan_title),
+            text = stringResource(FoundationR.string.card_scan_title),
             color = AccentGreen,
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
@@ -1152,14 +1154,14 @@ private fun CardScanHeader(
         )
         if (showLensSwitch) {
             val switchLabel = if (lens == ScanLens.BACK) {
-                stringResource(R.string.camera_scan_front)
+                stringResource(FoundationR.string.camera_scan_front)
             } else {
-                stringResource(R.string.camera_scan_rear)
+                stringResource(FoundationR.string.camera_scan_rear)
             }
             val switchDescription = if (lens == ScanLens.BACK) {
-                stringResource(R.string.camera_scan_switch_to_front)
+                stringResource(FoundationR.string.camera_scan_switch_to_front)
             } else {
-                stringResource(R.string.camera_scan_switch_to_rear)
+                stringResource(FoundationR.string.camera_scan_switch_to_rear)
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1195,7 +1197,7 @@ private fun CardScanHeader(
         }
         if (showTorchSwitch) {
             val torchDescription = stringResource(
-                if (torchEnabled) R.string.card_scan_torch_off else R.string.card_scan_torch_on
+                if (torchEnabled) FoundationR.string.card_scan_torch_off else FoundationR.string.card_scan_torch_on
             )
             IconButton(
                 onClick = onToggleTorch,
@@ -1565,7 +1567,7 @@ private fun StillRecognizingPanel(capture: Bitmap) {
                 strokeWidth = 2.dp,
             )
             Text(
-                text = stringResource(R.string.card_scan_recognizing_image),
+                text = stringResource(FoundationR.string.card_scan_recognizing_image),
                 color = AccentGreen,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
@@ -1587,7 +1589,7 @@ private fun CapturedCardPreview(captured: Bitmap) {
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Image(
             bitmap = image,
-            contentDescription = stringResource(R.string.card_scan_captured_image),
+            contentDescription = stringResource(FoundationR.string.card_scan_captured_image),
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .widthIn(max = 400.dp)
@@ -1706,12 +1708,12 @@ private fun BankResultCard(
         BankCardFace(card = card, details = details, modifier = Modifier.align(Alignment.CenterHorizontally))
         if (fromAi) {
             AiReviewBanner(
-                text = stringResource(R.string.card_scan_ai_review_title),
+                text = stringResource(FoundationR.string.card_scan_ai_review_title),
                 textTag = "txt_card_from_ai"
             )
         }
         ResultButtons(
-            primaryText = stringResource(R.string.card_scan_copy_number),
+            primaryText = stringResource(FoundationR.string.card_scan_copy_number),
             primaryTag = "btn_copy_card_number",
             primaryIconRes = R.drawable.ic_card_scan_copy,
             onPrimary = onCopy,
@@ -1761,7 +1763,7 @@ private fun BankCardFace(card: BankCard, details: BankCardDetails?, modifier: Mo
                 )
             } else {
                 Text(
-                    text = stringResource(R.string.card_scan_bank_number_label),
+                    text = stringResource(FoundationR.string.card_scan_bank_number_label),
                     color = accent.copy(alpha = 0.75f),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
@@ -1833,7 +1835,7 @@ private fun ExpiryLabel(expiry: CardExpiry) {
         modifier = Modifier.semantics(mergeDescendants = true) {}
     ) {
         Text(
-            text = stringResource(R.string.card_scan_field_expiry),
+            text = stringResource(FoundationR.string.card_scan_field_expiry),
             color = AccentGreen.copy(alpha = 0.7f),
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold,
@@ -1852,7 +1854,7 @@ private fun ExpiryLabel(expiry: CardExpiry) {
         }
         if (expired) {
             Text(
-                text = stringResource(R.string.card_scan_expired),
+                text = stringResource(FoundationR.string.card_scan_expired),
                 color = BackgroundDark,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
@@ -1875,7 +1877,7 @@ private fun IssuerBank.displayName(): String = when (this) {
 
 @Composable
 private fun CardNetwork.displayName(): String =
-    if (this == CardNetwork.UNIONPAY) stringResource(R.string.card_scan_network_unionpay) else brandName
+    if (this == CardNetwork.UNIONPAY) stringResource(FoundationR.string.card_scan_network_unionpay) else brandName
 
 @Composable
 private fun CardChip() {
@@ -1956,9 +1958,9 @@ private fun AiFallbackStatus(
         )
         Text(
             text = if (ready) {
-                stringResource(R.string.card_scan_ai_ready, modelName.orEmpty().removeSuffix(".litertlm"))
+                stringResource(FoundationR.string.card_scan_ai_ready, modelName.orEmpty().removeSuffix(".litertlm"))
             } else {
-                stringResource(R.string.card_scan_ai_missing)
+                stringResource(FoundationR.string.card_scan_ai_missing)
             },
             color = if (ready) AccentGreen else TextSubtle,
             fontSize = 11.sp,
@@ -1971,7 +1973,7 @@ private fun AiFallbackStatus(
             modifier = Modifier.testTag("btn_manage_ai_model"),
             colors = ButtonDefaults.textButtonColors(contentColor = AccentGreen)
         ) {
-            Text(stringResource(R.string.card_scan_ai_manage), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(FoundationR.string.card_scan_ai_manage), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -2007,7 +2009,7 @@ private fun PartialBankResultCard(
             )
             Text(
                 text = stringResource(
-                    if (fromAi) R.string.card_scan_ai_review_title else R.string.card_scan_partial_title
+                    if (fromAi) FoundationR.string.card_scan_ai_review_title else FoundationR.string.card_scan_partial_title
                 ),
                 color = DoubtfulDigit,
                 fontSize = 12.sp,
@@ -2038,7 +2040,7 @@ private fun PartialBankResultCard(
                 .testTag("txt_partial_card_number")
         )
         Text(
-            text = stringResource(R.string.card_scan_partial_hint),
+            text = stringResource(FoundationR.string.card_scan_partial_hint),
             color = TextSubtle,
             fontSize = 12.sp,
             lineHeight = 16.sp,
@@ -2053,7 +2055,7 @@ private fun PartialBankResultCard(
             singleLine = true,
             isError = invalid,
             supportingText = if (invalid) {
-                { Text(stringResource(R.string.card_scan_partial_invalid)) }
+                { Text(stringResource(FoundationR.string.card_scan_partial_invalid)) }
             } else {
                 null
             },
@@ -2072,7 +2074,7 @@ private fun PartialBankResultCard(
                 .testTag("input_partial_card_number")
         )
         ResultButtons(
-            primaryText = stringResource(R.string.card_scan_partial_confirm),
+            primaryText = stringResource(FoundationR.string.card_scan_partial_confirm),
             primaryTag = "btn_confirm_partial_number",
             onPrimary = { invalid = !onConfirm(input) },
             onRescan = onRescan
@@ -2090,17 +2092,17 @@ private fun IdPortraitResultCard(
     onRescan: () -> Unit
 ) {
     ResultCardContainer {
-        ResultLabel(stringResource(R.string.card_scan_id_label))
+        ResultLabel(stringResource(FoundationR.string.card_scan_id_label))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            ResultField(R.string.card_scan_field_name, portrait.name)
-            ResultField(R.string.card_scan_field_gender, portrait.gender)
-            ResultField(R.string.card_scan_field_ethnicity, portrait.ethnicity)
-            ResultField(R.string.card_scan_field_birth, portrait.birth)
-            ResultField(R.string.card_scan_field_address, portrait.address)
-            ResultField(R.string.card_scan_field_id_number, portrait.idNumber, highlight = true)
+            ResultField(FoundationR.string.card_scan_field_name, portrait.name)
+            ResultField(FoundationR.string.card_scan_field_gender, portrait.gender)
+            ResultField(FoundationR.string.card_scan_field_ethnicity, portrait.ethnicity)
+            ResultField(FoundationR.string.card_scan_field_birth, portrait.birth)
+            ResultField(FoundationR.string.card_scan_field_address, portrait.address)
+            ResultField(FoundationR.string.card_scan_field_id_number, portrait.idNumber, highlight = true)
         }
         ResultButtons(
-            primaryText = stringResource(R.string.card_scan_copy_id),
+            primaryText = stringResource(FoundationR.string.card_scan_copy_id),
             primaryTag = "btn_copy_id_number",
             primaryIconRes = R.drawable.ic_card_scan_copy,
             onPrimary = onCopyId,
@@ -2116,13 +2118,13 @@ private fun IdEmblemResultCard(
     onRescan: () -> Unit
 ) {
     ResultCardContainer {
-        ResultLabel(stringResource(R.string.card_scan_id_label))
+        ResultLabel(stringResource(FoundationR.string.card_scan_id_label))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            ResultField(R.string.card_scan_field_issuer, emblem.issuer)
-            ResultField(R.string.card_scan_field_validity, emblem.validity)
+            ResultField(FoundationR.string.card_scan_field_issuer, emblem.issuer)
+            ResultField(FoundationR.string.card_scan_field_validity, emblem.validity)
         }
         ResultButtons(
-            primaryText = stringResource(R.string.card_scan_copy_details),
+            primaryText = stringResource(FoundationR.string.card_scan_copy_details),
             primaryTag = "btn_copy_id_details",
             primaryIconRes = R.drawable.ic_card_scan_copy,
             onPrimary = onCopyDetails,
@@ -2190,7 +2192,7 @@ private fun ResultButtons(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = stringResource(R.string.card_scan_rescan),
+                text = stringResource(FoundationR.string.card_scan_rescan),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,

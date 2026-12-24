@@ -1,5 +1,7 @@
 package com.young.developtools.viewmodel
 
+import com.young.foundation.R as FoundationR
+
 import com.young.developtools.R
 import com.young.developtools.data.AiBankReading
 import com.young.developtools.data.BankCard
@@ -256,7 +258,7 @@ class CardScanViewModelTest {
         }
 
         assertEquals(
-            IssuerBank.Known(R.string.card_scan_bank_cmb),
+            IssuerBank.Known(FoundationR.string.card_scan_bank_cmb),
             viewModel.uiState.value.bankDetails?.issuer
         )
     }
@@ -393,13 +395,13 @@ class CardScanViewModelTest {
         viewModel.startImagePick()
         viewModel.setImageRecognitionInProgress(true)
 
-        viewModel.resumeLiveAfterImageRead(R.string.card_scan_no_card)
+        viewModel.resumeLiveAfterImageRead(FoundationR.string.card_scan_no_card)
 
         val state = viewModel.uiState.value
         assertFalse(state.isGalleryScan)
         assertFalse(state.isImageRecognitionInProgress)
         assertNull(state.errorRes)
-        assertEquals(R.string.card_scan_no_card, state.messageRes)
+        assertEquals(FoundationR.string.card_scan_no_card, state.messageRes)
     }
 
     @Test
@@ -408,7 +410,7 @@ class CardScanViewModelTest {
         viewModel.startImagePick()
         repeat(3) { viewModel.onTextRecognized("4242424242424242") }
 
-        viewModel.resumeLiveAfterImageRead(R.string.card_scan_no_card)
+        viewModel.resumeLiveAfterImageRead(FoundationR.string.card_scan_no_card)
 
         val state = viewModel.uiState.value
         assertNotNull(state.bankCard)

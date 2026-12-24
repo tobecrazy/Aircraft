@@ -1,5 +1,7 @@
 package com.young.aircraft.gui
 
+import com.young.foundation.R as FoundationR
+
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import com.young.aircraft.R
@@ -18,10 +20,10 @@ class AboutAircraftScreenTest {
     @Test
     fun aboutScreenRenders() {
         withScreen(AboutAircraftActivity::class.java) { screen ->
-            assertTrue("about title must render", screen.waitForText(R.string.about_aircraft_title))
-            assertTrue("about summary must render", screen.waitForText(R.string.about_banner_summary))
-            assertTrue("specs section must render", screen.waitForText(R.string.about_section_specs))
-            assertTrue("github section must render", screen.waitForText(R.string.about_github_label))
+            assertTrue("about title must render", screen.waitForText(FoundationR.string.about_aircraft_title))
+            assertTrue("about summary must render", screen.waitForText(FoundationR.string.about_banner_summary))
+            assertTrue("specs section must render", screen.waitForText(FoundationR.string.about_section_specs))
+            assertTrue("github section must render", screen.waitForText(FoundationR.string.about_github_label))
         }
     }
 
@@ -37,7 +39,7 @@ class AboutAircraftScreenTest {
     fun projectImageClickOpensDetails() {
         withScreen(AboutAircraftActivity::class.java) { screen ->
             // Verify project image exists
-            assertTrue("project image must render", screen.waitForText(R.string.about_aircraft_title)) // The description uses this
+            assertTrue("project image must render", screen.waitForText(FoundationR.string.about_aircraft_title)) // The description uses this
 
             // Click the project image
             screen.clickTag("project_image")
