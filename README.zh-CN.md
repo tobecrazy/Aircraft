@@ -135,6 +135,7 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 
 ## 构建要求
 
+- 版本：`1.7.9`（`versionCode` 46）
 - Android Studio Meerkat（2024.3.1）或更新版本
 - JDK 17，使用仓库自带的 Gradle wrapper（Gradle 9.9.2）
 - Compile SDK 37.1，Min SDK 33，Target SDK 37
