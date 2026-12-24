@@ -16,30 +16,31 @@
   },
   "components": [
     { "id": "preferences", "type": "database", "label": "设置存储", "sublabel": "SettingsRepository", "pos": [40, 60], "size": [240, 80] },
-    { "id": "screen-models", "type": "backend", "label": "界面状态与存档", "sublabel": "ViewModel · GameViewModel", "pos": [390, 60], "size": [240, 80] },
-    { "id": "room-store", "type": "database", "label": "Room 数据库", "sublabel": "DatabaseProvider · DAO", "pos": [740, 60], "size": [240, 80] },
+    { "id": "screen-models", "type": "backend", "label": "界面状态与存档", "sublabel": "25 个 ViewModel · StateFlow", "pos": [390, 60], "size": [240, 80] },
+    { "id": "room-store", "type": "database", "label": "Room 数据库", "sublabel": "DatabaseProvider · DAO · v2033", "pos": [740, 60], "size": [240, 80] },
+    { "id": "foundation", "type": "backend", "label": ":foundation", "sublabel": "AppLog · 五语言字符串", "pos": [1090, 60], "size": [240, 80], "tag": "共享" },
     { "id": "launch-hub", "type": "frontend", "label": "启动与导航", "sublabel": "隐私 → 引导 → LaunchActivity", "pos": [40, 280], "size": [240, 80] },
     { "id": "game-host", "type": "frontend", "label": "MainActivity", "sublabel": "游戏宿主 · 暂停与结算", "pos": [390, 280], "size": [240, 80] },
-    { "id": "render-core", "type": "backend", "label": "GameCoreView", "sublabel": "SurfaceView · 30 FPS", "pos": [740, 280], "size": [240, 80] },
-    { "id": "draw-objects", "type": "backend", "label": "游戏对象", "sublabel": "玩家 · 敌机 · Boss · 道具", "pos": [1090, 280], "size": [240, 80] },
-    { "id": "utility-screens", "type": "frontend", "label": "设置与工具界面", "sublabel": "设置在 app · 工具屏在 :developtools", "pos": [40, 500], "size": [240, 80] },
-    { "id": "editor-library", "type": "frontend", "label": "富文本编辑库", "sublabel": ":richtexteditor · View / AAR", "pos": [390, 500], "size": [240, 80] },
-    { "id": "audio-service", "type": "backend", "label": "MusicService", "sublabel": "MediaPlayer · SoundPool", "pos": [740, 500], "size": [240, 80] }
+    { "id": "render-core", "type": "backend", "label": "GameCoreView", "sublabel": "SurfaceView · 30 FPS · 游戏对象", "pos": [740, 280], "size": [240, 80] },
+    { "id": "ai-module", "type": "backend", "label": ":ondeviceai", "sublabel": "LiteRT-LM 模型 · 本地聊天", "pos": [1090, 280], "size": [240, 80] },
+    { "id": "app-screens", "type": "frontend", "label": "设置与拼图界面", "sublabel": "SettingsActivity · PuzzleActivity", "pos": [40, 500], "size": [240, 80] },
+    { "id": "tools-module", "type": "frontend", "label": ":developtools", "sublabel": "15 个工具页 · CardScan · API · PDF", "pos": [390, 500], "size": [240, 80] },
+    { "id": "nfc-module", "type": "external", "label": ":NFCTools", "sublabel": "EMV 读卡 · NDEF 标签", "pos": [740, 500], "size": [240, 80] }
   ],
   "connections": [
     { "id": "launch-combat", "from": "launch-hub", "to": "game-host", "label": "启动 / 续玩", "variant": "emphasis" },
     { "id": "host-surface", "from": "game-host", "to": "render-core", "label": "承载", "variant": "emphasis" },
-    { "id": "frame-update", "from": "render-core", "to": "draw-objects", "label": "逐帧更新", "variant": "emphasis" },
-    { "id": "host-save", "from": "game-host", "to": "screen-models", "label": "保存进度" },
+    { "id": "host-save", "from": "game-host", "to": "screen-models", "label": "保存进度", "labelDy": -24 },
     { "id": "models-settings", "from": "screen-models", "to": "preferences", "label": "偏好读写" },
     { "id": "models-room", "from": "screen-models", "to": "room-store", "label": "挂起读写" },
-    { "id": "launch-tools", "from": "launch-hub", "to": "utility-screens", "label": "打开工具", "labelDy": 70 },
-    { "id": "tools-editor", "from": "utility-screens", "to": "editor-library", "label": "编辑器集成" },
-    { "id": "engine-audio", "from": "render-core", "to": "audio-service", "label": "播放音效", "labelDy": 70 }
+    { "id": "launch-screens", "from": "launch-hub", "to": "app-screens", "label": "设置 / 拼图", "labelDy": 24 },
+    { "id": "screens-tools", "from": "app-screens", "to": "tools-module", "label": "工具入口" },
+    { "id": "tools-nfc", "from": "tools-module", "to": "nfc-module", "label": "NFC 读卡 / 标签" },
+    { "id": "tools-ai", "from": "tools-module", "to": "ai-module", "label": "模型回退 / 聊天", "fromSide": "top", "toSide": "bottom", "via": [[510, 430], [1210, 430]] }
   ],
   "cards": [
     { "dot": "cyan", "title": "两套状态模型", "items": ["Activity / ViewModel 管理界面与存档；渲染线程管理战斗。", "GameCoreView 的 post 回调返回主线程，不是游戏线程队列。"] },
-    { "dot": "emerald", "title": "关卡与持久化", "items": ["战斗通关直接进入下一战斗关；拼图从设置独立进入。", "Room 2033 使用显式迁移；写入完成后才能 finish。"] },
-    { "dot": "violet", "title": "模块与服务边界", "items": [":developtools 消费编辑库与 Banner 库；大段原始 HTML 不应直接塞入 EditText。", "FlashlightService 随工具搬入 :developtools，不属于游戏音频。"] }
+    { "dot": "emerald", "title": "关卡与持久化", "items": ["战斗通关直接进入下一战斗关；拼图从设置独立进入。", "Room v2033 使用显式迁移；写入完成后才能 finish。"] },
+    { "dot": "violet", "title": "模块与服务边界", "items": [":foundation 为 app、工具、AI、NFC、编辑库提供 AppLog 与字符串。", ":developtools 依赖 :ondeviceai、:NFCTools；富文本与 Banner 为独立 View 库。", "FlashlightService 在 :developtools，MusicService 在 :app，不属于游戏渲染线程。"] }
   ]
 }

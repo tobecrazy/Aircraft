@@ -4914,13 +4914,13 @@
         <!-- Connection paths (before components for correct z-order) -->
         <path data-edge-from="launch-hub" data-edge-to="game-host" data-edge-label="启动 / 续玩" data-edge-key="0" data-edge-id="launch-combat" data-composition-points="280,320;390,320" d="M 280 320 L 390 320" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <path data-edge-from="game-host" data-edge-to="render-core" data-edge-label="承载" data-edge-key="1" data-edge-id="host-surface" data-composition-points="630,320;740,320" d="M 630 320 L 740 320" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="render-core" data-edge-to="draw-objects" data-edge-label="逐帧更新" data-edge-key="2" data-edge-id="frame-update" data-composition-points="980,320;1090,320" d="M 980 320 L 1090 320" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="game-host" data-edge-to="screen-models" data-edge-label="保存进度" data-edge-key="3" data-edge-id="host-save" data-composition-points="510,280;510,140" d="M 510 280 L 510 140" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="screen-models" data-edge-to="preferences" data-edge-label="偏好读写" data-edge-key="4" data-edge-id="models-settings" data-composition-points="390,100;280,100" d="M 390 100 L 280 100" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="screen-models" data-edge-to="room-store" data-edge-label="挂起读写" data-edge-key="5" data-edge-id="models-room" data-composition-points="630,100;740,100" d="M 630 100 L 740 100" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="launch-hub" data-edge-to="utility-screens" data-edge-label="打开工具" data-edge-key="6" data-edge-id="launch-tools" data-composition-points="160,360;160,500" d="M 160 360 L 160 500" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="utility-screens" data-edge-to="editor-library" data-edge-label="编辑器集成" data-edge-key="7" data-edge-id="tools-editor" data-composition-points="280,540;390,540" d="M 280 540 L 390 540" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="render-core" data-edge-to="audio-service" data-edge-label="播放音效" data-edge-key="8" data-edge-id="engine-audio" data-composition-points="860,360;860,500" d="M 860 360 L 860 500" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="game-host" data-edge-to="screen-models" data-edge-label="保存进度" data-edge-key="2" data-edge-id="host-save" data-composition-points="510,280;510,140" d="M 510 280 L 510 140" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="screen-models" data-edge-to="preferences" data-edge-label="偏好读写" data-edge-key="3" data-edge-id="models-settings" data-composition-points="390,100;280,100" d="M 390 100 L 280 100" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="screen-models" data-edge-to="room-store" data-edge-label="挂起读写" data-edge-key="4" data-edge-id="models-room" data-composition-points="630,100;740,100" d="M 630 100 L 740 100" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="launch-hub" data-edge-to="app-screens" data-edge-label="设置 / 拼图" data-edge-key="5" data-edge-id="launch-screens" data-composition-points="160,360;160,500" d="M 160 360 L 160 500" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="app-screens" data-edge-to="tools-module" data-edge-label="工具入口" data-edge-key="6" data-edge-id="screens-tools" data-composition-points="280,540;390,540" d="M 280 540 L 390 540" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="tools-module" data-edge-to="nfc-module" data-edge-label="NFC 读卡 / 标签" data-edge-key="7" data-edge-id="tools-nfc" data-composition-points="630,540;740,540" d="M 630 540 L 740 540" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="tools-module" data-edge-to="ai-module" data-edge-label="模型回退 / 聊天" data-edge-key="8" data-edge-id="tools-ai" data-composition-points="510,500;510,430;1210,430;1210,360" d="M 510 500 L 510 438 Q 510 430 518 430 L 1202 430 Q 1210 430 1210 422 L 1210 360" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
 
         <!-- Components -->
         <g id="node-preferences" data-node-id="preferences" data-node-label="设置存储" tabindex="0" role="button" aria-label="Focus 设置存储, SettingsRepository, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="SettingsRepository" data-node-context="Architecture component">
@@ -4935,19 +4935,19 @@
         <text data-detail="context" x="160" y="114" class="t-muted" font-size="9" text-anchor="middle">SettingsRepository</text>
         </g>
 
-        <g id="node-screen-models" data-node-id="screen-models" data-node-label="界面状态与存档" tabindex="0" role="button" aria-label="Focus 界面状态与存档, ViewModel · GameViewModel, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="ViewModel · GameViewModel" data-node-context="Architecture component">
-          <title>界面状态与存档 · ViewModel · GameViewModel · Architecture component</title>
+        <g id="node-screen-models" data-node-id="screen-models" data-node-label="界面状态与存档" tabindex="0" role="button" aria-label="Focus 界面状态与存档, 25 个 ViewModel · StateFlow, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="25 个 ViewModel · StateFlow" data-node-context="Architecture component">
+          <title>界面状态与存档 · 25 个 ViewModel · StateFlow · Architecture component</title>
           <rect x="390" y="60" width="240" height="80" rx="6" class="c-mask"/>
           <rect x="390" y="60" width="240" height="80" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(396 66) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-detail-anchor x="510" y="98" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">界面状态与存档</text>
-        <text data-detail="context" x="510" y="114" class="t-muted" font-size="9" text-anchor="middle">ViewModel · GameViewModel</text>
+        <text data-detail="context" x="510" y="114" class="t-muted" font-size="9" text-anchor="middle">25 个 ViewModel · StateFlow</text>
         </g>
 
-        <g id="node-room-store" data-node-id="room-store" data-node-label="Room 数据库" tabindex="0" role="button" aria-label="Focus Room 数据库, DatabaseProvider · DAO, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="DatabaseProvider · DAO" data-node-context="Architecture component">
-          <title>Room 数据库 · DatabaseProvider · DAO · Architecture component</title>
+        <g id="node-room-store" data-node-id="room-store" data-node-label="Room 数据库" tabindex="0" role="button" aria-label="Focus Room 数据库, DatabaseProvider · DAO · v2033, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="DatabaseProvider · DAO · v2033" data-node-context="Architecture component">
+          <title>Room 数据库 · DatabaseProvider · DAO · v2033 · Architecture component</title>
           <rect x="740" y="60" width="240" height="80" rx="6" class="c-mask"/>
           <rect x="740" y="60" width="240" height="80" rx="6" class="c-database" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(746 66) scale(0.6875)">
@@ -4955,7 +4955,19 @@
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
           <text data-detail-anchor x="860" y="98" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Room 数据库</text>
-        <text data-detail="context" x="860" y="114" class="t-muted" font-size="9" text-anchor="middle">DatabaseProvider · DAO</text>
+        <text data-detail="context" x="860" y="114" class="t-muted" font-size="9" text-anchor="middle">DatabaseProvider · DAO · v2033</text>
+        </g>
+
+        <g id="node-foundation" data-node-id="foundation" data-node-label=":foundation" tabindex="0" role="button" aria-label="Focus :foundation, AppLog · 五语言字符串, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="AppLog · 五语言字符串" data-node-tag="共享" data-node-context="Architecture component">
+          <title>:foundation · AppLog · 五语言字符串 · Architecture component · 共享</title>
+          <rect x="1090" y="60" width="240" height="80" rx="6" class="c-mask"/>
+          <rect x="1090" y="60" width="240" height="80" rx="6" class="c-backend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(1096 66) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-detail-anchor x="1210" y="98" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">:foundation</text>
+        <text data-detail="context" x="1210" y="114" class="t-muted" font-size="9" text-anchor="middle">AppLog · 五语言字符串</text>
+        <text data-detail="fine" x="1210" y="132" class="t-backend" font-size="7" text-anchor="middle">共享</text>
         </g>
 
         <g id="node-launch-hub" data-node-id="launch-hub" data-node-label="启动与导航" tabindex="0" role="button" aria-label="Focus 启动与导航, 隐私 → 引导 → LaunchActivity, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="隐私 → 引导 → LaunchActivity" data-node-context="Architecture component">
@@ -4986,30 +4998,30 @@
         <text data-detail="context" x="510" y="334" class="t-muted" font-size="9" text-anchor="middle">游戏宿主 · 暂停与结算</text>
         </g>
 
-        <g id="node-render-core" data-node-id="render-core" data-node-label="GameCoreView" tabindex="0" role="button" aria-label="Focus GameCoreView, SurfaceView · 30 FPS, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="SurfaceView · 30 FPS" data-node-context="Architecture component">
-          <title>GameCoreView · SurfaceView · 30 FPS · Architecture component</title>
+        <g id="node-render-core" data-node-id="render-core" data-node-label="GameCoreView" tabindex="0" role="button" aria-label="Focus GameCoreView, SurfaceView · 30 FPS · 游戏对象, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="SurfaceView · 30 FPS · 游戏对象" data-node-context="Architecture component">
+          <title>GameCoreView · SurfaceView · 30 FPS · 游戏对象 · Architecture component</title>
           <rect x="740" y="280" width="240" height="80" rx="6" class="c-mask"/>
           <rect x="740" y="280" width="240" height="80" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(746 286) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-detail-anchor x="860" y="318" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">GameCoreView</text>
-        <text data-detail="context" x="860" y="334" class="t-muted" font-size="9" text-anchor="middle">SurfaceView · 30 FPS</text>
+        <text data-detail="context" x="860" y="334" class="t-muted" font-size="9" text-anchor="middle">SurfaceView · 30 FPS · 游戏对象</text>
         </g>
 
-        <g id="node-draw-objects" data-node-id="draw-objects" data-node-label="游戏对象" tabindex="0" role="button" aria-label="Focus 游戏对象, 玩家 · 敌机 · Boss · 道具, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="玩家 · 敌机 · Boss · 道具" data-node-context="Architecture component">
-          <title>游戏对象 · 玩家 · 敌机 · Boss · 道具 · Architecture component</title>
+        <g id="node-ai-module" data-node-id="ai-module" data-node-label=":ondeviceai" tabindex="0" role="button" aria-label="Focus :ondeviceai, LiteRT-LM 模型 · 本地聊天, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="LiteRT-LM 模型 · 本地聊天" data-node-context="Architecture component">
+          <title>:ondeviceai · LiteRT-LM 模型 · 本地聊天 · Architecture component</title>
           <rect x="1090" y="280" width="240" height="80" rx="6" class="c-mask"/>
           <rect x="1090" y="280" width="240" height="80" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(1096 286) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-detail-anchor x="1210" y="318" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">游戏对象</text>
-        <text data-detail="context" x="1210" y="334" class="t-muted" font-size="9" text-anchor="middle">玩家 · 敌机 · Boss · 道具</text>
+          <text data-detail-anchor x="1210" y="318" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">:ondeviceai</text>
+        <text data-detail="context" x="1210" y="334" class="t-muted" font-size="9" text-anchor="middle">LiteRT-LM 模型 · 本地聊天</text>
         </g>
 
-        <g id="node-utility-screens" data-node-id="utility-screens" data-node-label="设置与工具界面" tabindex="0" role="button" aria-label="Focus 设置与工具界面, 设置在 app · 工具屏在 :developtools, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="设置在 app · 工具屏在 :developtools" data-node-context="Architecture component">
-          <title>设置与工具界面 · 设置在 app · 工具屏在 :developtools · Architecture component</title>
+        <g id="node-app-screens" data-node-id="app-screens" data-node-label="设置与拼图界面" tabindex="0" role="button" aria-label="Focus 设置与拼图界面, SettingsActivity · PuzzleActivity, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="SettingsActivity · PuzzleActivity" data-node-context="Architecture component">
+          <title>设置与拼图界面 · SettingsActivity · PuzzleActivity · Architecture component</title>
           <rect x="40" y="500" width="240" height="80" rx="6" class="c-mask"/>
           <rect x="40" y="500" width="240" height="80" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(46 506) scale(0.6875)">
@@ -5018,12 +5030,12 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="160" y="538" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">设置与工具界面</text>
-        <text data-detail="context" x="160" y="554" class="t-muted" font-size="9" text-anchor="middle">设置在 app · 工具屏在 :developtools</text>
+          <text data-detail-anchor x="160" y="538" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">设置与拼图界面</text>
+        <text data-detail="context" x="160" y="554" class="t-muted" font-size="9" text-anchor="middle">SettingsActivity · PuzzleActivity</text>
         </g>
 
-        <g id="node-editor-library" data-node-id="editor-library" data-node-label="富文本编辑库" tabindex="0" role="button" aria-label="Focus 富文本编辑库, :richtexteditor · View / AAR, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel=":richtexteditor · View / AAR" data-node-context="Architecture component">
-          <title>富文本编辑库 · :richtexteditor · View / AAR · Architecture component</title>
+        <g id="node-tools-module" data-node-id="tools-module" data-node-label=":developtools" tabindex="0" role="button" aria-label="Focus :developtools, 15 个工具页 · CardScan · API · PDF, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="15 个工具页 · CardScan · API · PDF" data-node-context="Architecture component">
+          <title>:developtools · 15 个工具页 · CardScan · API · PDF · Architecture component</title>
           <rect x="390" y="500" width="240" height="80" rx="6" class="c-mask"/>
           <rect x="390" y="500" width="240" height="80" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(396 506) scale(0.6875)">
@@ -5032,19 +5044,20 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="510" y="538" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">富文本编辑库</text>
-        <text data-detail="context" x="510" y="554" class="t-muted" font-size="9" text-anchor="middle">:richtexteditor · View / AAR</text>
+          <text data-detail-anchor x="510" y="538" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">:developtools</text>
+        <text data-detail="context" x="510" y="554" class="t-muted" font-size="9" text-anchor="middle">15 个工具页 · CardScan · API · PDF</text>
         </g>
 
-        <g id="node-audio-service" data-node-id="audio-service" data-node-label="MusicService" tabindex="0" role="button" aria-label="Focus MusicService, MediaPlayer · SoundPool, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="MediaPlayer · SoundPool" data-node-context="Architecture component">
-          <title>MusicService · MediaPlayer · SoundPool · Architecture component</title>
+        <g id="node-nfc-module" data-node-id="nfc-module" data-node-label=":NFCTools" tabindex="0" role="button" aria-label="Focus :NFCTools, EMV 读卡 · NDEF 标签, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="EMV 读卡 · NDEF 标签" data-node-context="Architecture component">
+          <title>:NFCTools · EMV 读卡 · NDEF 标签 · Architecture component</title>
           <rect x="740" y="500" width="240" height="80" rx="6" class="c-mask"/>
-          <rect x="740" y="500" width="240" height="80" rx="6" class="c-backend" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(746 506) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          <rect x="740" y="500" width="240" height="80" rx="6" class="c-external" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(746 506) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
-          <text data-detail-anchor x="860" y="538" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">MusicService</text>
-        <text data-detail="context" x="860" y="554" class="t-muted" font-size="9" text-anchor="middle">MediaPlayer · SoundPool</text>
+          <text data-detail-anchor x="860" y="538" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">:NFCTools</text>
+        <text data-detail="context" x="860" y="554" class="t-muted" font-size="9" text-anchor="middle">EMV 读卡 · NDEF 标签</text>
         </g>
 
         <!-- Connection labels -->
@@ -5056,33 +5069,33 @@
           <rect x="670" y="300" width="30" height="14" rx="3" class="c-mask"/>
           <text x="685" y="310" class="t-backend" font-size="8" text-anchor="middle">承载</text>
         </g>
-        <g data-detail="context" data-edge-from="render-core" data-edge-to="draw-objects" data-edge-label="逐帧更新" data-edge-key="2" data-edge-id="frame-update">
-          <rect x="1010.8" y="300" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="1035" y="310" class="t-backend" font-size="8" text-anchor="middle">逐帧更新</text>
+        <g data-detail="context" data-edge-from="game-host" data-edge-to="screen-models" data-edge-label="保存进度" data-edge-key="2" data-edge-id="host-save">
+          <rect x="485.8" y="236" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="510" y="246" class="t-muted" font-size="8" text-anchor="middle">保存进度</text>
         </g>
-        <g data-detail="context" data-edge-from="game-host" data-edge-to="screen-models" data-edge-label="保存进度" data-edge-key="3" data-edge-id="host-save">
-          <rect x="485.8" y="260" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="510" y="270" class="t-muted" font-size="8" text-anchor="middle">保存进度</text>
-        </g>
-        <g data-detail="context" data-edge-from="screen-models" data-edge-to="preferences" data-edge-label="偏好读写" data-edge-key="4" data-edge-id="models-settings">
+        <g data-detail="context" data-edge-from="screen-models" data-edge-to="preferences" data-edge-label="偏好读写" data-edge-key="3" data-edge-id="models-settings">
           <rect x="310.8" y="80" width="48.4" height="14" rx="3" class="c-mask"/>
           <text x="335" y="90" class="t-muted" font-size="8" text-anchor="middle">偏好读写</text>
         </g>
-        <g data-detail="context" data-edge-from="screen-models" data-edge-to="room-store" data-edge-label="挂起读写" data-edge-key="5" data-edge-id="models-room">
+        <g data-detail="context" data-edge-from="screen-models" data-edge-to="room-store" data-edge-label="挂起读写" data-edge-key="4" data-edge-id="models-room">
           <rect x="660.8" y="80" width="48.4" height="14" rx="3" class="c-mask"/>
           <text x="685" y="90" class="t-muted" font-size="8" text-anchor="middle">挂起读写</text>
         </g>
-        <g data-detail="context" data-edge-from="launch-hub" data-edge-to="utility-screens" data-edge-label="打开工具" data-edge-key="6" data-edge-id="launch-tools">
-          <rect x="135.8" y="410" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="160" y="420" class="t-muted" font-size="8" text-anchor="middle">打开工具</text>
+        <g data-detail="context" data-edge-from="launch-hub" data-edge-to="app-screens" data-edge-label="设置 / 拼图" data-edge-key="5" data-edge-id="launch-screens">
+          <rect x="128.6" y="364" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="160" y="374" class="t-muted" font-size="8" text-anchor="middle">设置 / 拼图</text>
         </g>
-        <g data-detail="context" data-edge-from="utility-screens" data-edge-to="editor-library" data-edge-label="编辑器集成" data-edge-key="7" data-edge-id="tools-editor">
-          <rect x="306" y="520" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="335" y="530" class="t-muted" font-size="8" text-anchor="middle">编辑器集成</text>
+        <g data-detail="context" data-edge-from="app-screens" data-edge-to="tools-module" data-edge-label="工具入口" data-edge-key="6" data-edge-id="screens-tools">
+          <rect x="310.8" y="520" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="335" y="530" class="t-muted" font-size="8" text-anchor="middle">工具入口</text>
         </g>
-        <g data-detail="context" data-edge-from="render-core" data-edge-to="audio-service" data-edge-label="播放音效" data-edge-key="8" data-edge-id="engine-audio">
-          <rect x="835.8" y="410" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="860" y="420" class="t-muted" font-size="8" text-anchor="middle">播放音效</text>
+        <g data-detail="context" data-edge-from="tools-module" data-edge-to="nfc-module" data-edge-label="NFC 读卡 / 标签" data-edge-key="7" data-edge-id="tools-nfc">
+          <rect x="644" y="520" width="82" height="14" rx="3" class="c-mask"/>
+          <text x="685" y="530" class="t-muted" font-size="8" text-anchor="middle">NFC 读卡 / 标签</text>
+        </g>
+        <g data-detail="context" data-edge-from="tools-module" data-edge-to="ai-module" data-edge-label="模型回退 / 聊天" data-edge-key="8" data-edge-id="tools-ai">
+          <rect x="819" y="410" width="82" height="14" rx="3" class="c-mask"/>
+          <text x="860" y="420" class="t-muted" font-size="8" text-anchor="middle">模型回退 / 聊天</text>
         </g>
 
         <!-- Legend -->
@@ -5099,6 +5112,10 @@
           <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="本地存储" data-legend-x="260" data-legend-baseline="654" data-legend-width="83">
             <rect x="260" y="645" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
             <text x="282" y="654" class="t-muted" font-size="10" font-weight="500">本地存储</text>
+          </g>
+          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="External" data-legend-x="365" data-legend-baseline="654" data-legend-width="83">
+            <rect x="365" y="645" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
+            <text x="387" y="654" class="t-muted" font-size="10" font-weight="500">External</text>
           </g>
         </g>
       </svg>
@@ -5302,7 +5319,7 @@
         </div>
         <ul>
           <li>&bull; 战斗通关直接进入下一战斗关；拼图从设置独立进入。</li>
-          <li>&bull; Room 2033 使用显式迁移；写入完成后才能 finish。</li>
+          <li>&bull; Room v2033 使用显式迁移；写入完成后才能 finish。</li>
         </ul>
       </div>
 
@@ -5312,8 +5329,9 @@
           <h3>模块与服务边界</h3>
         </div>
         <ul>
-          <li>&bull; :developtools 消费编辑库与 Banner 库；大段原始 HTML 不应直接塞入 EditText。</li>
-          <li>&bull; FlashlightService 随工具搬入 :developtools，不属于游戏音频。</li>
+          <li>&bull; :foundation 为 app、工具、AI、NFC、编辑库提供 AppLog 与字符串。</li>
+          <li>&bull; :developtools 依赖 :ondeviceai、:NFCTools；富文本与 Banner 为独立 View 库。</li>
+          <li>&bull; FlashlightService 在 :developtools，MusicService 在 :app，不属于游戏渲染线程。</li>
         </ul>
       </div>
     </div>
