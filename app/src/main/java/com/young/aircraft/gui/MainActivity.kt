@@ -42,7 +42,7 @@ import com.young.aircraft.utils.GameInterruptionShield
 import com.young.aircraft.utils.HallOfHeroesNameUtils
 import com.young.aircraft.gui.dialogs.GameDialogStat
 import com.young.aircraft.gui.dialogs.GameDialogContent
-import com.young.aircraft.gui.dialogs.setDialogComposeContent
+import com.young.foundation.ui.dialogs.setDialogComposeContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

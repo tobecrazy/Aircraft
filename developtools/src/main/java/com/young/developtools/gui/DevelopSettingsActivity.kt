@@ -76,7 +76,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.young.developtools.gui.dialogs.showThemed
+import com.young.foundation.ui.dialogs.showThemed
 import com.young.developtools.R
 import com.young.developtools.DevTools
 import com.young.developtools.utils.DevUrls

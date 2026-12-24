@@ -68,7 +68,7 @@ import androidx.core.content.edit
 import com.young.developtools.DevTools
 import com.young.developtools.R
 import com.young.developtools.gui.dialogs.InfoDialogContent
-import com.young.developtools.gui.dialogs.setDialogComposeContent
+import com.young.foundation.ui.dialogs.setDialogComposeContent
 import com.young.developtools.ui.maxContentWidth
 import com.young.foundation.ui.theme.AccentGreen
 import com.young.foundation.ui.theme.aircraftSwitchColors

@@ -22,4 +22,10 @@ dependencies {
     api(libs.compose.ui)
     implementation(libs.compose.foundation)
     api(libs.compose.material3)
+
+    implementation(libs.androidx.appcompat)
+    implementation(libs.material)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.viewmodel.ktx)
+    implementation(libs.lifecycle.runtime.compose)
 }

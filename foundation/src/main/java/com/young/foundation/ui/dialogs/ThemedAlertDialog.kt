@@ -1,5 +1,6 @@
-package com.young.ondeviceai.gui.dialogs
+package com.young.foundation.ui.dialogs
 
+import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
@@ -7,20 +8,25 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.compose.ui.graphics.toArgb
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.young.foundation.ui.theme.AIRCRAFT_PREFS_NAME
+import com.young.foundation.ui.theme.AIRCRAFT_THEME_KEY
 import com.young.foundation.ui.theme.aircraftColorScheme
-import com.young.ondeviceai.utils.AiPrefs
+import com.young.foundation.ui.theme.readAircraftTheme
 
 /** Keeps native alert buttons and accessibility while following the selected accent. */
-fun MaterialAlertDialogBuilder.showThemed(onDismiss: (() -> Unit)? = null): AlertDialog {
-    val prefs = AiPrefs(context)
+fun MaterialAlertDialogBuilder.showThemed(
+    onDismiss: (() -> Unit)? = null,
+    cornerRadiusDp: Float = 20f,
+): AlertDialog {
+    val prefs = context.applicationContext
+        .getSharedPreferences(AIRCRAFT_PREFS_NAME, Context.MODE_PRIVATE)
     val density = context.resources.displayMetrics.density
     val background = GradientDrawable().apply {
-        // Material 3 dialogs use the 28dp extra-large corner radius.
-        cornerRadius = 28 * density
+        cornerRadius = cornerRadiusDp * density
     }
     val dialog = setBackground(background).create()
     fun applyTheme() {
-        val colors = aircraftColorScheme(context, prefs.getTheme(), extended = true)
+        val colors = aircraftColorScheme(context, readAircraftTheme(prefs))
         background.setColor(colors.surface.toArgb())
         background.setStroke((1.5f * density).toInt().coerceAtLeast(1), colors.outline.toArgb())
         dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.setTextColor(colors.primary.toArgb())
@@ -33,14 +39,14 @@ fun MaterialAlertDialogBuilder.showThemed(onDismiss: (() -> Unit)? = null): Aler
             .forEach { dialog.getButton(it)?.setTextColor(buttonColors) }
     }
     val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == null || key == AiPrefs.KEY_THEME) applyTheme()
+        if (key == null || key == AIRCRAFT_THEME_KEY) applyTheme()
     }
     dialog.setOnDismissListener {
-        prefs.unregisterListener(listener)
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
         onDismiss?.invoke()
     }
     dialog.show()
-    prefs.registerListener(listener)
+    prefs.registerOnSharedPreferenceChangeListener(listener)
     applyTheme()
     return dialog
 }

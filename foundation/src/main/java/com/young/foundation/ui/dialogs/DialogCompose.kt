@@ -1,19 +1,19 @@
-package com.young.aircraft.gui.dialogs
+package com.young.foundation.ui.dialogs
 
 import android.app.Dialog
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.ViewCompositionStrategy
-import com.young.foundation.ui.theme.AircraftTheme
-
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.young.foundation.ui.theme.AircraftTheme
 
 /** Provided by every dialog host; negative buttons dismiss even without a caller callback. */
-internal val LocalDialogDismiss = staticCompositionLocalOf<(() -> Unit)?> { null }
+val LocalDialogDismiss = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /**
  * Hosts Compose content inside a classic Dialog window by borrowing the host activity's
@@ -22,10 +22,11 @@ internal val LocalDialogDismiss = staticCompositionLocalOf<(() -> Unit)?> { null
  *
  * Shows the dialog itself: appcompat AlertDialog replaces any pre-show
  * `setContentView` output with its own template during `show()`, so the
- * ComposeView must be installed afterwards.
+ * ComposeView must be installed afterwards. Content is wrapped in [AircraftTheme]
+ * so the dialog follows the persisted theme setting.
  */
 fun Dialog.setDialogComposeContent(
-    host: androidx.activity.ComponentActivity,
+    host: ComponentActivity,
     content: @Composable () -> Unit
 ) {
     val composeView = ComposeView(context)

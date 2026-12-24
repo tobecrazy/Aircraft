@@ -115,8 +115,8 @@ import com.google.zxing.NotFoundException
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.young.developtools.R
-import com.young.developtools.gui.dialogs.setDialogComposeContent
-import com.young.developtools.gui.dialogs.showThemed
+import com.young.foundation.ui.dialogs.setDialogComposeContent
+import com.young.foundation.ui.dialogs.showThemed
 import com.young.developtools.ui.maxContentWidth
 import com.young.foundation.ui.theme.AccentGreen
 import com.young.foundation.ui.theme.AircraftTheme

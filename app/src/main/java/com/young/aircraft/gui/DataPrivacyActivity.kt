@@ -41,7 +41,7 @@ import com.young.aircraft.R
 import com.young.aircraft.data.AircraftConstants
 import com.young.aircraft.data.SettingsRepository
 import com.young.aircraft.gui.dialogs.GameDialogContent
-import com.young.aircraft.gui.dialogs.setDialogComposeContent
+import com.young.foundation.ui.dialogs.setDialogComposeContent
 import com.young.aircraft.providers.DatabaseProvider
 import com.young.foundation.ui.theme.AccentGreen
 import com.young.foundation.ui.theme.AircraftTheme
