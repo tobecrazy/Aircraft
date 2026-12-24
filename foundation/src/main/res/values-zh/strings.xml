@@ -735,7 +735,7 @@ UA：%5$s
     <string name="device_info_fmt_disk_detail">已用 %.1fG / 可用 %.1fG\n共 %.1fG</string>
     <string name="device_info_net_wifi_detail_ext">%1$s %2$dMbps 信号:%3$ddBm [%4$d/4]</string>
     <string name="device_info_net_throughput">\u2193%1$s \u2191%2$s</string>
-    <string name="device_info_net_throughput_init">\u2193-- \u2191--</string>
+    <string name="device_info_net_throughput_init">\u2193— \u2191—</string>
     <string name="device_info_net_ip">IP: %s</string>
     <string name="device_info_cpu_estimated">估算值</string>
     <string name="device_info_cpu_unavailable">不可用</string>
@@ -845,7 +845,7 @@ UA：%5$s
     <string name="ai_model_settings_note_e2b">推荐：体积更小，加载更快。</string>
     <string name="ai_model_settings_note_lfm3">备选：LFM3-VL 视觉模型，识别提示词针对 Gemma 4 调优。</string>
     <string name="ai_model_settings_note_minicpm_v4">备选：MiniCPM-V 4 视觉模型，识别提示词针对 Gemma 4 调优。</string>
-    <string name="ai_model_settings_note_qwen35_vl">备选：Qwen3.5-2B 视觉模型，识别提示词针对 Gemma 4 调优。</string>
+    <string name="ai_model_settings_note_qwen35_vl">备选：Qwen3.5–2B 视觉模型，识别提示词针对 Gemma 4 调优。</string>
     <string name="ai_model_settings_delete">删除</string>
     <string name="ai_model_settings_delete_title">删除模型？</string>
     <string name="ai_model_settings_delete_message">将从本机删除 %1$s，之后可以重新导入。</string>
@@ -890,9 +890,9 @@ UA：%5$s
     <string name="ai_chat_config_tab_models">模型配置</string>
     <string name="ai_chat_config_tab_prompt">系统提示词</string>
     <string name="ai_chat_config_max_tokens">最大 token 数</string>
-    <string name="ai_chat_config_top_k">TopK（1-100）</string>
-    <string name="ai_chat_config_top_p">TopP（0.00-1.00）</string>
-    <string name="ai_chat_config_temperature">温度（0.00-2.00）</string>
+    <string name="ai_chat_config_top_k">TopK（1–100）</string>
+    <string name="ai_chat_config_top_p">TopP（0.00–1.00）</string>
+    <string name="ai_chat_config_temperature">温度（0.00–2.00）</string>
     <string name="ai_chat_config_accelerator">加速器</string>
     <string name="ai_chat_config_hint">修改将在下一条消息生效。</string>
     <string name="ai_chat_config_prompt_hint">对本对话的每条回复生效的指令。</string>

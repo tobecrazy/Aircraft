@@ -890,9 +890,9 @@ Installed browsers:
     <string name="ai_chat_config_tab_models">Model configs</string>
     <string name="ai_chat_config_tab_prompt">System prompt</string>
     <string name="ai_chat_config_max_tokens">Max tokens</string>
-    <string name="ai_chat_config_top_k">TopK (1-100)</string>
-    <string name="ai_chat_config_top_p">TopP (0.00-1.00)</string>
-    <string name="ai_chat_config_temperature">Temperature (0.00-2.00)</string>
+    <string name="ai_chat_config_top_k">TopK (1–100)</string>
+    <string name="ai_chat_config_top_p">TopP (0.00–1.00)</string>
+    <string name="ai_chat_config_temperature">Temperature (0.00–2.00)</string>
     <string name="ai_chat_config_accelerator">Accelerator</string>
     <string name="ai_chat_config_hint">Changes apply to the next message.</string>
     <string name="ai_chat_config_prompt_hint">Instructions that apply to every reply in this chat.</string>

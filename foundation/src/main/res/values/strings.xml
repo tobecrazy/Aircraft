@@ -735,7 +735,7 @@ Installed browsers:
     <string name="device_info_fmt_disk_detail">%.1fG used / %.1fG free\n%.1fG total</string>
     <string name="device_info_net_wifi_detail_ext">%1$s %2$dMbps RSSI:%3$ddBm [%4$d/4]</string>
     <string name="device_info_net_throughput">\u2193%1$s \u2191%2$s</string>
-    <string name="device_info_net_throughput_init">\u2193-- \u2191--</string>
+    <string name="device_info_net_throughput_init">\u2193— \u2191--</string>
     <string name="device_info_net_ip">IP: %s</string>
     <string name="device_info_cpu_estimated">Estimated</string>
     <string name="device_info_cpu_unavailable">N/A</string>
@@ -845,7 +845,7 @@ Installed browsers:
     <string name="ai_model_settings_note_e2b">Recommended: smaller and faster to load.</string>
     <string name="ai_model_settings_note_lfm3">Alternative: LFM3-VL vision build; card prompts are tuned for Gemma 4.</string>
     <string name="ai_model_settings_note_minicpm_v4">Alternative: MiniCPM-V 4 vision build; card prompts are tuned for Gemma 4.</string>
-    <string name="ai_model_settings_note_qwen35_vl">Alternative: Qwen3.5-2B vision build; card prompts are tuned for Gemma 4.</string>
+    <string name="ai_model_settings_note_qwen35_vl">Alternative: Qwen3.5–2B vision build; card prompts are tuned for Gemma 4.</string>
     <string name="ai_model_settings_delete">Delete</string>
     <string name="ai_model_settings_delete_title">Delete model?</string>
     <string name="ai_model_settings_delete_message">%1$s will be removed from this device. You can import it again later.</string>
@@ -890,9 +890,9 @@ Installed browsers:
     <string name="ai_chat_config_tab_models">Model configs</string>
     <string name="ai_chat_config_tab_prompt">System prompt</string>
     <string name="ai_chat_config_max_tokens">Max tokens</string>
-    <string name="ai_chat_config_top_k">TopK (1-100)</string>
-    <string name="ai_chat_config_top_p">TopP (0.00-1.00)</string>
-    <string name="ai_chat_config_temperature">Temperature (0.00-2.00)</string>
+    <string name="ai_chat_config_top_k">TopK (1–100)</string>
+    <string name="ai_chat_config_top_p">TopP (0.00–1.00)</string>
+    <string name="ai_chat_config_temperature">Temperature (0.00–2.00)</string>
     <string name="ai_chat_config_accelerator">Accelerator</string>
     <string name="ai_chat_config_hint">Changes apply to the next message.</string>
     <string name="ai_chat_config_prompt_hint">Instructions that apply to every reply in this chat.</string>

@@ -441,7 +441,7 @@ UA：%5$s
     <string name="develop_settings_card_scan_summary">使用裝置端 ML Kit OCR 與 OpenCV 預處理辨識金融卡。</string>
     <string name="card_scan_title">卡片掃描</string>
     <string name="card_scan_back">返回</string>
-    <string name="card_scan_scanning">掃描中，請勿離開掃描內容...</string>
+    <string name="card_scan_scanning">掃描中，請勿離開掃描內容…</string>
     <string name="card_scan_still_processing">已偵測到卡片，正在拍照識別…</string>
     <string name="card_scan_still_failed">未能從截圖中識別出卡片，請調整卡片位置後保持穩定。</string>
     <string name="card_scan_still_blurry">相片模糊，請保持手機穩定。</string>
@@ -735,7 +735,7 @@ UA：%5$s
     <string name="device_info_fmt_disk_detail">已用 %.1fG / 可用 %.1fG\n共 %.1fG</string>
     <string name="device_info_net_wifi_detail_ext">%1$s %2$dMbps 信號:%3$ddBm [%4$d/4]</string>
     <string name="device_info_net_throughput">\u2193%1$s \u2191%2$s</string>
-    <string name="device_info_net_throughput_init">\u2193-- \u2191--</string>
+    <string name="device_info_net_throughput_init">\u2193— \u2191—</string>
     <string name="device_info_net_ip">IP: %s</string>
     <string name="device_info_cpu_estimated">估算值</string>
     <string name="device_info_cpu_unavailable">不可用</string>
@@ -845,7 +845,7 @@ UA：%5$s
     <string name="ai_model_settings_note_e2b">推薦：體積更小，載入更快。</string>
     <string name="ai_model_settings_note_lfm3">備選：LFM3-VL 視覺模型，識別提示詞針對 Gemma 4 調校。</string>
     <string name="ai_model_settings_note_minicpm_v4">備選：MiniCPM-V 4 視覺模型，識別提示詞針對 Gemma 4 調校。</string>
-    <string name="ai_model_settings_note_qwen35_vl">備選：Qwen3.5-2B 視覺模型，識別提示詞針對 Gemma 4 調校。</string>
+    <string name="ai_model_settings_note_qwen35_vl">備選：Qwen3.5–2B 視覺模型，識別提示詞針對 Gemma 4 調校。</string>
     <string name="ai_model_settings_delete">刪除</string>
     <string name="ai_model_settings_delete_title">刪除模型？</string>
     <string name="ai_model_settings_delete_message">將從本機刪除 %1$s，之後可以重新匯入。</string>
@@ -890,9 +890,9 @@ UA：%5$s
     <string name="ai_chat_config_tab_models">模型設定</string>
     <string name="ai_chat_config_tab_prompt">系統提示詞</string>
     <string name="ai_chat_config_max_tokens">最大 token 數</string>
-    <string name="ai_chat_config_top_k">TopK（1-100）</string>
-    <string name="ai_chat_config_top_p">TopP（0.00-1.00）</string>
-    <string name="ai_chat_config_temperature">溫度（0.00-2.00）</string>
+    <string name="ai_chat_config_top_k">TopK（1–100）</string>
+    <string name="ai_chat_config_top_p">TopP（0.00–1.00）</string>
+    <string name="ai_chat_config_temperature">溫度（0.00–2.00）</string>
     <string name="ai_chat_config_accelerator">加速器</string>
     <string name="ai_chat_config_hint">修改將在下一則訊息生效。</string>
     <string name="ai_chat_config_prompt_hint">對本對話的每則回覆生效的指令。</string>
