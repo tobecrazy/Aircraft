@@ -94,10 +94,10 @@ import com.young.developtools.objectdetect.MIN_CONFIDENCE_THRESHOLD
 import com.young.developtools.objectdetect.objectLabelRes
 import com.young.developtools.objectdetect.ObjectFrameAnalyzer
 import com.young.developtools.ui.maxContentWidth
-import com.young.developtools.ui.theme.AccentGreen
-import com.young.developtools.ui.theme.AircraftTheme
-import com.young.developtools.ui.theme.BackgroundDark
-import com.young.developtools.ui.theme.TextSubtle
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.TextSubtle
 import com.young.developtools.utils.DeveloperMode
 import com.young.developtools.viewmodel.CameraScanUiState
 import com.young.developtools.viewmodel.CameraScanViewModel

@@ -4,8 +4,8 @@ import android.content.Context
 import androidx.compose.ui.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import com.young.aircraft.data.SettingsRepository
-import com.young.aircraft.ui.theme.aircraftColorScheme
-import com.young.aircraft.ui.theme.themeAccent
+import com.young.foundation.ui.theme.aircraftColorScheme
+import com.young.foundation.ui.theme.themeAccent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -50,7 +50,7 @@ class AircraftThemeTest {
             assertEquals(themeAccent(context, theme), palette.titleColor)
             assertEquals(colors.primary, palette.positiveButtonContainer)
             assertEquals(colors.primary.copy(alpha = 0.4f), palette.badgeBorder)
-            assertEquals(com.young.aircraft.ui.theme.FlashSurface, colors.surfaceContainerHigh)
+            assertEquals(com.young.foundation.ui.theme.FlashSurface, colors.surfaceContainerHigh)
         }
     }
 

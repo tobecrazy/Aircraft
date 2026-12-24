@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Theme and Dialog Propagation Across Modules",
+    "quality_profile": "showcase",
+    "viewBox": [1100, 500],
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": { "label": "UI surface" },
+        "backend": { "label": "Foundation logic" },
+        "database": { "label": "Shared preference" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "setting", "label": "Theme setting" },
+    { "id": "foundation", "label": ":foundation" },
+    { "id": "surfaces", "label": "Module surfaces" }
+  ],
+  "phases": [
+    { "id": "choose", "label": "Choose and persist", "fromCol": 0, "toCol": 1 },
+    { "id": "shared", "label": "Shared foundation", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "apply", "label": "Apply live", "fromCol": 4, "toCol": 4, "variant": "dashed" }
+  ],
+  "mainPath": ["picker", "prefs", "theme", "dialogs", "surfaces"],
+  "nodes": [
+    { "id": "picker", "lane": "setting", "col": 0, "type": "frontend", "label": "Theme picker", "sublabel": "Settings · accents" },
+    { "id": "prefs", "lane": "setting", "col": 1, "type": "database", "label": "aircraft_prefs", "sublabel": "theme key" },
+    { "id": "theme", "lane": "foundation", "col": 2, "type": "backend", "label": "AircraftTheme", "sublabel": "Compose scheme" },
+    { "id": "dialogs", "lane": "foundation", "col": 3, "type": "backend", "label": "Dialog helpers", "sublabel": "Compose · native" },
+    { "id": "surfaces", "lane": "surfaces", "col": 4, "type": "frontend", "label": "UI surfaces", "sublabel": "live repaint" }
+  ],
+  "edges": [
+    { "id": "e_picker_prefs", "from": "picker", "to": "prefs", "label": "write theme id", "variant": "emphasis", "labelDy": 50 },
+    { "id": "e_prefs_theme", "from": "prefs", "to": "theme", "label": "read + listen", "variant": "emphasis", "fromSide": "bottom", "toSide": "left" },
+    { "id": "e_theme_dialogs", "from": "theme", "to": "dialogs", "label": "shared palette", "variant": "emphasis", "labelDy": 50 },
+    { "id": "e_dialogs_surfaces", "from": "dialogs", "to": "surfaces", "label": "apply accent", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "One source of truth",
+      "items": [
+        "Every module reads the same aircraft_prefs file and theme key through :foundation helpers.",
+        "Module wrappers (SettingsRepository, DevPrefs, AiPrefs, NfcPrefs) delegate to readAircraftTheme and shared ids."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Dialogs follow the setting",
+      "items": [
+        "setDialogComposeContent wraps Compose content in AircraftTheme so compose dialogs recompose live.",
+        "showThemed paints surface, outline, title, message and button states from aircraftColorScheme and updates on theme changes."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Module boundaries",
+      "items": [
+        ":foundation owns ui/theme/AircraftTheme.kt and ui/dialogs helpers; feature modules only depend on :foundation.",
+        "No module imports :app theme or dialog classes; ondeviceai keeps its 28dp dialog corner radius via a parameter."
+      ]
+    }
+  ]
+}

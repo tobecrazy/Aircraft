@@ -10,7 +10,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.young.ondeviceai.R
-import com.young.ondeviceai.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.TacticalTypography
 import com.young.ondeviceai.data.CardAiModelNote
 import com.young.ondeviceai.data.ModelChecksumState
 import com.young.ondeviceai.data.ModelProblem
@@ -61,7 +62,7 @@ class OnDeviceAiSettingsActivityTest {
         onOpenChat: () -> Unit = {},
     ) {
         composeRule.activity.setContent {
-            AircraftTheme {
+            AircraftTheme(typography = TacticalTypography, extended = true) {
                 OnDeviceAiSettingsScreen(
                     uiState = state,
                     onBack = {},

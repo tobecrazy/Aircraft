@@ -57,7 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.young.developtools.R
-import com.young.developtools.ui.theme.TextSubtle
+import com.young.foundation.ui.theme.TextSubtle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

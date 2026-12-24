@@ -18,8 +18,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import com.young.nfctools.ui.theme.AccentGreen
-import com.young.nfctools.ui.theme.PanelBg
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.PanelBg
 
 /** Shared frame for the card and tag screens' content panels. */
 @Composable

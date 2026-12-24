@@ -18,7 +18,8 @@ import com.young.ondeviceai.R
 import com.young.ondeviceai.data.ChatConfig
 import com.young.ondeviceai.data.ChatMessageRecord
 import com.young.ondeviceai.data.ChatSession
-import com.young.ondeviceai.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.TacticalTypography
 import com.young.ondeviceai.viewmodel.ChatAttachment
 import com.young.ondeviceai.viewmodel.ChatTurn
 import com.young.ondeviceai.viewmodel.OnDeviceAiChatUiState
@@ -58,7 +59,7 @@ class OnDeviceAiChatActivityTest {
         onSelectChatModel: (String) -> Unit = {},
     ) {
         composeRule.activity.setContent {
-            AircraftTheme {
+            AircraftTheme(typography = TacticalTypography, extended = true) {
                 OnDeviceAiChatScreen(
                     uiState = state,
                     onBack = onBack,

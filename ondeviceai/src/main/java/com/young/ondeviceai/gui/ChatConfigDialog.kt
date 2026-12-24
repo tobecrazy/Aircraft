@@ -53,11 +53,11 @@ import androidx.compose.ui.window.DialogProperties
 import com.young.ondeviceai.R
 import com.young.ondeviceai.data.ChatAccelerator
 import com.young.ondeviceai.data.ChatConfig
-import com.young.ondeviceai.ui.theme.AccentGreen
-import com.young.ondeviceai.ui.theme.BackgroundDark
-import com.young.ondeviceai.ui.theme.TextBody
-import com.young.ondeviceai.ui.theme.TextBright
-import com.young.ondeviceai.ui.theme.TextSubtle
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.TextBody
+import com.young.foundation.ui.theme.TextBright
+import com.young.foundation.ui.theme.TextSubtle
 import java.util.Locale
 import kotlin.math.roundToInt
 

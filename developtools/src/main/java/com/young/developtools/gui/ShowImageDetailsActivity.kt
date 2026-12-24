@@ -95,11 +95,11 @@ import com.young.supperbanner.SupperBannerImage
 import com.young.supperbanner.SupperBannerItem
 import kotlinx.coroutines.launch
 import java.nio.ByteBuffer
-import com.young.developtools.ui.theme.BackgroundDark
-import com.young.developtools.ui.theme.HeaderBackground
-import com.young.developtools.ui.theme.AccentGreen
-import com.young.developtools.ui.theme.TextBright
-import com.young.developtools.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.HeaderBackground
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.TextBright
+import com.young.foundation.ui.theme.AircraftTheme
 
 class ShowImageDetailsActivity : BaseAircraftActivity() {
 

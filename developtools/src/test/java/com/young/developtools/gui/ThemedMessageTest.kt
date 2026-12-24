@@ -11,8 +11,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import com.young.developtools.R
 import com.young.developtools.utils.DevPrefs
-import com.young.developtools.ui.theme.BackgroundDark
-import com.young.developtools.ui.theme.themeAccent
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.themeAccent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

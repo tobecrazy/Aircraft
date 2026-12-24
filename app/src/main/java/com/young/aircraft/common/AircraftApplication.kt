@@ -36,7 +36,7 @@ import com.young.aircraft.gui.MandatoryUpdateActivity
 import com.young.aircraft.gui.dialogs.showUpdateAvailableDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.app.AlertDialog
-import com.young.aircraft.gui.dialogs.showThemed
+import com.young.foundation.ui.dialogs.showThemed
 import com.young.aircraft.utils.CrashReporter
 import com.young.aircraft.utils.GameInterruptionShield
 import kotlinx.coroutines.CoroutineScope

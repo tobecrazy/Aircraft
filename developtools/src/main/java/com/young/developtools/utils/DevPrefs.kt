@@ -3,6 +3,10 @@ package com.young.developtools.utils
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.young.foundation.ui.theme.AIRCRAFT_PREFS_NAME
+import com.young.foundation.ui.theme.AIRCRAFT_THEME_KEY
+import com.young.foundation.ui.theme.AircraftThemeIds
+import com.young.foundation.ui.theme.readAircraftTheme
 
 /**
  * Prefs accessor for the developer-tool state. Reads/writes the SAME SharedPreferences
@@ -17,9 +21,7 @@ class DevPrefs(context: Context) {
     private val prefs: SharedPreferences =
         appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun getTheme(): String = prefs.getString(KEY_THEME, THEME_GREEN)
-        ?.takeIf { it in THEME_IDS }
-        ?: THEME_GREEN
+    fun getTheme(): String = readAircraftTheme(prefs)
 
     fun setTheme(theme: String) {
         require(theme in THEME_IDS) { "unknown theme: $theme" }
@@ -48,17 +50,17 @@ class DevPrefs(context: Context) {
     }
 
     companion object {
-        // Mirrors SettingsRepository.PREFS_NAME / KEY_THEME / THEME_*.
-        const val PREFS_NAME = "aircraft_prefs"
-        const val KEY_THEME = "theme"
-        const val THEME_GREEN = "green"
-        const val THEME_BLUE = "blue"
-        const val THEME_PURPLE = "purple"
-        const val THEME_YELLOW = "yellow"
-        const val THEME_RED = "red"
-        const val THEME_DYNAMIC = "dynamic"
+        // Shared theme keys and ids live in :foundation.
+        const val PREFS_NAME = AIRCRAFT_PREFS_NAME
+        const val KEY_THEME = AIRCRAFT_THEME_KEY
+        const val THEME_GREEN = AircraftThemeIds.GREEN
+        const val THEME_BLUE = AircraftThemeIds.BLUE
+        const val THEME_PURPLE = AircraftThemeIds.PURPLE
+        const val THEME_YELLOW = AircraftThemeIds.YELLOW
+        const val THEME_RED = AircraftThemeIds.RED
+        const val THEME_DYNAMIC = AircraftThemeIds.DYNAMIC
 
-        val THEME_IDS = setOf(THEME_GREEN, THEME_BLUE, THEME_PURPLE, THEME_YELLOW, THEME_RED, THEME_DYNAMIC)
+        val THEME_IDS = AircraftThemeIds.ALL
 
         // Mirrors SettingsRepository.KEY_INVINCIBLE_MODE / KEY_DEVELOPER_OPTIONS_UNLOCKED.
         const val KEY_INVINCIBLE_MODE = "invincible_mode"

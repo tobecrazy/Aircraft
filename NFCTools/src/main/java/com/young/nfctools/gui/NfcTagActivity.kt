@@ -24,7 +24,8 @@ import com.young.nfctools.R
 import com.young.nfctools.nfc.NfcTagSource
 import com.young.nfctools.tag.TagViewModel
 import com.young.nfctools.ui.NfcTagScreen
-import com.young.nfctools.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.TacticalTypography
 
 /**
  * Reads and writes NDEF records on NFC tags. Unlike the bank-card screen this one keeps the
@@ -48,7 +49,7 @@ class NfcTagActivity : BaseNfcActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            AircraftTheme {
+            AircraftTheme(typography = TacticalTypography, extended = true) {
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 val mode by viewModel.mode.collectAsStateWithLifecycle()
                 val draft by viewModel.draft.collectAsStateWithLifecycle()

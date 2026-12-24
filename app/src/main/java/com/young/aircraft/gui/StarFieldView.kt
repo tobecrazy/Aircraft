@@ -10,7 +10,7 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.compose.ui.graphics.toArgb
 import com.young.aircraft.data.SettingsRepository
-import com.young.aircraft.ui.theme.themeAccent
+import com.young.foundation.ui.theme.themeAccent
 import kotlin.random.Random
 
 /**

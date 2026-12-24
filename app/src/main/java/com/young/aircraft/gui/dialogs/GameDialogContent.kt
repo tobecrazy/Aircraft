@@ -1,5 +1,6 @@
 package com.young.aircraft.gui.dialogs
 
+import com.young.foundation.ui.dialogs.LocalDialogDismiss
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable

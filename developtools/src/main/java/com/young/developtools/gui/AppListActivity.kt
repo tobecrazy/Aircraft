@@ -35,10 +35,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.young.developtools.R
-import com.young.developtools.ui.theme.AccentGreen
-import com.young.developtools.ui.theme.AircraftTheme
-import com.young.developtools.ui.theme.BackgroundDark
-import com.young.developtools.ui.theme.NeonDivider
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.NeonDivider
 import com.young.developtools.utils.DeveloperMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

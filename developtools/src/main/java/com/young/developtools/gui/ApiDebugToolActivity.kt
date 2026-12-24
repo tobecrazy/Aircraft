@@ -80,11 +80,11 @@ import androidx.lifecycle.ViewModelProvider
 import com.young.developtools.R
 import com.young.developtools.repository.ApiDebugResponse
 import com.young.developtools.ui.maxContentWidth
-import com.young.developtools.ui.theme.AccentGreen
-import com.young.developtools.ui.theme.AircraftTheme
-import com.young.developtools.ui.theme.BackgroundDark
-import com.young.developtools.ui.theme.HeaderBackground
-import com.young.developtools.ui.theme.NeonDivider
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.HeaderBackground
+import com.young.foundation.ui.theme.NeonDivider
 import com.young.developtools.utils.apidebug.BodyError
 import com.young.developtools.utils.apidebug.CurlParseException
 import com.young.developtools.utils.apidebug.CurlRequest

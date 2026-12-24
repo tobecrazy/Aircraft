@@ -78,17 +78,18 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.young.ondeviceai.R
-import com.young.ondeviceai.gui.dialogs.showThemed
+import com.young.foundation.ui.dialogs.showThemed
 import com.young.ondeviceai.ui.maxContentWidth
-import com.young.ondeviceai.ui.theme.AccentGreen
-import com.young.ondeviceai.ui.theme.AircraftTheme
-import com.young.ondeviceai.ui.theme.BackgroundDark
-import com.young.ondeviceai.ui.theme.FlashSurface
-import com.young.ondeviceai.ui.theme.HeaderBackground
-import com.young.ondeviceai.ui.theme.NeonDivider
-import com.young.ondeviceai.ui.theme.TextBody
-import com.young.ondeviceai.ui.theme.TextBright
-import com.young.ondeviceai.ui.theme.TextSubtle
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.TacticalTypography
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.FlashSurface
+import com.young.foundation.ui.theme.HeaderBackground
+import com.young.foundation.ui.theme.NeonDivider
+import com.young.foundation.ui.theme.TextBody
+import com.young.foundation.ui.theme.TextBright
+import com.young.foundation.ui.theme.TextSubtle
 import com.young.ondeviceai.data.CardAiModelNote
 import com.young.ondeviceai.data.ModelChecksumState
 import com.young.ondeviceai.data.ModelProblem
@@ -142,7 +143,7 @@ class OnDeviceAiSettingsActivity : BaseOnDeviceAiActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            AircraftTheme {
+            AircraftTheme(typography = TacticalTypography, extended = true) {
                 val uiState by viewModel.uiState.collectAsState()
                 LaunchedEffect(uiState.message) {
                     uiState.message?.let { message ->
@@ -171,7 +172,7 @@ class OnDeviceAiSettingsActivity : BaseOnDeviceAiActivity() {
             .setMessage(getString(FoundationR.string.ai_model_settings_switch_message, fileName.removeSuffix(".litertlm")))
             .setPositiveButton(FoundationR.string.ai_model_settings_switch_confirm) { _, _ -> viewModel.switchModel(fileName) }
             .setNegativeButton(FoundationR.string.ai_model_settings_cancel, null)
-            .showThemed()
+            .showThemed(cornerRadiusDp = 28f)
     }
 
     private fun confirmDelete(fileName: String) {
@@ -180,7 +181,7 @@ class OnDeviceAiSettingsActivity : BaseOnDeviceAiActivity() {
             .setMessage(getString(FoundationR.string.ai_model_settings_delete_message, fileName))
             .setPositiveButton(FoundationR.string.ai_model_settings_delete) { _, _ -> viewModel.deleteModel(fileName) }
             .setNegativeButton(FoundationR.string.ai_model_settings_cancel, null)
-            .showThemed()
+            .showThemed(cornerRadiusDp = 28f)
     }
 }
 

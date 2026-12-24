@@ -52,11 +52,11 @@ import com.young.aircraft.R
 import com.young.aircraft.common.RepoUpdateConfigStore
 import com.young.aircraft.utils.CrashReporter
 import com.young.aircraft.ui.maxContentWidth
-import com.young.aircraft.ui.theme.AccentGreen
-import com.young.aircraft.ui.theme.AircraftTheme
-import com.young.aircraft.ui.theme.BackgroundDark
-import com.young.aircraft.ui.theme.TextBody
-import com.young.aircraft.ui.theme.TextBright
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.TextBody
+import com.young.foundation.ui.theme.TextBright
 import androidx.core.net.toUri
 
 // Panel visuals mirror the About/Settings card treatment so the blocking gate

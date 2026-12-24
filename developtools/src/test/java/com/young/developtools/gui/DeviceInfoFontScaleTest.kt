@@ -7,7 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import com.young.developtools.R
-import com.young.developtools.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.AircraftTheme
 import com.young.developtools.viewmodel.CoreUsage
 import com.young.developtools.viewmodel.CpuState
 import com.young.developtools.viewmodel.DeviceInfoUiState

@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import com.young.aircraft.R
 import com.young.aircraft.data.GameDifficulty
-import com.young.aircraft.ui.theme.AircraftTheme
-import com.young.aircraft.ui.theme.DividerGreen
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.DividerGreen
 import com.young.aircraft.viewmodel.SettingsUiState
 import com.young.aircraft.viewmodel.SettingsViewModel
 

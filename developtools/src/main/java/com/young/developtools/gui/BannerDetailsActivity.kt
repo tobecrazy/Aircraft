@@ -85,12 +85,12 @@ import com.young.developtools.viewmodel.BannerDetailsEvent
 import com.young.developtools.viewmodel.BannerDetailsUiState
 import com.young.developtools.viewmodel.BannerDetailsViewModel
 import kotlinx.coroutines.launch
-import com.young.developtools.ui.theme.BackgroundDark
-import com.young.developtools.ui.theme.HeaderBackground
-import com.young.developtools.ui.theme.AccentGreen
-import com.young.developtools.ui.theme.TextBright
-import com.young.developtools.ui.theme.TextSubtle
-import com.young.developtools.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.HeaderBackground
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.TextBright
+import com.young.foundation.ui.theme.TextSubtle
+import com.young.foundation.ui.theme.AircraftTheme
 import com.young.supperbanner.SupperBannerImage
 import com.young.supperbanner.SupperBannerItem
 

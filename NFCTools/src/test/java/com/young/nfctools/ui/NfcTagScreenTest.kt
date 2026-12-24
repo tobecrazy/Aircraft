@@ -20,7 +20,8 @@ import com.young.nfctools.tag.TagRecord
 import com.young.nfctools.tag.TagScreenState
 import com.young.nfctools.tag.TagTnf
 import com.young.nfctools.tag.WriteResult
-import com.young.nfctools.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.TacticalTypography
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -119,7 +120,7 @@ class NfcTagScreenTest {
     fun writeEditorOffersTheAppLanguagesAndAppliesTheChoice() {
         val draft = mutableStateOf(TagDraft())
         composeRule.activity.setContent {
-            AircraftTheme {
+            AircraftTheme(typography = TacticalTypography, extended = true) {
                 NfcTagScreen(
                     state = TagScreenState.Waiting,
                     mode = TagMode.WRITE,
@@ -164,7 +165,7 @@ class NfcTagScreenTest {
         draft: TagDraft = TagDraft()
     ) {
         composeRule.activity.setContent {
-            AircraftTheme {
+            AircraftTheme(typography = TacticalTypography, extended = true) {
                 NfcTagScreen(
                     state = state,
                     mode = mode,

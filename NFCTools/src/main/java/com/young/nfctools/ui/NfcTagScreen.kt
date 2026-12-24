@@ -72,16 +72,17 @@ import com.young.nfctools.tag.TAG_LANGUAGES
 import com.young.nfctools.tag.TagTnf
 import com.young.nfctools.tag.WriteResult
 import com.young.nfctools.tag.asDisplayText
-import com.young.nfctools.ui.theme.AccentGreen
-import com.young.nfctools.ui.theme.AircraftTheme
-import com.young.nfctools.ui.theme.BackgroundDark
-import com.young.nfctools.ui.theme.DangerRed
-import com.young.nfctools.ui.theme.HeaderBackground
-import com.young.nfctools.ui.theme.NeonDivider
-import com.young.nfctools.ui.theme.TextBody
-import com.young.nfctools.ui.theme.TextBright
-import com.young.nfctools.ui.theme.TextSubtle
-import com.young.nfctools.ui.theme.WarningAmber
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.AircraftTheme
+import com.young.foundation.ui.theme.TacticalTypography
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.DangerRed
+import com.young.foundation.ui.theme.HeaderBackground
+import com.young.foundation.ui.theme.NeonDivider
+import com.young.foundation.ui.theme.TextBody
+import com.young.foundation.ui.theme.TextBright
+import com.young.foundation.ui.theme.TextSubtle
+import com.young.foundation.ui.theme.WarningAmber
 
 private val ButtonShape = RoundedCornerShape(14.dp)
 private val DarkText: Color
@@ -1060,7 +1061,7 @@ private fun writeFailureMessage(result: WriteResult): String = when (result) {
 @Preview(name = "NFC tag read", showBackground = true, backgroundColor = 0xFF0F1118, widthDp = 400, heightDp = 840)
 @Composable
 private fun NfcTagReadPreview() {
-    AircraftTheme {
+    AircraftTheme(typography = TacticalTypography, extended = true) {
         NfcTagScreen(
             state = TagScreenState.ReadDone(
                 TagReadResult.Ok(
@@ -1091,7 +1092,7 @@ private fun NfcTagReadPreview() {
 @Preview(name = "NFC tag write", showBackground = true, backgroundColor = 0xFF0F1118, widthDp = 400, heightDp = 840)
 @Composable
 private fun NfcTagWritePreview() {
-    AircraftTheme {
+    AircraftTheme(typography = TacticalTypography, extended = true) {
         NfcTagScreen(
             state = TagScreenState.Waiting,
             mode = TagMode.WRITE,

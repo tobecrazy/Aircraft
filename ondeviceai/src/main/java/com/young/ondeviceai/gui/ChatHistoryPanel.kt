@@ -46,11 +46,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.young.ondeviceai.R
 import com.young.ondeviceai.data.ChatSession
-import com.young.ondeviceai.ui.theme.AccentGreen
-import com.young.ondeviceai.ui.theme.BackgroundDark
-import com.young.ondeviceai.ui.theme.TextBody
-import com.young.ondeviceai.ui.theme.TextBright
-import com.young.ondeviceai.ui.theme.TextSubtle
+import com.young.foundation.ui.theme.AccentGreen
+import com.young.foundation.ui.theme.BackgroundDark
+import com.young.foundation.ui.theme.TextBody
+import com.young.foundation.ui.theme.TextBright
+import com.young.foundation.ui.theme.TextSubtle
 
 /**
  * Full-screen chat history: start an empty chat, open a saved conversation,
