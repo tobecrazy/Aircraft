@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/nfc-tag-ndef.workflow.html",
+    "path": "docs/nfc-tag-ndef.workflow.html",
     "sha256": "2fe8c95bf78a6d9dfe901c13fa37eae41ad3a36aa691e19f0daad44e854fe44a",
     "bytes": 636274
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "executable": "Google Chrome"
   },
   "containment": {
     "status": "pass",

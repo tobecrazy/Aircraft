@@ -713,10 +713,9 @@ def main():
     if not args.no_bloom:
         bp.add_bloom(scene)
 
-    bold = bp.load_font("/System/Library/Fonts/Supplemental/Arial Black.ttf")
-    cjk = bp.load_font("/System/Library/Fonts/Supplemental/Arial Unicode.ttf")
+    bold, cjk = bp.load_title_fonts()
     if bold is None:
-        raise SystemExit("Arial Black font not found")
+        raise SystemExit("Arial Black font not found; set AIRCRAFT_BOLD_FONT to a .ttf file path")
 
     cam = build_camera(scene)
     build_scrims(scene)

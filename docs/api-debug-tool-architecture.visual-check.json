@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/api-debug-tool-architecture.html",
+    "path": "docs/api-debug-tool-architecture.html",
     "sha256": "648e3ac44c8f4fbc2ea903874b89c8e53388833a5b813d6b42b99011cb37b01d",
     "bytes": 639641
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "executable": "Google Chrome"
   },
   "containment": {
     "status": "pass",

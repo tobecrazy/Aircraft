@@ -52,19 +52,19 @@ Update the revision and sources whenever the module graph or wiring changes.
 
 ## Regenerating the diagram
 
-Edit only the JSON specification, then run the Archify skill commands from the repository root (the skill lives under the user-level CodeBuddy skills directory):
+Edit only the JSON specification, then set `ARCHIFY_DIR` to your local Archify skill directory and run these commands from the repository root:
 
 ```bash
-node ~/.codebuddy/skills/archify/bin/archify.mjs validate architecture \
+node "$ARCHIFY_DIR/bin/archify.mjs" validate architecture \
   docs/aircraft-module-architecture.architecture.json \
   --quality showcase --repo-root . --json
 
-node ~/.codebuddy/skills/archify/bin/archify.mjs deliver architecture \
+node "$ARCHIFY_DIR/bin/archify.mjs" deliver architecture \
   docs/aircraft-module-architecture.architecture.json \
   docs/aircraft-module-architecture.architecture.html \
   --quality showcase --repo-root . --json
 
-node ~/.codebuddy/skills/archify/bin/archify.mjs visual-check \
+node "$ARCHIFY_DIR/bin/archify.mjs" visual-check \
   docs/aircraft-module-architecture.architecture.html --json
 ```
 

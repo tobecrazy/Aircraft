@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/diagrams/supperbanner-module.html",
+    "path": "docs/diagrams/supperbanner-module.html",
     "sha256": "93f6c417f8b0540cdf117771facea523179af0720ddedd1d0a60f93af8f3f287",
     "bytes": 636792
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "executable": "Google Chrome"
   },
   "containment": {
     "status": "pass",

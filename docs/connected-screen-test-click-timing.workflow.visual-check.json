@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/connected-screen-test-click-timing.workflow.html",
+    "path": "docs/connected-screen-test-click-timing.workflow.html",
     "sha256": "95b04617672d83bf670dd34046f690e050dcb21d48e54d5d2ddfe699999b44b6",
     "bytes": 632828
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/tmp/archify-chrome-nofont.sh"
+    "executable": "archify Chrome wrapper"
   },
   "containment": {
     "status": "pass",

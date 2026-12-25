@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/model-download-verify.html",
+    "path": "docs/model-download-verify.html",
     "sha256": "959162bd47a32c051faf1b3eae070dc66c19ff188cb2b8531b7facd14e329544",
     "bytes": 641613
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "executable": "Google Chrome"
   },
   "containment": {
     "status": "pass",

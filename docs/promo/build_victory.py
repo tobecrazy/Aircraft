@@ -1279,8 +1279,7 @@ def add_flat_reveal_text(col, name, body, font, size, pos, color, strength, trac
 
 def build_title(scene):
     col = bp.collection("Title")
-    bold = bp.load_font("/System/Library/Fonts/Supplemental/Arial Black.ttf")
-    cjk = bp.load_font("/System/Library/Fonts/Supplemental/Arial Unicode.ttf")
+    bold, cjk = bp.load_title_fonts()
     start = TITLE_START
 
     # Dark scrim behind the title block keeps the type legible over the starfield.

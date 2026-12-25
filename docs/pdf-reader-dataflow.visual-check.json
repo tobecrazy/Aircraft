@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/pdf-reader-dataflow.html",
+    "path": "docs/pdf-reader-dataflow.html",
     "sha256": "7e5bec3bcce1c3c87fb0ff55e6701398525feb0bf75cf925d9dc560512c29ad0",
     "bytes": 640527
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "executable": "Google Chrome"
   },
   "containment": {
     "status": "pass",

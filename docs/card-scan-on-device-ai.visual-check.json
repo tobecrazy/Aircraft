@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/card-scan-on-device-ai.html",
+    "path": "docs/card-scan-on-device-ai.html",
     "sha256": "85bfb1c3f4cc7cdab68da87010e41546a16f2ce551f8814bf8b3ec9b8614af16",
     "bytes": 647592
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "executable": "Google Chrome"
   },
   "containment": {
     "status": "pass",

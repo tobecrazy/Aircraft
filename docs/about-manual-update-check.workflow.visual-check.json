@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/about-manual-update-check.workflow.html",
+    "path": "docs/about-manual-update-check.workflow.html",
     "sha256": "79aa85aa65d88688b470658b914f57d0672024637ae3b6cc554ad3f1d5082eb5",
     "bytes": 632276
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "executable": "Google Chrome"
   },
   "containment": {
     "status": "pass",
