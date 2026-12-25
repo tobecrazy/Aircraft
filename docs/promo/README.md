@@ -142,9 +142,10 @@ by git): `victory_celebration.mp4` (H.264, no audio track), `victory_poster.png`
   its dark shadow copy are FONT objects with an animated `Cover` value and
   `Emission > Strength`. The scrim is a black-alpha radial image blended behind
   them (z 8.45); keep title pieces above z 9.8.
-- **Fonts are macOS system fonts** (`Arial Black.ttf`, `Arial Unicode.ttf`,
-  both under `/System/Library/Fonts/Supplemental/`). On another OS edit
-  `build_title()` to point at local fonts.
+- **Fonts come from environment variables.** Set `AIRCRAFT_BOLD_FONT` to a
+  bold font file (for example Arial Black) and `AIRCRAFT_CJK_FONT` to a CJK
+  font file (for example Arial Unicode); when unset, Blender's default font is
+  used. The tutorial build requires `AIRCRAFT_BOLD_FONT`.
 - **Generated images must stay packed.** `glow_image_for`, `comet_image_for`,
   `sparkle_image_for` and `dark_vignette_image` call `img.pack()` so the saved
   `.blend` renders the same in a fresh process.
@@ -174,11 +175,11 @@ Blender 4.2 or newer (checked against 5.3.1). Run from the repository root:
     blender -b --python docs/promo/build_promo.py -- --png --preview   # half-res frames
 
 Optional flags: `--engine cycles`, `--samples N`, `--no-bloom`, `--preview` (50% resolution).
+Set `AIRCRAFT_BOLD_FONT` / `AIRCRAFT_CJK_FONT` to local `.ttf` files to override the default fonts.
 Outputs land in `docs/promo/out/` (ignored by git): `aircraft_promo.mp4`,
 `poster.png`, `aircraft_promo.blend` and, with `--png`, `frames/`.
 
-Blender is expected on `PATH`; on macOS it lives at
-`/Applications/Blender.app/Contents/MacOS/Blender`.
+Blender is expected on `PATH`.
 
 ### Timeline
 

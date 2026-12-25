@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/remote-update-enforcement.workflow.html",
+    "path": "docs/remote-update-enforcement.workflow.html",
     "sha256": "92dbe7b355b1a862a024e85809d6940f2b0ec71591b9309e24405fa64985120b",
     "bytes": 638550
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "executable": "Google Chrome"
   },
   "containment": {
     "status": "pass",

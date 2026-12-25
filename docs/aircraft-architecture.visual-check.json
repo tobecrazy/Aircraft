@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/aircraft-architecture.html",
+    "path": "docs/aircraft-architecture.html",
     "sha256": "da790d91cb8f565d159fda2d7c7ea88e5ac79f93b0c212a4eec77f81154159c5",
     "bytes": 646478
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "executable": "Google Chrome"
   },
   "containment": {
     "status": "pass",

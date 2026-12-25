@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/welcome-message-flow.html",
+    "path": "docs/welcome-message-flow.html",
     "sha256": "998cdd9c498f8a2b161ad3d62b1bd191d7d4eb17abe144475f0e1b6954ed3d34",
     "bytes": 633477
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "executable": "Google Chrome"
   },
   "containment": {
     "status": "pass",

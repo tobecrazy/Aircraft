@@ -3,15 +3,15 @@
     {
       "fileName": "gemma-4-E4B-it.litertlm",
       "repo": "litert-community/gemma-4-E4B-it-litert-lm",
-      "sizeBytes": 3659530240,
-      "sha256": "0b2a8980ce155fd97673d8e820b4d29d9c7d99b8fa6806f425d969b145bd52e0",
+      "sizeBytes": 3486040064,
+      "sha256": "5fe10535721076d52470ace26f54952b1648fbbaf5e56f707e5432a74dc5bd1d",
       "note": "e4b"
     },
     {
       "fileName": "gemma-4-E2B-it.litertlm",
       "repo": "litert-community/gemma-4-E2B-it-litert-lm",
-      "sizeBytes": 2588147712,
-      "sha256": "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
+      "sizeBytes": 2481831936,
+      "sha256": "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415",
       "note": "e2b"
     },
     {
@@ -34,6 +34,13 @@
       "sizeBytes": 3152429056,
       "sha256": "90ece8de37537b757ef21075a7d17c14bc11ac29793dada058a5be7c3fe03ccc",
       "note": "qwen3.5-vl"
+    },
+    {
+      "fileName": "gemma-4-12B-it.litertlm",
+      "repo": "litert-community/gemma-4-12B-it-litert-lm",
+      "sizeBytes": 6883278368,
+      "sha256": "58fd31b778ca2c21c80d634fb34fc5a89d11d563a38dfd3cbf1b40dbf252a8b6",
+      "note": "gemma4-12b"
     }
   ]
 }

@@ -30,6 +30,7 @@ Usage (Blender 4.2+ / 5.x, from the repository root)
 
 import argparse
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -471,10 +472,19 @@ def add_text(name, body, font, size, loc, color, strength=2.0, tracking=1.0, col
 
 
 def load_font(path):
+    if not path:
+        return None
     try:
         return bpy.data.fonts.load(path, check_existing=True)
     except Exception:
         return None
+
+
+def load_title_fonts():
+    return (
+        load_font(os.environ.get("AIRCRAFT_BOLD_FONT")),
+        load_font(os.environ.get("AIRCRAFT_CJK_FONT")),
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -753,8 +763,7 @@ def build_veil(scene):
 
 def build_title(scene):
     col = collection("Title")
-    bold = load_font("/System/Library/Fonts/Supplemental/Arial Black.ttf")
-    cjk = load_font("/System/Library/Fonts/Supplemental/Arial Unicode.ttf")
+    bold, cjk = load_title_fonts()
     title_glow = glow_image("fx.title.glow", AMBER, size=256, power=2.2)
 
     halo, halo_emit = add_glow("title.halo", title_glow, 7.2, (0.0, 1.55), strength=0.0, z=10.0, squash=0.42, col=col)

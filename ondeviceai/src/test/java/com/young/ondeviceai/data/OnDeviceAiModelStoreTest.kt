@@ -68,6 +68,7 @@ class OnDeviceAiModelStoreTest {
         AiPrefs(context).setSelectedCardAiModel(null)
         AiPrefs(context).setSelectedChatAiModel(null)
         AiPrefs(context).setUnloadableCardAiModels(emptySet())
+        AiPrefs(context).setCardAiPartialBuilds(emptySet())
         OnDeviceAiModelStore.clearProcessState()
         Robolectric.setupContentProvider(PickedFileProvider::class.java, PickedFileProvider.AUTHORITY)
     }
@@ -86,8 +87,8 @@ class OnDeviceAiModelStoreTest {
 
         val models = store().models()
 
-        assertEquals(listOf(E4B, E2B, LFM3, MINICPM_V4, QWEN35_VL, QWEN), models.map { it.fileName })
-        assertEquals(listOf(false, true, false, false, false, true), models.map { it.installed })
+        assertEquals(listOf(E4B, E2B, LFM3, MINICPM_V4, QWEN35_VL, GEMMA4_12B, QWEN), models.map { it.fileName })
+        assertEquals(listOf(false, true, false, false, false, false, true), models.map { it.installed })
     }
 
     @Test
@@ -329,7 +330,7 @@ class OnDeviceAiModelStoreTest {
             catalog.source(MINICPM_V4)?.downloadUrl,
         )
         assertEquals(null, catalog.source("other.litertlm"))
-        assertEquals(listOf(E4B, E2B, LFM3, MINICPM_V4, QWEN35_VL), catalog.fileNames)
+        assertEquals(listOf(E4B, E2B, LFM3, MINICPM_V4, QWEN35_VL, GEMMA4_12B), catalog.fileNames)
         assertTrue(catalog.models.all { it.sizeBytes > 0 })
         assertEquals(
             listOf(
@@ -338,6 +339,7 @@ class OnDeviceAiModelStoreTest {
                 CardAiModelNote.LFM3,
                 CardAiModelNote.MINICPM_V4,
                 CardAiModelNote.QWEN35_VL,
+                CardAiModelNote.GEMMA4_12B,
             ),
             catalog.models.map { it.note },
         )
@@ -351,13 +353,13 @@ class OnDeviceAiModelStoreTest {
 
         val e4b = models.first { it.fileName == E4B }
         assertTrue(e4b.canDownload)
-        assertEquals(3_659_530_240, e4b.downloadSizeBytes)
+        assertEquals(3_486_040_064, e4b.downloadSizeBytes)
         assertFalse(models.first { it.fileName == LFM3 }.canDownload)
     }
 
     @Test
     fun `downloading a catalog model installs it at full progress`() = runBlocking {
-        val downloader = FakeDownloader(reportedBytes = 2_588_147_712) { file ->
+        val downloader = FakeDownloader(reportedBytes = 2_481_831_936) { file ->
             file.writeBytes(ByteArray(32) { 3 })
         }
         val progress = mutableListOf<Int>()
@@ -378,7 +380,7 @@ class OnDeviceAiModelStoreTest {
 
     @Test
     fun `progress follows the length the server reports, not the published size`() = runBlocking {
-        // E4B is published at 3.6 GB; the transfer below reports 1000 bytes total.
+        // E4B is published at 3.2 GB; the transfer below reports 1000 bytes total.
         val downloader = FakeDownloader(reportedBytes = 1_000)
         val progress = mutableListOf<Int>()
 
@@ -498,6 +500,56 @@ class OnDeviceAiModelStoreTest {
     }
 
     @Test
+    fun `a kept part from an older build is dropped instead of resumed`() = runBlocking {
+        val bytes = ByteArray(16) { 3 }
+        val pinned = catalogOf(CardAiModelSource(E2B, "org/name", 16, sha256(bytes)))
+        partialFile(folder, E2B).writeBytes(ByteArray(8) { 9 })
+        // An interrupted download of the build the catalog pinned before the update.
+        AiPrefs(context).setCardAiPartialBuilds(setOf("$E2B|${"a".repeat(64)}"))
+
+        val downloader = FakeDownloader { file -> file.writeBytes(bytes) }
+        val result = store(downloader, pinned).download(E2B) {}
+
+        assertEquals(ModelImportResult.SUCCESS, result)
+        assertEquals(0L, downloader.partialBytesOnCall)
+        assertArrayEquals(bytes, File(folder, E2B).readBytes())
+    }
+
+    @Test
+    fun `a kept part with no build on record is not resumed either`() = runBlocking {
+        val bytes = ByteArray(16) { 3 }
+        val pinned = catalogOf(CardAiModelSource(E2B, "org/name", 16, sha256(bytes)))
+        partialFile(folder, E2B).writeBytes(ByteArray(8) { 9 })
+
+        val downloader = FakeDownloader { file -> file.writeBytes(bytes) }
+        val result = store(downloader, pinned).download(E2B) {}
+
+        assertEquals(ModelImportResult.SUCCESS, result)
+        assertEquals(0L, downloader.partialBytesOnCall)
+    }
+
+    @Test
+    fun `a failed download records its build so the next attempt resumes it`() = runBlocking {
+        val bytes = ByteArray(16) { 3 }
+        val pinned = catalogOf(CardAiModelSource(E2B, "org/name", 16, sha256(bytes)))
+        val failing = FakeDownloader { file -> file.writeBytes(ByteArray(8) { 3 }) }
+            .apply { failure = IOException("network down") }
+
+        val error = runCatching { store(failing, pinned).download(E2B) {} }.exceptionOrNull()
+
+        assertTrue(error is IOException)
+        assertEquals(8L, partialFile(folder, E2B).length())
+        assertEquals(setOf("$E2B|${sha256(bytes)}"), AiPrefs(context).getCardAiPartialBuilds())
+
+        // A new store reads the record and hands the kept bytes back.
+        val resuming = FakeDownloader { file -> file.writeBytes(ByteArray(16) { 3 }) }
+        val result = store(resuming, pinned).download(E2B) {}
+
+        assertEquals(ModelImportResult.SUCCESS, result)
+        assertEquals(8L, resuming.partialBytesOnCall)
+    }
+
+    @Test
     fun `a kept part is handed back to the next attempt and installed`() = runBlocking {
         partialFile(folder, E2B).writeBytes(ByteArray(16) { 1 })
         val downloader = FakeDownloader { file -> file.writeBytes(ByteArray(16) { 2 }) }
@@ -514,7 +566,7 @@ class OnDeviceAiModelStoreTest {
     fun `a part that already reached the published size is installed without a request`() = runBlocking {
         val downloader = FakeDownloader()
         // A sparse file: the size is what matters, and the fake inspector does not read it.
-        RandomAccessFile(partialFile(folder, E2B), "rw").use { it.setLength(2_588_147_712) }
+        RandomAccessFile(partialFile(folder, E2B), "rw").use { it.setLength(2_481_831_936) }
 
         val result = store(downloader, catalogWithoutHashes()).download(E2B) {}
 
@@ -623,6 +675,7 @@ class OnDeviceAiModelStoreTest {
         const val LFM3 = "LFM3-VL-2B_int4.litertlm"
         const val MINICPM_V4 = "MiniCPM-V-4-int8.litertlm"
         const val QWEN35_VL = "Qwen3.5-2B-VL_int8.litertlm"
+        const val GEMMA4_12B = "gemma-4-12B-it.litertlm"
     }
 
     @Test

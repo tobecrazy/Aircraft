@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/theme-dialog-workflow.workflow.html",
+    "path": "docs/theme-dialog-workflow.workflow.html",
     "sha256": "24b595ef7ce33f97f4ce6c236d8a0d779859eaf5c93e79f0b7f0dceeee69804c",
     "bytes": 630698
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "executable": "Google Chrome"
   },
   "containment": {
     "status": "pass",

@@ -85,7 +85,9 @@ class OnDeviceAiSettingsViewModel(
      * offers Update; a match shows as verified.
      */
     private suspend fun verifyUncheckedModels() {
-        val pending = _uiState.value.models.filter {
+        // Read from the store, not the state: the list refresh runs on its own
+        // coroutine and may not have reached the state yet.
+        val pending = store.models().filter {
             it.installed && it.checksum == ModelChecksumState.UNKNOWN
         }
         for (model in pending) {

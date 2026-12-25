@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/render-loop.architecture.html",
+    "path": "docs/render-loop.architecture.html",
     "sha256": "fb67341deb6afdff21920eaeab579cc157cf71e5d35d36fc7146a566bff2c976",
     "bytes": 644045
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "executable": "Google Chrome"
   },
   "containment": {
     "status": "pass",

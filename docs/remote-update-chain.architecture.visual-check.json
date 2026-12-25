@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/remote-update-chain.architecture.html",
+    "path": "docs/remote-update-chain.architecture.html",
     "sha256": "88ad119d9fe54c97a9e371d4e693009c0b0c6c1a7097a0e85c6bfc5660ab4ede",
     "bytes": 638107
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "executable": "Google Chrome"
   },
   "containment": {
     "status": "pass",

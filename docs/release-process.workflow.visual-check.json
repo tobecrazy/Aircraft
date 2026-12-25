@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/release-process.workflow.html",
+    "path": "docs/release-process.workflow.html",
     "sha256": "c782a68617dfd026a6a51cfb8a69ffc59deabec3bc32630eec5e9b44b2af4e2c",
     "bytes": 630454
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "executable": "Google Chrome"
   },
   "containment": {
     "status": "pass",

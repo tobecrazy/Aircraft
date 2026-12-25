@@ -301,6 +301,30 @@ class OnDeviceAiSettingsActivityTest {
     }
 
     @Test
+    fun `a running update shows its percentage in place of the Update button`() {
+        show(
+            OnDeviceAiSettingsUiState(
+                models = listOf(
+                    OnDeviceAiModel(
+                        E2B,
+                        sizeBytes = 100,
+                        installed = true,
+                        note = CardAiModelNote.E2B,
+                        checksum = ModelChecksumState.OUTDATED,
+                    )
+                ),
+                downloadingModel = E2B,
+                downloadProgress = 42,
+            )
+        )
+
+        composeRule.onNodeWithText(composeRule.activity.getString(FoundationR.string.ai_model_settings_downloading, 42))
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_update_$E2B").assertDoesNotExist()
+        composeRule.onNodeWithTag("btn_delete_$E2B").assertIsNotEnabled()
+    }
+
+    @Test
     fun `a verified model says so and offers no update`() {
         show(
             OnDeviceAiSettingsUiState(

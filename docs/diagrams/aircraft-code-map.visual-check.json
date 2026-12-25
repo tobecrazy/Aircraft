@@ -5,7 +5,7 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/Users/I321533/AndroidStudioProjects/Aircraft/docs/diagrams/aircraft-code-map.html",
+    "path": "docs/diagrams/aircraft-code-map.html",
     "sha256": "325933dcfce146ee26318e2f63ee53ec902d0bc278b97bc23aff25f00742166c",
     "bytes": 640316
   },
@@ -15,7 +15,7 @@
   },
   "chrome": {
     "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "executable": "Google Chrome"
   },
   "containment": {
     "status": "pass",

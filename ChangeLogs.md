@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 
 
+## [1.8.0] - 2026-12-24
+
+### Added
+- Gemma 4 12B vision build (`gemma-4-12B-it.litertlm`, `litert-community/gemma-4-12B-it-litert-lm`, 6.88 GB with its SHA-256 pinned) as the last entry of the `modelconfig.json` catalog, with a `gemma4-12b` note in all five locales
+- The On-device AI model screen shows download progress in a model's row while an outdated build is being updated
+
+### Changed
+- Gemma 4 E4B and E2B are pinned to the updated `litert-community` builds (new size and SHA-256): an installed copy of the previous build is reported as outdated and offers `Update`, which downloads the new build and replaces the old file after it passes the LiteRT metadata and SHA-256 checks
+- An interrupted download resumes only when it was started for the build the catalog pins now; bytes kept from an older build are dropped instead of being completed into a file that fails the checksum
+- The free-space check before a download counts the bytes still to be fetched instead of subtracting the installed file, which is only deleted after the new build is verified
+- An installed model is checked against the pinned SHA-256 on the first visit to the model screen, not only after returning to it
+- Version bump `1.7.9` → `1.8.0` (`versionCode` 46 → 47)
+
 ## [1.7.8] - 2026-12-20
 
 ### Added

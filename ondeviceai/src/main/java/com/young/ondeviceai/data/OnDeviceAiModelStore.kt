@@ -246,8 +246,9 @@ interface AiModelStore {
  * come from [import], [download] of a catalog model, or `adb shell cp` after
  * the app has created the folder (a shell-created folder is unreadable for the
  * app). A failed download keeps its bytes in a dot-prefixed `.part` file and
- * the next attempt resumes it; [clearDownloadCache] is the only way to drop
- * that cache, and it never matches an installed model.
+ * the next attempt resumes it, as long as it was started for the build the
+ * catalog pins now; [clearDownloadCache] is the only way to drop that cache,
+ * and it never matches an installed model.
  *
  * A model is valid when its metadata says it is a language model that accepts
  * images; the result is cached per file version ([loadKey]). A valid model can
@@ -472,6 +473,19 @@ class OnDeviceAiModelStore(
         prefs.setCardAiModelDigests(entries)
     }
 
+    /** The pinned build [fileName]'s partial download was started for, or null when none is on record. */
+    private fun partialBuild(fileName: String): String? =
+        prefs.getCardAiPartialBuilds()
+            .firstOrNull { it.startsWith("$fileName|") }
+            ?.substringAfterLast('|')
+
+    /** Records the build [fileName]'s partial download belongs to; one entry per model. */
+    private fun rememberPartialBuild(fileName: String, sha256: String) = synchronized(partialLock) {
+        prefs.setCardAiPartialBuilds(
+            prefs.getCardAiPartialBuilds().filterNot { it.startsWith("$fileName|") }.toSet() + "$fileName|$sha256"
+        )
+    }
+
     /**
      * Install time of this app build: a load failure is recorded against it, so an
      * update (which may bring a LiteRT-LM release that loads the model) retries.
@@ -513,17 +527,24 @@ class OnDeviceAiModelStore(
         ) {
             return@withContext ModelImportResult.ALREADY_INSTALLED
         }
-        // The old file is only deleted after the download finishes, so its space
-        // is not available yet; requiring the full size twice would refuse a
-        // replacement that actually fits.
-        val needed = (source.sizeBytes - target.length()).coerceAtLeast(0)
-        if (needed > 0 && allocatableBytes(directory) < needed + IMPORT_SPACE_MARGIN_BYTES) {
-            return@withContext ModelImportResult.NO_SPACE
-        }
         val partial = partialFile(directory, source.fileName)
+        // Bytes kept from another build cannot lead into this one: the model
+        // changed upstream, and a ranged request would append the new file
+        // behind the old prefix. The build a part was started for is on
+        // record; an unrecorded one may predate the record, so it is dropped.
+        val pinned = source.sha256
+        if (pinned != null && partialBuild(source.fileName) != pinned) partial.delete()
+        if (pinned != null) rememberPartialBuild(source.fileName, pinned)
         // A kept part longer than the published file belongs to a different
         // build of the model and cannot be completed by appending.
         if (source.sizeBytes > 0 && partial.length() > source.sizeBytes) partial.delete()
+        // The installed file is only deleted after the download finishes, so
+        // its space is not available yet; only the bytes already kept from
+        // this build are.
+        val needed = (source.sizeBytes - partial.length()).coerceAtLeast(0)
+        if (needed > 0 && allocatableBytes(directory) < needed + IMPORT_SPACE_MARGIN_BYTES) {
+            return@withContext ModelImportResult.NO_SPACE
+        }
         val kept = partial.length()
         if (kept > 0 && source.sizeBytes > 0) {
             // Show the resumed position before the first byte arrives.
@@ -697,6 +718,7 @@ class OnDeviceAiModelStore(
 
         private val unloadableLock = Any()
         private val digestLock = Any()
+        private val partialLock = Any()
 
         // Metadata checks per file version; a file is only inspected once per process.
         private val problems = ConcurrentHashMap<String, ProblemCheck>()
