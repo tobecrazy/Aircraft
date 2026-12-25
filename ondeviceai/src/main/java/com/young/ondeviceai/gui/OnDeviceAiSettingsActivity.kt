@@ -575,6 +575,7 @@ private fun ModelRow(
         CardAiModelNote.LFM3 -> FoundationR.string.ai_model_settings_note_lfm3
         CardAiModelNote.MINICPM_V4 -> FoundationR.string.ai_model_settings_note_minicpm_v4
         CardAiModelNote.QWEN35_VL -> FoundationR.string.ai_model_settings_note_qwen35_vl
+        CardAiModelNote.GEMMA4_12B -> FoundationR.string.ai_model_settings_note_gemma4_12b
         CardAiModelNote.OTHER -> FoundationR.string.ai_model_settings_note_other.takeIf { model.problem == null }
     }
     val hasProblem = model.installed && (model.problem != null || model.unusable)
@@ -688,7 +689,11 @@ private fun ModelRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (model.canUpdate) {
+                    // An update fetches the whole model again, so it shows the same progress as a download.
+                    if (downloadProgress != null) {
+                        ModelDownloadProgress(progress = downloadProgress, modifier = Modifier.weight(1f))
+                    }
+                    if (model.canUpdate && downloadProgress == null) {
                         Button(
                             onClick = onDownload,
                             enabled = actionsEnabled,
@@ -778,13 +783,13 @@ private fun ModelRow(
 }
 
 @Composable
-private fun ModelDownloadProgress(progress: Int) {
+private fun ModelDownloadProgress(progress: Int, modifier: Modifier = Modifier) {
     val animatedProgress by animateFloatAsState(
         targetValue = progress / 100f,
         label = "downloadProgress"
     )
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(

@@ -8,9 +8,9 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 
 ## 下载
 
-当前发布版本：**V1.7.9**
+当前发布版本：**V1.8.0**
 
-- [下载 APK](https://github.com/tobecrazy/Aircraft/releases/download/V1.7.9/app-release.apk)
+- [下载 APK](https://github.com/tobecrazy/Aircraft/releases/download/V1.8.0/app-release.apk)
 - [所有发布版本](https://github.com/tobecrazy/Aircraft/releases)
 
 ## 演示
@@ -27,9 +27,14 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 
 `:ondeviceai` 管理本地 `.litertlm` 模型并提供本地聊天。银行卡和身份证扫描也可以在 OCR 无法确认结果时调用设备端视觉模型；聊天内容和模型推理保留在设备上。
 
+- 模型管理：设备端 AI 模型页面（位于设置 › 支持与工具 › 二维码工具下方）可从 `modelconfig.json` 目录导入或下载 `.litertlm` 模型（Gemma 4 E4B/E2B/12B、LFM3-VL-2B、MiniCPM-V 4、Qwen3.5-2B-VL），续传目录当前版本对应的中断下载，带确认地切换模型，并一键删除；目录中的版本变化后会提示更新，在模型行显示下载进度，新版本通过 LiteRT 元数据和 SHA-256 校验后才替换旧文件。
+- 本地聊天：流式回复、图片附件、停止生成、可调采样参数（最大 token 数、top-k、top-p、温度、CPU/GPU 加速）和系统提示词，会话保存在设备本地。
+- 扫描兜底：OCR 无法识别的银行卡或身份证图片交给设备端视觉模型，其回复仍需通过相同的校验后才能合并结果。
+
 ## 项目架构
 
 - [项目架构图](project_diagram.svg) · [交互式架构图](docs/aircraft-architecture.html)
+- [模块架构图](docs/aircraft-module-architecture.architecture.html) · [说明文档](docs/aircraft-module-architecture.md)
 - [类图](class_diagram.svg)
 - [代码地图](docs/diagrams/aircraft-code-map.html)
 - [主题与对话框传播流程](docs/theme-dialog-workflow.workflow.html)
@@ -97,7 +102,7 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 
 - API 调试和请求历史、二维码扫描/生成、富文本编辑、图片详情、PDF 阅读、设备信息、联系人浏览、手电筒和开发者设置。
 - 银行卡和身份证扫描使用设备端 ML Kit OCR 与 OpenCV 图像预处理；识别无法确认时可调用本地视觉模型。
-- 本地模型管理支持导入、下载、校验、切换和删除 `.litertlm` 文件。
+- 本地模型管理支持导入、下载、校验、切换、更新和删除 `.litertlm` 文件；已安装的模型与目录中登记的 SHA-256 不一致时会提示更新，更新过程显示下载进度，新版本校验通过后才替换旧文件；中断的下载只在该版本仍为目录当前版本时才会续传。
 - 本地聊天支持文本和图片输入、采样设置、会话保存，以及二维码和手电筒技能。
 - `:developtools` 的工具页面由开发者入口保护；Release 中可通过关于页版本号的八次点击解锁。
 

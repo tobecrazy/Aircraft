@@ -1,0 +1,487 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Aircraft 模块架构",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/tobecrazy/Aircraft",
+      "revision": "a5436d189fd7345aa4cdd7b4684f994e83e345db"
+    },
+    "views": [
+      {
+        "id": "main-path",
+        "label": "主依赖链",
+        "focus": [
+          "app",
+          "developtools",
+          "ondeviceai",
+          "foundation"
+        ],
+        "note": "从 :app 进入开发者工具与设备端 AI，最终落到共享 :foundation"
+      },
+      {
+        "id": "reusable-libs",
+        "label": "可复用 UI 库",
+        "focus": [
+          "developtools",
+          "richtexteditor",
+          "supperbanner",
+          "nfctools"
+        ],
+        "note": "开发工具复用富文本、横幅轮播与 NFC 读卡库"
+      },
+      {
+        "id": "external-storage",
+        "label": "外部与持久化",
+        "focus": [
+          "firebase",
+          "room",
+          "hf",
+          "app",
+          "ondeviceai"
+        ],
+        "note": "Firebase 由 :app 接入，模型下载走 hf-mirror，本地数据落在 Room 与 SharedPreferences"
+      }
+    ],
+    "viewBox": [
+      1420,
+      730
+    ]
+  },
+  "components": [
+    {
+      "id": "firebase",
+      "type": "cloud",
+      "label": "Firebase",
+      "sublabel": "Remote Config · Crashlytics",
+      "tag": "仅 :app 接入",
+      "pos": [
+        570,
+        20
+      ],
+      "size": [
+        210,
+        78
+      ],
+      "sources": [
+        {
+          "path": "app/build.gradle.kts",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "app",
+      "sublabel": "游戏与用户页面",
+      "tag": "MainActivity · Settings",
+      "pos": [
+        560,
+        130
+      ],
+      "size": [
+        230,
+        88
+      ],
+      "sources": [
+        {
+          "path": "app/build.gradle.kts",
+          "line": 148,
+          "end_line": 152
+        },
+        {
+          "path": "app/src/main/java/com/young/aircraft/common/AircraftApplication.kt",
+          "line": 238
+        }
+      ]
+    },
+    {
+      "id": "room",
+      "type": "database",
+      "label": "本地存储",
+      "sublabel": "Room · SharedPreferences",
+      "tag": "aircraft_prefs",
+      "pos": [
+        1150,
+        135
+      ],
+      "size": [
+        210,
+        78
+      ],
+      "sources": [
+        {
+          "path": "app/src/main/java/com/young/aircraft/data/AppDatabase.kt",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "foundation",
+      "type": "backend",
+      "label": "foundation",
+      "sublabel": "共享主题 · 日志 · 字符串",
+      "tag": "5 种语言",
+      "pos": [
+        560,
+        320
+      ],
+      "size": [
+        230,
+        88
+      ],
+      "sources": [
+        {
+          "path": "foundation/build.gradle.kts",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "developtools",
+      "type": "backend",
+      "label": "developtools",
+      "sublabel": "开发者工具 · 卡片扫描",
+      "tag": "DebugTools 分源集",
+      "pos": [
+        300,
+        470
+      ],
+      "size": [
+        250,
+        84
+      ],
+      "sources": [
+        {
+          "path": "developtools/build.gradle.kts",
+          "line": 27,
+          "end_line": 31
+        }
+      ]
+    },
+    {
+      "id": "ondeviceai",
+      "type": "backend",
+      "label": "ondeviceai",
+      "sublabel": "LiteRT-LM 引擎 · 本地聊天",
+      "tag": "模型目录与校验",
+      "pos": [
+        880,
+        470
+      ],
+      "size": [
+        250,
+        84
+      ],
+      "sources": [
+        {
+          "path": "ondeviceai/build.gradle.kts",
+          "line": 28
+        }
+      ]
+    },
+    {
+      "id": "hf",
+      "type": "external",
+      "label": "hf-mirror.com",
+      "sublabel": "litert-community 模型",
+      "tag": ".litertlm",
+      "pos": [
+        740,
+        620
+      ],
+      "size": [
+        210,
+        78
+      ],
+      "sources": [
+        {
+          "path": "ondeviceai/src/main/assets/modelconfig.json",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "richtexteditor",
+      "type": "backend",
+      "label": "richtexteditor",
+      "sublabel": "富文本编辑 View",
+      "tag": "独立 AAR",
+      "pos": [
+        30,
+        340
+      ],
+      "size": [
+        170,
+        76
+      ],
+      "sources": [
+        {
+          "path": "richtexteditor/build.gradle.kts",
+          "line": 17
+        }
+      ]
+    },
+    {
+      "id": "supperbanner",
+      "type": "backend",
+      "label": "supperbanner",
+      "sublabel": "横幅轮播组件",
+      "tag": "独立 AAR",
+      "pos": [
+        30,
+        474
+      ],
+      "size": [
+        170,
+        76
+      ],
+      "sources": [
+        {
+          "path": "supperbanner/build.gradle.kts",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "nfctools",
+      "type": "backend",
+      "label": "NFCTools",
+      "sublabel": "EMV 读卡 · NDEF",
+      "tag": "不依赖 :app",
+      "pos": [
+        340,
+        620
+      ],
+      "size": [
+        170,
+        76
+      ],
+      "sources": [
+        {
+          "path": "NFCTools/build.gradle.kts",
+          "line": 20
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Aircraft 单 APK（Gradle 多模块）",
+      "wraps": [
+        "app",
+        "room",
+        "foundation",
+        "developtools",
+        "ondeviceai",
+        "richtexteditor",
+        "supperbanner",
+        "nfctools"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "app-firebase",
+      "from": "app",
+      "to": "firebase",
+      "label": "Remote Config · Crashlytics",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "route": "straight"
+    },
+    {
+      "id": "app-room",
+      "from": "app",
+      "to": "room",
+      "label": "Room / Prefs",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "straight"
+    },
+    {
+      "id": "app-foundation",
+      "from": "app",
+      "to": "foundation",
+      "label": "共享主题 · 字符串",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "straight",
+      "labelAt": [
+        675,
+        264
+      ]
+    },
+    {
+      "id": "app-developtools",
+      "from": "app",
+      "to": "developtools",
+      "label": "集成工具页",
+      "variant": "emphasis",
+      "fromSide": "left",
+      "toSide": "top",
+      "route": "auto"
+    },
+    {
+      "id": "app-ondeviceai",
+      "from": "app",
+      "to": "ondeviceai",
+      "label": "OnDeviceAiHost 接线",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "top",
+      "route": "auto"
+    },
+    {
+      "id": "developtools-foundation",
+      "from": "developtools",
+      "to": "foundation",
+      "label": "依赖",
+      "fromSide": "right",
+      "toSide": "bottom",
+      "via": [
+        [
+          620,
+          512
+        ],
+        [
+          620,
+          460
+        ],
+        [
+          675,
+          460
+        ]
+      ],
+      "labelAt": [
+        645,
+        440
+      ]
+    },
+    {
+      "id": "developtools-ondeviceai",
+      "from": "developtools",
+      "to": "ondeviceai",
+      "label": "依赖",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "straight"
+    },
+    {
+      "id": "ondeviceai-foundation",
+      "from": "ondeviceai",
+      "to": "foundation",
+      "label": "依赖",
+      "fromSide": "top",
+      "toSide": "right",
+      "via": [
+        [
+          1005,
+          420
+        ],
+        [
+          820,
+          420
+        ],
+        [
+          820,
+          364
+        ]
+      ],
+      "labelAt": [
+        912,
+        420
+      ]
+    },
+    {
+      "id": "ondeviceai-hf",
+      "from": "ondeviceai",
+      "to": "hf",
+      "label": "下载 .litertlm",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [
+        925,
+        590
+      ],
+      "via": [
+        [
+          1005,
+          590
+        ],
+        [
+          845,
+          590
+        ]
+      ]
+    },
+    {
+      "id": "developtools-richtexteditor",
+      "from": "developtools",
+      "to": "richtexteditor",
+      "label": "依赖",
+      "fromSide": "left",
+      "toSide": "right",
+      "route": "auto"
+    },
+    {
+      "id": "developtools-supperbanner",
+      "from": "developtools",
+      "to": "supperbanner",
+      "label": "依赖",
+      "fromSide": "left",
+      "toSide": "right",
+      "route": "auto",
+      "labelAt": [
+        225,
+        512
+      ]
+    },
+    {
+      "id": "developtools-nfctools",
+      "from": "developtools",
+      "to": "nfctools",
+      "label": "打开 NFC 页面",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "straight",
+      "labelAt": [
+        425,
+        587
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "模块边界",
+      "items": [
+        ":developtools、:ondeviceai、:NFCTools 均不依赖 :app",
+        "跨模块接线通过 DevTools 四个宿主钩子与 OnDeviceAiHost",
+        "所有模块的字符串、日志与主题来自 :foundation"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "共享与复用",
+      "items": [
+        ":richtexteditor 与 :supperbanner 为独立库，可单独发布 AAR",
+        ":supperbanner 不携带主题或字符串资源",
+        "五语言字符串资源集中在 :foundation"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "外部与持久化",
+      "items": [
+        "Firebase Remote Config / Crashlytics 由 :app 接入",
+        "模型下载走 hf-mirror 的 litert-community 构建",
+        "Room 与 aircraft_prefs 保存进度、设置和历史"
+      ]
+    }
+  ]
+}

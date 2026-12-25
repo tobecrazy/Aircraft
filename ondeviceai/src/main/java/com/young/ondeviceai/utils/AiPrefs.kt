@@ -75,6 +75,16 @@ class AiPrefs(context: Context) {
         }
     }
 
+    /** The pinned build each kept partial download belongs to, each `"fileName|sha256"`. */
+    fun getCardAiPartialBuilds(): Set<String> =
+        prefs.getStringSet(KEY_CARD_AI_PARTIAL_BUILDS, null)?.toSet().orEmpty()
+
+    fun setCardAiPartialBuilds(entries: Set<String>) {
+        prefs.edit {
+            if (entries.isEmpty()) remove(KEY_CARD_AI_PARTIAL_BUILDS) else putStringSet(KEY_CARD_AI_PARTIAL_BUILDS, entries)
+        }
+    }
+
     /** JSON of the chat sampling settings, or null for the defaults. */
     fun getChatConfig(): String? = prefs.getString(KEY_CHAT_CONFIG, null)
 
@@ -112,6 +122,8 @@ class AiPrefs(context: Context) {
         const val KEY_CARD_AI_UNLOADABLE = "card_ai_unloadable_models"
         // SHA-256 computed for installed model file versions, keyed by loadKey.
         const val KEY_CARD_AI_DIGESTS = "card_ai_model_digests"
+        // The pinned build (SHA-256) each kept partial download was started for.
+        const val KEY_CARD_AI_PARTIAL_BUILDS = "card_ai_partial_builds"
         // Local chat page: sampling settings JSON and saved conversations JSON.
         const val KEY_CHAT_CONFIG = "ondeviceai_chat_config"
         const val KEY_CHAT_HISTORY = "ondeviceai_chat_history"
