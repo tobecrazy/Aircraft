@@ -73,12 +73,16 @@ data class ChatConfig(
 /**
  * One stored message. Images the user attached are not persisted; a skill's QR
  * code is, as the text it encodes, so the bubble can rebuild the bitmap.
+ * [decodedQr] is the text decoded locally from an attached QR image, kept so a
+ * reopened conversation still shows it and replays it to the model.
  */
 data class ChatMessageRecord(
     val fromUser: Boolean,
     val text: String,
     /** Payload of a QR code a skill tool produced for this turn; null for plain text. */
     val qrContent: String? = null,
+    /** Text decoded from a QR image the user attached; untrusted data, never an action. */
+    val decodedQr: String? = null,
 )
 
 /** A saved conversation as the history panel lists it. */
@@ -162,6 +166,8 @@ class PrefsChatStore(context: Context) : ChatStore {
                 // Absent for older sessions and plain turns, which reads back as null.
                 message.qrContent?.takeIf { it.isNotBlank() }
                     ?.let { put("qr", it.take(MAX_QR_CHARS)) }
+                message.decodedQr?.takeIf { it.isNotBlank() }
+                    ?.let { put("qrDecoded", it.take(MAX_DECODED_QR_CHARS)) }
             }
         }))
     }
@@ -176,6 +182,7 @@ class PrefsChatStore(context: Context) : ChatStore {
                         fromUser = item.optBoolean("fromUser", false),
                         text = item.optString("text", ""),
                         qrContent = item.optString("qr", "").takeIf { it.isNotEmpty() },
+                        decodedQr = item.optString("qrDecoded", "").takeIf { it.isNotEmpty() },
                     )
                 )
             }
@@ -194,5 +201,7 @@ class PrefsChatStore(context: Context) : ChatStore {
         const val MAX_MESSAGE_CHARS = 4000
         /** Matches the generator's byte ceiling; a longer value is a hand-edited file. */
         const val MAX_QR_CHARS = 900
+        /** Matches the decoder's character cap for attached QR images. */
+        const val MAX_DECODED_QR_CHARS = 1000
     }
 }

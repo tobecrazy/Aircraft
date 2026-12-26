@@ -97,6 +97,20 @@ class ChatStoreTest {
         val restored = store.sessions().single()
         assertEquals("https://example.com", restored.messages.last().qrContent)
         assertNull(restored.messages.first().qrContent)
+        assertNull(restored.messages.first().decodedQr)
+
+        store.saveSession(
+            ChatSession(
+                id = 4L,
+                title = "Decoded",
+                updatedAt = 4L,
+                messages = listOf(
+                    ChatMessageRecord(true, "", decodedQr = "https://example.com/scan"),
+                    ChatMessageRecord(false, "It is a link."),
+                ),
+            )
+        )
+        assertEquals("https://example.com/scan", store.sessions().first().messages.first().decodedQr)
 
         // A session written before the field existed has no "qr" key at all.
         prefs.setChatHistory(

@@ -677,6 +677,17 @@ private fun ChatBubble(turn: ChatTurn, onOpenQrDetails: (String) -> Unit) {
                         .clip(PreviewShape)
                 )
             }
+            // Saved turns keep the decoded text without the image.
+            (turn.decodedQr ?: turn.attachment?.qrText)?.let { qrText ->
+                Text(
+                    text = stringResource(FoundationR.string.ai_chat_qr_decoded, qrText),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.testTag("txt_chat_qr_decoded")
+                )
+            }
             when {
                 turn.errorRes != null -> SelectionContainer {
                     Text(
@@ -747,6 +758,7 @@ private fun ChatComposer(
                     AttachmentPreview(
                         label = attachment.label,
                         bitmap = attachment.bitmap.asImageBitmap(),
+                        qrText = attachment.qrText,
                         onRemove = onRemoveImage
                     )
                 }
@@ -817,44 +829,62 @@ private fun ChatComposer(
 private fun AttachmentPreview(
     label: String,
     bitmap: ImageBitmap,
+    qrText: String?,
     onRemove: () -> Unit,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clip(PreviewShape)
             .background(BackgroundDark)
             .padding(8.dp)
     ) {
-        Image(
-            bitmap = bitmap,
-            contentDescription = label,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(8.dp))
-        )
-        Text(
-            text = label,
-            color = TextBody,
-            fontSize = 12.sp,
-            fontFamily = FontFamily.Monospace,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        IconButton(
-            onClick = onRemove,
-            // No explicit size: the Material touch target stays at 48dp.
-            modifier = Modifier.testTag("btn_ai_chat_remove_image")
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_ai_chat_close),
-                contentDescription = stringResource(FoundationR.string.ai_chat_remove_image),
-                tint = TextSubtle,
-                modifier = Modifier.size(16.dp)
+            Image(
+                bitmap = bitmap,
+                contentDescription = label,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(8.dp))
+            )
+            Text(
+                text = label,
+                color = TextBody,
+                fontSize = 12.sp,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(
+                onClick = onRemove,
+                // No explicit size: the Material touch target stays at 48dp.
+                modifier = Modifier.testTag("btn_ai_chat_remove_image")
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_ai_chat_close),
+                    contentDescription = stringResource(FoundationR.string.ai_chat_remove_image),
+                    tint = TextSubtle,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+        qrText?.let { text ->
+            Text(
+                text = stringResource(FoundationR.string.ai_chat_qr_decoded, text),
+                color = TextBody,
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("txt_attachment_qr_decoded")
             )
         }
     }

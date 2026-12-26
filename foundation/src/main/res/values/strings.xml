@@ -877,6 +877,7 @@ Installed browsers:
     <string name="ai_chat_model_label">Model</string>
     <string name="ai_chat_qr_code">QR code</string>
     <string name="ai_chat_qr_open_details">View image details</string>
+    <string name="ai_chat_qr_decoded">QR code: %1$s</string>
     <string name="ai_chat_skill_no_vision">This model reads text only, so images cannot be attached.</string>
     <string name="ai_chat_remove_image">Remove image</string>
     <string name="ai_chat_new_chat">New chat</string>

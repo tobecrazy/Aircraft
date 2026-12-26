@@ -7,9 +7,9 @@ Aircraft is a Kotlin Android vertical-scrolling shooter built on a custom `Surfa
 ## Download
 
 
-Latest published release APK (V1.8.0):
+Latest published release APK (V1.8.1):
 
-- [app-release.apk](https://github.com/tobecrazy/Aircraft/releases/download/V1.8.0/app-release.apk)
+- [app-release.apk](https://github.com/tobecrazy/Aircraft/releases/download/V1.8.1/app-release.apk)
 
 All releases: <https://github.com/tobecrazy/Aircraft/releases>
 
@@ -38,7 +38,7 @@ The demo above walks through the end-to-end player experience on a real device:
 The demo above walks through the on-device AI feature, with no request leaving the phone:
 
 - **Model management** — the On-device AI model screen (`:ondeviceai`, in Settings › Support & Tools, below the QR Code Tool): import or download a `.litertlm` model from the `modelconfig.json` catalog (Gemma 4 E4B/E2B and 12B, LFM3-VL-2B, MiniCPM-V 4, Qwen3.5-2B-VL), resume an interrupted download for the build the catalog pins now, switch models with confirmation, and delete one in a tap. A changed build is flagged as outdated and offers `Update`, which shows download progress in the model's row and replaces the installed file only after the new build passes the LiteRT metadata and SHA-256 checks.
-- **Local chat** — streamed replies from the installed model, image attachments, a stop action, and adjustable sampling (max tokens, top-k, top-p, temperature, CPU/GPU accelerator) plus a system prompt, with saved sessions kept on the device.
+- **Local chat** — streamed replies from the installed model, image attachments, a stop action, and adjustable sampling (max tokens, top-k, top-p, temperature, CPU/GPU accelerator) plus a system prompt, with saved sessions kept on the device. A QR code in an attached image is decoded locally and shown with the message; the decoded text is passed to the model as untrusted data, and that turn runs without skills, tools or device actions.
 - **Scanner fallback** — a bank-card or ID-card still that OCR cannot read is handed to the on-device vision model, whose reply must still pass the same checksum gates before any card result is merged.
 
 ## Project Architecture
@@ -66,7 +66,7 @@ The demo above walks through the on-device AI feature, with no request leaving t
 | `service/` | Pink | `MusicService`, `MusicBinder` | BGM/SFX bound service (`FlashlightService` lives in `:developtools`) |
 | `providers/` | Gray | `DatabaseProvider` | Singleton DB provider |
 | `developtools/` | Slate-blue | `gui/` (15 tool Activities, incl. `CardScanActivity` and `CameraScanActivity`), `objectdetect/` (`Detection`, `ObjectDetector`, `YoloV8Detector`, `YuvFrameConverter`, `ObjectFrameAnalyzer`, `ObjectLabels` for localized names, plus the pure letterbox/decode/NMS/smoothing math), `viewmodel/` (14 tool ViewModels + 2 UiState files, plus the `CaptureReadiness` / `StillCaptureGate` still-capture rules), `data/` (`ImageDetails`, `BannerDetails`, `BankCard`, `BankCardDetails`, `BankCardSlotDecoder`, `CardScan`, `CardAiReply`, `BenchStore`, `ScanMetrics`, `ContactsRepository`, `ChinaPhoneNumber`, `EmailAddress`, `LogSettings`), `repository/` (`ApiDebugRepository`, `ApiHistoryStore`, `InMemoryApiHistoryStore`), `service/` (`FlashlightService`), `utils/` (`DeveloperMode`, `DebugTools` per-variant, `DevPrefs`, `DataUriUtils`, `FilePickerHelper`, `CardAiReader`/`GemmaCardReader` wrapper, `CardMarks`, `IdCardPreprocessor`, `ImagePreprocessor`, `ImageQuality`) | All developer/utility screens + gate, logging, history contract, the bank/ID-card scan pipeline (prompts + reply gates), and live 601-class YOLOv8n object detection on OpenCV DNN; on-device model engine/settings come from `:ondeviceai`; host wiring via `DevTools` |
-| `ondeviceai/` | Violet | `data/OnDeviceAiModelStore.kt` + `data/ModelDownloader.kt` + `data/CardAiModelCatalog.kt` (model catalog from `assets/modelconfig.json`, discovery, import/download/delete/switch, prefs), `utils/GemmaOnDeviceReader.kt` (LiteRT-LM engine), `gui/OnDeviceAiSettingsActivity` + `gui/OnDeviceAiChatActivity` + their ViewModels, `data/ChatStore.kt` (sampling config + text-only history in prefs), shared `:foundation` Compose theme, dialogs and `AppLog`, `skill/` (`ChatSkill`, `SkillMarkdown`, `SkillRegistry`, QR and flashlight skills/tools), `utils/AiPrefs` + shared `AppLog`, `data/ModelCapabilities` | Reusable on-device vision-model engine, side-loaded/downloaded `.litertlm` model management, a local AI chat page with sampling/system-prompt settings, on-device chat history and `SKILL.md`-driven QR/flashlight tools, self-contained like `:supperbanner`; currently consumed as a project dependency by `:developtools` (no maven-publish). Never depends on `:app`/`:developtools` |
+| `ondeviceai/` | Violet | `data/OnDeviceAiModelStore.kt` + `data/ModelDownloader.kt` + `data/CardAiModelCatalog.kt` (model catalog from `assets/modelconfig.json`, discovery, import/download/delete/switch, prefs), `utils/GemmaOnDeviceReader.kt` (LiteRT-LM engine), `gui/OnDeviceAiSettingsActivity` + `gui/OnDeviceAiChatActivity` + their ViewModels, `data/ChatStore.kt` (sampling config + text-only history in prefs), shared `:foundation` Compose theme, dialogs and `AppLog`, `skill/` (`ChatSkill`, `SkillMarkdown`, `SkillRegistry`, QR and flashlight skills/tools, plus `qrcode/QrCodeDecoder.kt` for local QR-image decoding), `utils/AiPrefs` + shared `AppLog`, `data/ModelCapabilities` | Reusable on-device vision-model engine, side-loaded/downloaded `.litertlm` model management, a local AI chat page with sampling/system-prompt settings, on-device chat history, local QR-image decoding as untrusted chat context, and `SKILL.md`-driven QR/flashlight tools, self-contained like `:supperbanner`; currently consumed as a project dependency by `:developtools` (no maven-publish). Never depends on `:app`/`:developtools` |
 | `NFCTools/` | Amber | `emv/` (TLV, APDU, PDOL profiles, Track 2, Luhn, `EmvCardReader`), `nfc/` (reader-mode tag source, IsoDep transport, availability, `SecureClipboard`), `tag/` (NDEF parsing, `TagMessage`/`TagDraft`, `TagWriter` + write policy, `TagViewModel`), `ui/` (Compose screens + `NfcCardViewModel`), `gui/` (`NfcCardActivity`, `NfcTagActivity`) | NFC bank-card reader for PAN + expiry (mask/reveal, 60-second sensitive clipboard, camera-scan fallback) plus a link/text NDEF reader-writer for NTAG-style tags; self-contained module consumed by `:developtools` (no maven-publish) |
 | `utils/` | Light green | `ScreenUtils`, `BitmapUtils`, `HallOfHeroesNameUtils`, `CrashReporter`, `GameInterruptionShield` | Screen metrics, bitmap utilities, name formatting, runtime log kill-switch, fail-safe Crashlytics facade (breadcrumbs + non-fatal records, no-ops when Firebase is absent), combat DND shield (tool helpers live in `:developtools`) |
 
@@ -288,12 +288,12 @@ ondeviceai/
 ├── src/main/java/com/young/ondeviceai/
 │   ├── data/                           # OnDeviceAiModelStore, CardAiModelCatalog, ModelDownloader, ChatStore
 │   ├── gui/                            # OnDeviceAiSettingsActivity + OnDeviceAiChatActivity (opened from Settings › Support & Tools, no developer gate) + BaseOnDeviceAiActivity + ChatConfigDialog + ChatHistoryPanel + ThemedMessage (shared dialogs live in :foundation)
-│   ├── skill/                          # ChatSkill, SkillMarkdown, SkillRegistry + qrcode/ (QrCodeGenerator, QrCodeSkill, QrCodeToolSet) and flashlight/ (FlashlightSkill, FlashlightToolSet)
+│   ├── skill/                          # ChatSkill, SkillMarkdown, SkillRegistry + qrcode/ (QrCodeGenerator, QrCodeDecoder, QrCodeSkill, QrCodeToolSet) and flashlight/ (FlashlightSkill, FlashlightToolSet)
 │   ├── ui/                             # WideScreen (Compose theme from :foundation)
 │   ├── utils/                          # GemmaOnDeviceReader (LiteRT-LM), AiPrefs, OnDeviceAiHost
 │   └── viewmodel/                      # OnDeviceAiSettingsViewModel + OnDeviceAiChatViewModel
 ├── src/main/res/                       # drawables, Theme.Aircraft.Common + color fallback; strings come from :foundation
-├── src/test/java/com/young/ondeviceai/ # Model store, downloader, chat store, skills and settings/chat ViewModel+Activity suites
+├── src/test/java/com/young/ondeviceai/ # Model store, downloader, chat store, QR decoder/skills and settings/chat ViewModel+Activity suites
 └── src/androidTest/java/com/young/ondeviceai/ # Connected tool-set tests (QrCodeToolSetTest, FlashlightToolSetTest)
 
 app/
@@ -471,7 +471,7 @@ app/
 
 ## Requirements
 
-- **Version**: `1.7.9` (`versionCode` 46)
+- **Version**: `1.8.1` (`versionCode` 48)
 - **Android Studio**: Meerkat (`2024.3.1`) or later
 - **Compile SDK**: `37`
 - **Min SDK**: `33`

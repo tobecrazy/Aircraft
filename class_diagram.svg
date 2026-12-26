@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="9440" viewBox="0 0 1800 9440" font-family="'Segoe UI', Arial, sans-serif" font-size="11">
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="9700" viewBox="0 0 1800 9700" font-family="'Segoe UI', Arial, sans-serif" font-size="11">
   <defs>
     <marker id="arrow-inherit" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
       <path d="M0,0 L12,4 L0,8 Z" fill="none" stroke="#555" stroke-width="1.2"/>
@@ -3493,6 +3493,43 @@
     <text x="10" y="105" font-size="8.5" fill="#888">The build a partial belongs to is recorded in AiPrefs (card_ai_partial_builds).</text>
     <text x="10" y="120" font-size="8.5" fill="#888">The installed file stays until the new build is verified, so its space is not counted.</text>
     <text x="10" y="135" font-size="8.5" fill="#888">Release 1.8.0 adds no classes, screens or module files; counts are unchanged.</text>
+  </g>
+
+  <!-- ==================== 2026-12-26 SYNC BAND ==================== -->
+  <!-- 1.8.0 -> 1.8.1: AI chat decodes attached QR images locally and treats the text as untrusted data. -->
+  <rect x="20" y="9440" width="1760" height="220" rx="10" fill="none" stroke="#0f766e" stroke-width="1" stroke-dasharray="8,4" opacity="0.5"/>
+  <text x="35" y="9466" font-size="11" font-weight="bold" fill="#0f766e" opacity="0.8">AI chat QR image decoding · untrusted prompt data · no skills or tools on that turn · 1.8.0 → 1.8.1 (2026-12-26 sync)</text>
+
+  <g transform="translate(30, 9480)" filter="url(#shadow)">
+    <rect width="840" height="160" rx="6" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.2"/>
+    <rect width="840" height="22" rx="6" fill="#0f766e"/>
+    <rect y="16" width="840" height="6" fill="#0f766e"/>
+    <text x="420" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">:ondeviceai skill/qrcode/QrCodeDecoder.kt</text>
+    <text x="10" y="38" font-size="9" fill="#555">QrImageDecoder · ZxingQrImageDecoder · sanitizeDecodedQr</text>
+    <line x1="5" y1="44" x2="835" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#333">+ Local ZXing QR-only decode, plain text only, no links or intents</text>
+    <text x="10" y="69" font-size="9" fill="#333">+ Two image sizes and two binarizers at most for non-QR photos</text>
+    <text x="10" y="81" font-size="9" fill="#333">+ Control characters stripped and payload capped at 1000 chars</text>
+    <line x1="5" y1="90" x2="835" y2="90" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="105" font-size="8.5" fill="#888">Decoding runs on the IO dispatcher when an image is attached; failures mean no QR found.</text>
+    <text x="10" y="120" font-size="8.5" fill="#888">QrCodeDecoderTest covers decoding, empty images and sanitizer limits.</text>
+    <text x="10" y="135" font-size="8.5" fill="#888">:ondeviceai still depends on no app or developtools module.</text>
+  </g>
+
+  <g transform="translate(900, 9480)" filter="url(#shadow)">
+    <rect width="870" height="160" rx="6" fill="#fce4ec" stroke="#c2185b" stroke-width="1.2"/>
+    <rect width="870" height="22" rx="6" fill="#c2185b"/>
+    <rect y="16" width="870" height="6" fill="#c2185b"/>
+    <text x="435" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">AI chat QR turn — untrusted data, no device actions</text>
+    <text x="10" y="38" font-size="9" fill="#555">ChatAttachment.qrText · ChatTurn.decodedQr · ChatMessageRecord.decodedQr</text>
+    <line x1="5" y1="44" x2="865" y2="44" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="57" font-size="9" fill="#333">+ Decoded text shown in attachment preview and chat bubble</text>
+    <text x="10" y="69" font-size="9" fill="#333">+ Sent to the model in a delimited untrusted-data block</text>
+    <text x="10" y="81" font-size="9" fill="#333">+ That turn uses ChatToolset.NONE and skips device fallbacks</text>
+    <line x1="5" y1="90" x2="865" y2="90" stroke="#ccc" stroke-width="0.5"/>
+    <text x="10" y="105" font-size="8.5" fill="#888">Saved sessions keep decodedQr and replay it when context is rebuilt.</text>
+    <text x="10" y="120" font-size="8.5" fill="#888">Blank-prompt QR messages are persisted instead of dropped.</text>
+    <text x="10" y="135" font-size="8.5" fill="#888">Release 1.8.1 adds one skill file; module and ViewModel counts are unchanged.</text>
   </g>
 </svg>
 
