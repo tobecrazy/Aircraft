@@ -64,6 +64,12 @@ class SettingsRepository(context: Context) {
         prefs.edit { putBoolean(KEY_HIT_SHAKE_EFFECT, enabled) }
     }
 
+    fun isStoryEnabled(): Boolean = prefs.getBoolean(KEY_STORY_ENABLED, true)
+
+    fun setStoryEnabled(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_STORY_ENABLED, enabled) }
+    }
+
     fun isInvincibleModeEnabled(): Boolean = prefs.getBoolean(KEY_INVINCIBLE_MODE, false)
 
     fun setInvincibleModeEnabled(enabled: Boolean) {
@@ -203,6 +209,7 @@ class SettingsRepository(context: Context) {
         const val BGM_FORMAT_MP3 = "mp3"
         const val BGM_FORMAT_OGG = "ogg"
         const val KEY_HIT_SHAKE_EFFECT = "hit_shake_effect"
+        const val KEY_STORY_ENABLED = "story_enabled"
         const val KEY_INVINCIBLE_MODE = "invincible_mode"
         const val KEY_DEVELOPER_OPTIONS_UNLOCKED = "developer_options_unlocked"
         const val KEY_POLICY_ACCEPTED_VERSION = "privacy_policy_accepted_version"

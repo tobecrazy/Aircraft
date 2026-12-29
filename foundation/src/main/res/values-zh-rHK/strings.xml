@@ -1055,4 +1055,20 @@ UA：%5$s
         <item>1</item>
         <item>0</item>
     </string-array>
+
+    <!-- Consecutive combat-level story -->
+    <string name="story_mode_title">關卡故事</string>
+    <string name="story_mode_summary_on">每關開始時播放故事</string>
+    <string name="story_mode_summary_off">略過關卡故事</string>
+    <string name="story_stage_ready">第 %1$02d 關  /  出擊</string>
+    <string name="story_1">雷達撕開暴雨，失蹤航班的求救訊號竟從禁飛區深處傳來。</string>
+    <string name="story_2">你衝進風暴眼，熟悉的僚機呼號響起——那架飛機十年前已墜毀。</string>
+    <string name="story_3">黑盒子播放最後警告：夜梟正追蹤能癱瘓全球防線的核心。</string>
+    <string name="story_4">你擊退攔截機，從殘骸座標拼出極地基地的秘密航線。</string>
+    <string name="story_5">基地無人值守，螢幕卻顯示核心已升空；有人比你早一步。</string>
+    <string name="story_6">追上運輸機後，加密頻道響起老隊友的呼號，他竟然還活著。</string>
+    <string name="story_7">他從敵艦傳來防空盲區：自己曾被俘，核心情報只是誘餌。</string>
+    <string name="story_8">你穿過火網登上旗艦，卻發現隊友仍被困在艦體深處。</string>
+    <string name="story_9">隊友交出真正核心：它能關閉武器網，但啟動會暴露位置。</string>
+    <string name="story_10">夜梟啟動終極防線；你們引爆核心，摧毀武器網，迎來黎明。</string>
 </resources>
