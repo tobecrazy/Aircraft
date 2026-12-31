@@ -5,6 +5,7 @@
 - Whenever `README.md` changes, update `README.zh-CN.md` in the same change so both versions stay aligned, including project structure, setup, and license information.
 - The project uses the custom `MITNC-1.0` license in `LICENSE`, which excludes Anthropic, PBC and its affiliates, including Claude and Claude Code, from the license grant. Do not describe the project as OSI-approved open source; third-party components retain their own license terms.
 - Read `docs/puzzle-game-redesign-plan.md` before touching puzzle scoring; `docs/*-aar-usage.md` cover library integration. Architecture diagrams live in `docs/` (and `docs/diagrams/`) as a `.json` source plus generated `.html` / `.visual-check.*` sidecars.
+- Never hard-code machine-specific absolute filesystem paths in checked-in Markdown, diagram JSON, generated artifacts, or command examples; use repository-relative paths or derive paths from the repository root.
 
 ## Project Structure
 

@@ -29,7 +29,7 @@
         "id": "modules",
         "label": "Gradle module boundaries",
         "focus": ["tools", "ondeviceai", "nfc", "foundation"],
-        "note": ":developtools bridges to :app and consumes :ondeviceai and :NFCTools; modules share :foundation strings, AppLog, theme and dialogs."
+        "note": ":app consumes :developtools; :developtools consumes :ondeviceai and :NFCTools. Shared APIs and resources come from :foundation."
       },
       {
         "id": "card-scan",
@@ -43,15 +43,15 @@
     { "id": "launch", "type": "frontend", "label": "LaunchActivity", "sublabel": "First-launch gate, continue, tool entry", "pos": [70, 40], "size": [200, 70] },
     { "id": "main", "type": "frontend", "label": "MainActivity", "sublabel": "Combat host, 10 timed levels, DND shield", "pos": [70, 180], "size": [200, 70] },
     { "id": "game", "type": "frontend", "label": "GameCoreView", "sublabel": "SurfaceView, 30 FPS render thread", "pos": [70, 320], "size": [200, 70] },
-    { "id": "vm", "type": "backend", "label": "ViewModel layer", "sublabel": "25 VMs: 9 app, 14 tools, 2 AI", "pos": [420, 180], "size": [200, 70], "tag": "MVVM" },
+    { "id": "vm", "type": "backend", "label": "ViewModel layer", "sublabel": "App, tool and AI screen state", "pos": [420, 180], "size": [200, 70], "tag": "MVVM" },
     { "id": "data", "type": "backend", "label": "Data layer", "sublabel": "SettingsRepository, DAOs", "pos": [420, 320], "size": [200, 70] },
     { "id": "room", "type": "database", "label": "Room", "sublabel": "AppDatabase v2033, migrations", "pos": [420, 460], "size": [200, 70] },
-    { "id": "tools", "type": "frontend", "label": ":developtools", "sublabel": "15 activities: CardScan, API, PDF, QR", "pos": [770, 40], "size": [240, 70] },
+    { "id": "tools", "type": "frontend", "label": ":developtools", "sublabel": "Developer utilities · card and ID scan", "pos": [770, 40], "size": [240, 70] },
     { "id": "settings", "type": "frontend", "label": "SettingsActivity", "sublabel": "Settings, theme, language, puzzle entry", "pos": [770, 180], "size": [240, 70] },
     { "id": "puzzle", "type": "frontend", "label": "PuzzleActivity", "sublabel": "Puzzle, 10 levels, own progress", "pos": [770, 320], "size": [240, 70] },
     { "id": "foundation", "type": "backend", "label": ":foundation", "sublabel": "AppLog, theme, dialogs, 5-locale strings", "pos": [1120, 40], "size": [230, 70], "tag": "SHARED" },
     { "id": "ondeviceai", "type": "backend", "label": ":ondeviceai", "sublabel": "LiteRT-LM models + local chat", "pos": [1120, 180], "size": [230, 70] },
-    { "id": "nfc", "type": "external", "label": ":NFCTools", "sublabel": "EMV card reader + NDEF tag I/O", "pos": [1120, 320], "size": [230, 70] }
+    { "id": "nfc", "type": "external", "label": ":NFCTools", "sublabel": "EMV card reader · NDEF tag I/O", "pos": [1120, 320], "size": [230, 70] }
   ],
   "boundaries": [
     { "kind": "region", "label": "Android app (:app, com.young.aircraft)", "wraps": ["launch", "main", "game", "vm", "data", "room", "settings", "puzzle"] },
@@ -95,10 +95,10 @@
       "dot": "amber",
       "title": "Persistence and module boundaries",
       "items": [
-        "Room v2033: explicit migrations only, no destructive fallback; progress writes go through replaceForPlayer",
-        ":foundation owns AppLog, the shared theme/palette, Compose/native dialog helpers and strings for app, tools, :ondeviceai, :NFCTools and :richtexteditor",
-        ":developtools also consumes :supperbanner; self-contained modules never depend on :app",
-        "CardScan reads on device: ML Kit OCR first, :ondeviceai LiteRT-LM fallback, no card data in logs"
+        "Room v2033 uses explicit migrations; progress writes use replaceForPlayer before finish",
+        ":foundation provides shared logging, theme, dialog helpers and strings to shipped modules",
+        ":app consumes :developtools and :ondeviceai; :developtools consumes :ondeviceai and :NFCTools",
+        "CardScan runs ML Kit OCR first, then the on-device vision model when needed"
       ]
     }
   ]

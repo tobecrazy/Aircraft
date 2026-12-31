@@ -4840,7 +4840,7 @@
       </div>
     </div>
 
-    <script id="archify-guided-views-data" type="application/json">[{"id":"combat-rail","label":"Combat rail and persistence","focus":["launch","main","game","vm","data","room"],"note":"Launch enters the combat host, the render thread owns game state, and levels, kills and scores persist via ViewModel, Data and Room."},{"id":"render-thread","label":"Render thread and host services","focus":["main","game","vm","data"],"note":"UI thread only enqueues commands and touch coordinates; MainActivity binds MusicService for BGM and SFX."},{"id":"combat-shield","label":"Combat interruption shield","focus":["main","game"],"note":"DND suppresses heads-up on resume; focus loss auto-pauses and needs a manual resume; app-owned dialogs exempt."},{"id":"modules","label":"Gradle module boundaries","focus":["tools","ondeviceai","nfc","foundation"],"note":":developtools bridges to :app and consumes :ondeviceai and :NFCTools; modules share :foundation strings, AppLog, theme and dialogs."},{"id":"card-scan","label":"Card scan, NFC and on-device AI","focus":["settings","tools","ondeviceai","nfc"],"note":"Card scan uses :developtools OCR with the :ondeviceai model fallback; NFC card and NDEF screens live in :NFCTools."}]</script>
+    <script id="archify-guided-views-data" type="application/json">[{"id":"combat-rail","label":"Combat rail and persistence","focus":["launch","main","game","vm","data","room"],"note":"Launch enters the combat host, the render thread owns game state, and levels, kills and scores persist via ViewModel, Data and Room."},{"id":"render-thread","label":"Render thread and host services","focus":["main","game","vm","data"],"note":"UI thread only enqueues commands and touch coordinates; MainActivity binds MusicService for BGM and SFX."},{"id":"combat-shield","label":"Combat interruption shield","focus":["main","game"],"note":"DND suppresses heads-up on resume; focus loss auto-pauses and needs a manual resume; app-owned dialogs exempt."},{"id":"modules","label":"Gradle module boundaries","focus":["tools","ondeviceai","nfc","foundation"],"note":":app consumes :developtools; :developtools consumes :ondeviceai and :NFCTools. Shared APIs and resources come from :foundation."},{"id":"card-scan","label":"Card scan, NFC and on-device AI","focus":["settings","tools","ondeviceai","nfc"],"note":"Card scan uses :developtools OCR with the :ondeviceai model fallback; NFC card and NDEF screens live in :NFCTools."}]</script>
 
     <div class="guided-views no-print" id="guided-views" hidden aria-label="Guided diagram views">
       <button id="guided-view-prev" type="button" aria-label="Previous guided view" title="Previous guided view ([)">&#8592;</button>
@@ -4972,15 +4972,15 @@
         <text data-detail="context" x="170" y="369" class="t-muted" font-size="9" text-anchor="middle">SurfaceView, 30 FPS render thread</text>
         </g>
 
-        <g id="node-vm" data-node-id="vm" data-node-label="ViewModel layer" tabindex="0" role="button" aria-label="Focus ViewModel layer, 25 VMs: 9 app, 14 tools, 2 AI, Android app (:app, com.young.aircraft)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="25 VMs: 9 app, 14 tools, 2 AI" data-node-tag="MVVM" data-node-context="Android app (:app, com.young.aircraft)">
-          <title>ViewModel layer · 25 VMs: 9 app, 14 tools, 2 AI · Android app (:app, com.young.aircraft) · MVVM</title>
+        <g id="node-vm" data-node-id="vm" data-node-label="ViewModel layer" tabindex="0" role="button" aria-label="Focus ViewModel layer, App, tool and AI screen state, Android app (:app, com.young.aircraft)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="App, tool and AI screen state" data-node-tag="MVVM" data-node-context="Android app (:app, com.young.aircraft)">
+          <title>ViewModel layer · App, tool and AI screen state · Android app (:app, com.young.aircraft) · MVVM</title>
           <rect x="420" y="180" width="200" height="70" rx="6" class="c-mask"/>
           <rect x="420" y="180" width="200" height="70" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(426 186) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-detail-anchor x="520" y="213" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">ViewModel layer</text>
-        <text data-detail="context" x="520" y="229" class="t-muted" font-size="9" text-anchor="middle">25 VMs: 9 app, 14 tools, 2 AI</text>
+        <text data-detail="context" x="520" y="229" class="t-muted" font-size="9" text-anchor="middle">App, tool and AI screen state</text>
         <text data-detail="fine" x="520" y="242" class="t-backend" font-size="7" text-anchor="middle">MVVM</text>
         </g>
 
@@ -5007,8 +5007,8 @@
         <text data-detail="context" x="520" y="509" class="t-muted" font-size="9" text-anchor="middle">AppDatabase v2033, migrations</text>
         </g>
 
-        <g id="node-tools" data-node-id="tools" data-node-label=":developtools" tabindex="0" role="button" aria-label="Focus :developtools, 15 activities: CardScan, API, PDF, QR, Shared and feature library modules" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="15 activities: CardScan, API, PDF, QR" data-node-context="Shared and feature library modules">
-          <title>:developtools · 15 activities: CardScan, API, PDF, QR · Shared and feature library modules</title>
+        <g id="node-tools" data-node-id="tools" data-node-label=":developtools" tabindex="0" role="button" aria-label="Focus :developtools, Developer utilities · card and ID scan, Shared and feature library modules" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="Developer utilities · card and ID scan" data-node-context="Shared and feature library modules">
+          <title>:developtools · Developer utilities · card and ID scan · Shared and feature library modules</title>
           <rect x="770" y="40" width="240" height="70" rx="6" class="c-mask"/>
           <rect x="770" y="40" width="240" height="70" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(776 46) scale(0.6875)">
@@ -5018,7 +5018,7 @@
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
           <text data-detail-anchor x="890" y="73" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">:developtools</text>
-        <text data-detail="context" x="890" y="89" class="t-muted" font-size="9" text-anchor="middle">15 activities: CardScan, API, PDF, QR</text>
+        <text data-detail="context" x="890" y="89" class="t-muted" font-size="9" text-anchor="middle">Developer utilities · card and ID scan</text>
         </g>
 
         <g id="node-settings" data-node-id="settings" data-node-label="SettingsActivity" tabindex="0" role="button" aria-label="Focus SettingsActivity, Settings, theme, language, puzzle entry, Android app (:app, com.young.aircraft)" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="Settings, theme, language, puzzle entry" data-node-context="Android app (:app, com.young.aircraft)">
@@ -5072,8 +5072,8 @@
         <text data-detail="context" x="1235" y="229" class="t-muted" font-size="9" text-anchor="middle">LiteRT-LM models + local chat</text>
         </g>
 
-        <g id="node-nfc" data-node-id="nfc" data-node-label=":NFCTools" tabindex="0" role="button" aria-label="Focus :NFCTools, EMV card reader + NDEF tag I/O, Shared and feature library modules" aria-pressed="false" data-node-kind="external" data-node-sublabel="EMV card reader + NDEF tag I/O" data-node-context="Shared and feature library modules">
-          <title>:NFCTools · EMV card reader + NDEF tag I/O · Shared and feature library modules</title>
+        <g id="node-nfc" data-node-id="nfc" data-node-label=":NFCTools" tabindex="0" role="button" aria-label="Focus :NFCTools, EMV card reader · NDEF tag I/O, Shared and feature library modules" aria-pressed="false" data-node-kind="external" data-node-sublabel="EMV card reader · NDEF tag I/O" data-node-context="Shared and feature library modules">
+          <title>:NFCTools · EMV card reader · NDEF tag I/O · Shared and feature library modules</title>
           <rect x="1120" y="320" width="230" height="70" rx="6" class="c-mask"/>
           <rect x="1120" y="320" width="230" height="70" rx="6" class="c-external" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(1126 326) scale(0.6875)">
@@ -5081,7 +5081,7 @@
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
           <text data-detail-anchor x="1235" y="353" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">:NFCTools</text>
-        <text data-detail="context" x="1235" y="369" class="t-muted" font-size="9" text-anchor="middle">EMV card reader + NDEF tag I/O</text>
+        <text data-detail="context" x="1235" y="369" class="t-muted" font-size="9" text-anchor="middle">EMV card reader · NDEF tag I/O</text>
         </g>
 
         <!-- Connection labels -->
@@ -5368,10 +5368,10 @@
           <h3>Persistence and module boundaries</h3>
         </div>
         <ul>
-          <li>&bull; Room v2033: explicit migrations only, no destructive fallback; progress writes go through replaceForPlayer</li>
-          <li>&bull; :foundation owns AppLog, the shared theme/palette, Compose/native dialog helpers and strings for app, tools, :ondeviceai, :NFCTools and :richtexteditor</li>
-          <li>&bull; :developtools also consumes :supperbanner; self-contained modules never depend on :app</li>
-          <li>&bull; CardScan reads on device: ML Kit OCR first, :ondeviceai LiteRT-LM fallback, no card data in logs</li>
+          <li>&bull; Room v2033 uses explicit migrations; progress writes use replaceForPlayer before finish</li>
+          <li>&bull; :foundation provides shared logging, theme, dialog helpers and strings to shipped modules</li>
+          <li>&bull; :app consumes :developtools and :ondeviceai; :developtools consumes :ondeviceai and :NFCTools</li>
+          <li>&bull; CardScan runs ML Kit OCR first, then the on-device vision model when needed</li>
         </ul>
       </div>
     </div>

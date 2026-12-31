@@ -6,7 +6,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/tobecrazy/Aircraft",
-      "revision": "a5436d189fd7345aa4cdd7b4684f994e83e345db"
+      "revision": "716c2ad004773b1bf0155e9926c2d67e3563ead8"
     },
     "views": [
       {
@@ -75,7 +75,7 @@
       "id": "app",
       "type": "frontend",
       "label": "app",
-      "sublabel": "游戏与用户页面",
+      "sublabel": "Combat game · user screens",
       "tag": "MainActivity · Settings",
       "pos": [
         560,
@@ -88,21 +88,20 @@
       "sources": [
         {
           "path": "app/build.gradle.kts",
-          "line": 148,
-          "end_line": 152
+          "label": "module dependencies"
         },
         {
           "path": "app/src/main/java/com/young/aircraft/common/AircraftApplication.kt",
-          "line": 238
+          "label": "host wiring"
         }
       ]
     },
     {
       "id": "room",
       "type": "database",
-      "label": "本地存储",
-      "sublabel": "Room · SharedPreferences",
-      "tag": "aircraft_prefs",
+      "label": "Local persistence",
+      "sublabel": "Room · aircraft_prefs",
+      "tag": "Room in :app",
       "pos": [
         1150,
         135
@@ -113,8 +112,10 @@
       ],
       "sources": [
         {
-          "path": "app/src/main/java/com/young/aircraft/data/AppDatabase.kt",
-          "line": 1
+          "path": "app/src/main/java/com/young/aircraft/data/AppDatabase.kt"
+        },
+        {
+          "path": "app/src/main/java/com/young/aircraft/data/SettingsRepository.kt"
         }
       ]
     },
@@ -134,8 +135,10 @@
       ],
       "sources": [
         {
-          "path": "foundation/build.gradle.kts",
-          "line": 1
+          "path": "foundation/build.gradle.kts"
+        },
+        {
+          "path": "foundation/src/main/java/com/young/foundation/AppLog.kt"
         }
       ]
     },
@@ -155,9 +158,7 @@
       ],
       "sources": [
         {
-          "path": "developtools/build.gradle.kts",
-          "line": 27,
-          "end_line": 31
+          "path": "developtools/build.gradle.kts"
         }
       ]
     },
@@ -177,8 +178,10 @@
       ],
       "sources": [
         {
-          "path": "ondeviceai/build.gradle.kts",
-          "line": 28
+          "path": "ondeviceai/build.gradle.kts"
+        },
+        {
+          "path": "ondeviceai/src/main/assets/modelconfig.json"
         }
       ]
     },
@@ -186,7 +189,7 @@
       "id": "hf",
       "type": "external",
       "label": "hf-mirror.com",
-      "sublabel": "litert-community 模型",
+      "sublabel": "litert-community model files",
       "tag": ".litertlm",
       "pos": [
         740,
@@ -219,8 +222,7 @@
       ],
       "sources": [
         {
-          "path": "richtexteditor/build.gradle.kts",
-          "line": 17
+          "path": "richtexteditor/build.gradle.kts"
         }
       ]
     },
@@ -240,8 +242,7 @@
       ],
       "sources": [
         {
-          "path": "supperbanner/build.gradle.kts",
-          "line": 1
+          "path": "supperbanner/build.gradle.kts"
         }
       ]
     },
@@ -249,7 +250,7 @@
       "id": "nfctools",
       "type": "backend",
       "label": "NFCTools",
-      "sublabel": "EMV 读卡 · NDEF",
+      "sublabel": "EMV bank-card reader · NDEF",
       "tag": "不依赖 :app",
       "pos": [
         340,
@@ -261,8 +262,7 @@
       ],
       "sources": [
         {
-          "path": "NFCTools/build.gradle.kts",
-          "line": 20
+          "path": "NFCTools/build.gradle.kts"
         }
       ]
     }
@@ -292,15 +292,6 @@
       "variant": "dashed",
       "fromSide": "top",
       "toSide": "bottom",
-      "route": "straight"
-    },
-    {
-      "id": "app-room",
-      "from": "app",
-      "to": "room",
-      "label": "Room / Prefs",
-      "fromSide": "right",
-      "toSide": "left",
       "route": "straight"
     },
     {
@@ -361,15 +352,6 @@
         645,
         440
       ]
-    },
-    {
-      "id": "developtools-ondeviceai",
-      "from": "developtools",
-      "to": "ondeviceai",
-      "label": "依赖",
-      "fromSide": "right",
-      "toSide": "left",
-      "route": "straight"
     },
     {
       "id": "ondeviceai-foundation",
@@ -453,6 +435,24 @@
         425,
         587
       ]
+    },
+    {
+      "id": "app-persistence",
+      "from": "app",
+      "to": "room",
+      "label": "Room + shared preferences",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "auto"
+    },
+    {
+      "id": "developtools-ondeviceai",
+      "from": "developtools",
+      "to": "ondeviceai",
+      "label": "Card scan AI fallback",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "straight"
     }
   ],
   "cards": [
@@ -461,8 +461,8 @@
       "title": "模块边界",
       "items": [
         ":developtools、:ondeviceai、:NFCTools 均不依赖 :app",
-        "跨模块接线通过 DevTools 四个宿主钩子与 OnDeviceAiHost",
-        "所有模块的字符串、日志与主题来自 :foundation"
+        "跨模块宿主接线由 AircraftApplication 配置 DevTools 与 OnDeviceAiHost",
+        "build-logic 是独立 included build，提供共享 Android convention plugins"
       ]
     },
     {
@@ -478,9 +478,9 @@
       "dot": "amber",
       "title": "外部与持久化",
       "items": [
-        "Firebase Remote Config / Crashlytics 由 :app 接入",
-        "模型下载走 hf-mirror 的 litert-community 构建",
-        "Room 与 aircraft_prefs 保存进度、设置和历史"
+        "Firebase Remote Config / Crashlytics 仅由 :app 接入",
+        "模型目录由 :ondeviceai 管理，下载走 hf-mirror.com",
+        "Room 数据库存于 :app；多个模块共享 aircraft_prefs"
       ]
     }
   ]
