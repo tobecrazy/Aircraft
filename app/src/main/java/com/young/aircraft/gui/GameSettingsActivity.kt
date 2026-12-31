@@ -51,6 +51,7 @@ class GameSettingsActivity : BaseAircraftActivity() {
                     onBgSoundToggled = viewModel::setBgSoundEnabled,
                     onCombatSoundToggled = viewModel::setCombatSoundEnabled,
                     onHitShakeToggled = viewModel::setHitShakeEnabled,
+                    onStoryToggled = viewModel::setStoryEnabled,
                     onBgmFormatSelected = viewModel::setBgmFormat
                 )
             }
@@ -66,6 +67,7 @@ fun GameSettingsScreen(
     onBgSoundToggled: (Boolean) -> Unit,
     onCombatSoundToggled: (Boolean) -> Unit,
     onHitShakeToggled: (Boolean) -> Unit,
+    onStoryToggled: (Boolean) -> Unit,
     onBgmFormatSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -133,6 +135,16 @@ fun GameSettingsScreen(
                     checked = state.hitShakeEnabled,
                     onToggle = onHitShakeToggled
                 )
+                ToggleRow(
+                    title = stringResource(FoundationR.string.story_mode_title),
+                    status = stringResource(
+                        if (state.storyEnabled) FoundationR.string.story_mode_summary_on
+                        else FoundationR.string.story_mode_summary_off
+                    ),
+                    topMargin = 12,
+                    checked = state.storyEnabled,
+                    onToggle = onStoryToggled
+                )
             }
         }
     }
@@ -148,6 +160,7 @@ private fun GameSettingsScreenPreview() {
         onBgSoundToggled = {},
         onCombatSoundToggled = {},
         onHitShakeToggled = {},
+        onStoryToggled = {},
         onBgmFormatSelected = {}
     )
 }

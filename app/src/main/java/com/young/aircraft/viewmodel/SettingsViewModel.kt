@@ -47,6 +47,11 @@ class SettingsViewModel(
         _uiState.value = computeState()
     }
 
+    fun setStoryEnabled(enabled: Boolean) {
+        repository.setStoryEnabled(enabled)
+        _uiState.value = computeState()
+    }
+
     fun setBgmFormat(value: String) {
         repository.setBgmFormat(value)
         _uiState.value = computeState()
@@ -78,6 +83,7 @@ class SettingsViewModel(
             bgSoundEnabled = bgSound,
             combatSoundEnabled = combatSound,
             hitShakeEnabled = hitShake,
+            storyEnabled = repository.isStoryEnabled(),
             enabledSoundCount = soundOptions.count { it },
             soundOptionCount = soundOptions.size,
             showDevelopSettings = DebugTools.isEnabled || repository.isDeveloperOptionsUnlocked(),

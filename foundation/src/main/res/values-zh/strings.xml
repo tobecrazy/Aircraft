@@ -877,6 +877,7 @@ UA：%5$s
     <string name="ai_chat_model_label">模型</string>
     <string name="ai_chat_qr_code">二维码</string>
     <string name="ai_chat_qr_open_details">查看图片详情</string>
+    <string name="ai_chat_qr_decoded">二维码：%1$s</string>
     <string name="ai_chat_skill_no_vision">当前模型只处理文本，无法附加图片。</string>
     <string name="ai_chat_remove_image">移除图片</string>
     <string name="ai_chat_new_chat">新对话</string>
@@ -1054,4 +1055,20 @@ UA：%5$s
         <item>1</item>
         <item>0</item>
     </string-array>
+
+    <!-- Consecutive combat-level story -->
+    <string name="story_mode_title">关卡剧情</string>
+    <string name="story_mode_summary_on">每关开始时播放剧情</string>
+    <string name="story_mode_summary_off">跳过关卡剧情</string>
+    <string name="story_stage_ready">第 %1$02d 关  /  出击</string>
+    <string name="story_1">雷达截获失踪航班的求救信号：坐标指向禁飞区。</string>
+    <string name="story_2">你闯入风暴眼，信号竟来自十年前坠毁的僚机。</string>
+    <string name="story_3">黑匣子重启，留下警告：别让“夜枭”拿到核心。</string>
+    <string name="story_4">敌机群突然撤退，残骸拼出一条通往极地的航线。</string>
+    <string name="story_5">冰原基地空无一人，控制台却显示核心正在升空。</string>
+    <string name="story_6">你追上运输机，加密频道传来老队友的呼号。</string>
+    <string name="story_7">他承认曾被俘，并发来夜枭总部的防空盲区。</string>
+    <string name="story_8">你穿过火网才发现核心是诱饵，队友被困主舰。</string>
+    <string name="story_9">救出队友后，他交出真核心：它能关闭全球武器网。</string>
+    <string name="story_10">夜枭启动最后防线；你们联手摧毁系统，天空重归自由。</string>
 </resources>

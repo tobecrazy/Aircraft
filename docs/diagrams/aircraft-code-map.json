@@ -16,7 +16,7 @@
   },
   "components": [
     { "id": "preferences", "type": "database", "label": "设置存储", "sublabel": "SettingsRepository", "pos": [40, 60], "size": [240, 80] },
-    { "id": "screen-models", "type": "backend", "label": "界面状态与存档", "sublabel": "25 个 ViewModel · StateFlow", "pos": [390, 60], "size": [240, 80] },
+    { "id": "screen-models", "type": "backend", "label": "界面状态与存档", "sublabel": "界面状态 · StateFlow", "pos": [390, 60], "size": [240, 80] },
     { "id": "room-store", "type": "database", "label": "Room 数据库", "sublabel": "DatabaseProvider · DAO · v2033", "pos": [740, 60], "size": [240, 80] },
     { "id": "foundation", "type": "backend", "label": ":foundation", "sublabel": "AppLog · 主题 · 对话框 · 五语言", "pos": [1090, 60], "size": [240, 80], "tag": "共享" },
     { "id": "launch-hub", "type": "frontend", "label": "启动与导航", "sublabel": "隐私 → 引导 → LaunchActivity", "pos": [40, 280], "size": [240, 80] },
@@ -24,7 +24,7 @@
     { "id": "render-core", "type": "backend", "label": "GameCoreView", "sublabel": "SurfaceView · 30 FPS · 游戏对象", "pos": [740, 280], "size": [240, 80] },
     { "id": "ai-module", "type": "backend", "label": ":ondeviceai", "sublabel": "LiteRT-LM 模型 · 本地聊天", "pos": [1090, 280], "size": [240, 80] },
     { "id": "app-screens", "type": "frontend", "label": "设置与拼图界面", "sublabel": "SettingsActivity · PuzzleActivity", "pos": [40, 500], "size": [240, 80] },
-    { "id": "tools-module", "type": "frontend", "label": ":developtools", "sublabel": "15 个工具页 · CardScan · API · PDF", "pos": [390, 500], "size": [240, 80] },
+    { "id": "tools-module", "type": "frontend", "label": ":developtools", "sublabel": "开发工具 · CardScan · API · PDF", "pos": [390, 500], "size": [240, 80] },
     { "id": "nfc-module", "type": "external", "label": ":NFCTools", "sublabel": "EMV 读卡 · NDEF 标签", "pos": [740, 500], "size": [240, 80] }
   ],
   "connections": [

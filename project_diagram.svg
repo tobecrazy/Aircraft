@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="4240" viewBox="0 0 1400 4240" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="4480" viewBox="0 0 1400 4480" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" style="stop-color:#f8f9fc"/>
@@ -1401,5 +1401,44 @@
 
   <text x="40" y="4155" fill="#92400e" font-size="9" font-weight="700">Catalog rule</text>
   <text x="40" y="4173" fill="#475569" font-size="8.5">assets/modelconfig.json is the only place a model's size and SHA-256 live; a new note kind ships its strings in :foundation for all five locales.</text>
+
+  <!-- ==================== 2026-12-26 SYNC BAND ==================== -->
+  <!-- 1.8.0 -> 1.8.1: local QR image decoding in AI chat as untrusted data. -->
+  <rect x="20" y="4250" width="1360" height="210" rx="10" fill="#ecfdf5" stroke="#0f766e" stroke-width="1" filter="url(#shadow)" opacity="0.95"/>
+  <text x="36" y="4274" fill="#115e59" font-size="13" font-weight="700">QR IMAGE DECODING IN AI CHAT</text>
+  <text x="365" y="4274" fill="#0f766e" font-size="9">1.8.0 → 1.8.1 · local decode · untrusted data · module counts unchanged</text>
+
+  <rect x="40" y="4294" width="196" height="68" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="138" y="4314" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">QrCodeDecoder.kt</text>
+  <text x="138" y="4328" text-anchor="middle" fill="#0f766e" font-size="7.6">ZXing QR-only</text>
+  <text x="138" y="4340" text-anchor="middle" fill="#0f766e" font-size="7.6">local, plain text only</text>
+
+  <rect x="256" y="4294" width="196" height="68" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="354" y="4314" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">Attachment preview</text>
+  <text x="354" y="4328" text-anchor="middle" fill="#0f766e" font-size="7.6">decoded text shown</text>
+  <text x="354" y="4340" text-anchor="middle" fill="#0f766e" font-size="7.6">in preview and bubble</text>
+
+  <rect x="472" y="4294" width="196" height="68" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="570" y="4314" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">Untrusted prompt</text>
+  <text x="570" y="4328" text-anchor="middle" fill="#0f766e" font-size="7.6">delimited data block</text>
+  <text x="570" y="4340" text-anchor="middle" fill="#0f766e" font-size="7.6">sanitized + capped</text>
+
+  <rect x="688" y="4294" width="196" height="68" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="786" y="4314" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">No tools that turn</text>
+  <text x="786" y="4328" text-anchor="middle" fill="#0f766e" font-size="7.6">ChatToolset.NONE</text>
+  <text x="786" y="4340" text-anchor="middle" fill="#0f766e" font-size="7.6">no device fallbacks</text>
+
+  <rect x="904" y="4294" width="196" height="68" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="1002" y="4314" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">Saved + replayed</text>
+  <text x="1002" y="4328" text-anchor="middle" fill="#0f766e" font-size="7.6">ChatMessageRecord</text>
+  <text x="1002" y="4340" text-anchor="middle" fill="#0f766e" font-size="7.6">decodedQr field</text>
+
+  <rect x="1120" y="4294" width="196" height="68" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="1218" y="4314" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">Regression tests</text>
+  <text x="1218" y="4328" text-anchor="middle" fill="#0f766e" font-size="7.6">decoder + viewmodel</text>
+  <text x="1218" y="4340" text-anchor="middle" fill="#0f766e" font-size="7.6">store + screen</text>
+
+  <text x="40" y="4395" fill="#115e59" font-size="9" font-weight="700">Safety rule</text>
+  <text x="40" y="4413" fill="#475569" font-size="8.5">Decoded QR text never opens links or launches intents; the QR turn carries no skills, tools or device-action fallbacks, and blank-prompt QR turns are saved.</text>
 </svg>
 

@@ -9,6 +9,7 @@ data class SettingsUiState(
     val bgSoundEnabled: Boolean = true,
     val combatSoundEnabled: Boolean = true,
     val hitShakeEnabled: Boolean = true,
+    val storyEnabled: Boolean = true,
     val enabledSoundCount: Int = 3,
     val soundOptionCount: Int = 3,
     val showDevelopSettings: Boolean = false,

@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 
 
+## [1.8.1] - 2026-12-26
+
+### Added
+- On-device AI chat decodes QR codes from attached images locally and shows the decoded text in the attachment preview and chat bubble
+
+### Changed
+- A decoded QR payload is sent to the model as clearly delimited untrusted data; that turn carries no skills, tools or device-action fallbacks, so image content cannot trigger device actions
+- Decoded QR text is saved with the session and replayed when the conversation context is rebuilt or the session is reopened
+- QR decoding tries at most two image sizes and two binarizers, keeping non-QR attachments quick
+- Version bump `1.8.0` → `1.8.1` (`versionCode` 47 → 48)
+
 ## [1.8.0] - 2026-12-24
 
 ### Added

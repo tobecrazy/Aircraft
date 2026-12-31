@@ -14,24 +14,25 @@ Open the HTML file directly in a browser; it has no external dependencies. The v
 
 ## What the diagram shows
 
-The diagram maps the Gradle modules of the single Android application and their external dependencies:
+The diagram maps the runtime Gradle modules and their external dependencies. The included `build-logic` build supplies the shared application, library, and Compose convention plugins:
 
-- `:app` — game and user-facing screens; owns Firebase, Room, and `SharedPreferences` access.
+- `:app` — game and user-facing screens; owns Firebase integration and the Room database. Preferences use the shared `aircraft_prefs` store.
 - `:developtools` — developer and utility screens plus the bank/ID-card scan pipeline.
 - `:ondeviceai` — LiteRT-LM engine, on-device model catalog and storage, local chat, and chat skills.
 - `:foundation` — shared theme/palette, `AppLog`, dialog helpers, and all five locales of string resources.
-- `:NFCTools` — EMV bank-card reader and NDEF tag read/write.
+- `:NFCTools` — EMV bank-card reader and NDEF tag read/write; consumed by `:developtools`.
 - `:richtexteditor` — standalone rich-text editor library.
 - `:supperbanner` — standalone banner carousel library without theme or string resources.
 - Firebase — Remote Config and Crashlytics, wired only from `:app`.
-- Local storage — Room database and `aircraft_prefs` preferences.
+- `build-logic` — included build with the shared Android application, library, and Compose convention plugins.
+- Local storage — Room database in `:app` and the shared `aircraft_prefs` preferences.
 - `hf-mirror.com` — `litert-community` model downloads.
 
 Dependency boundaries enforced by the architecture:
 
 - `:developtools`, `:ondeviceai`, and `:NFCTools` never depend on `:app`.
 - Cross-module wiring uses the four `DevTools` host hooks and `OnDeviceAiHost`, configured by `AircraftApplication`.
-- All modules take their strings, logging, and theme from `:foundation`.
+- Shipped modules use `:foundation` for shared strings, logging, and theme APIs; `:supperbanner` is intentionally standalone.
 
 ### Guided views
 
@@ -46,7 +47,7 @@ Dependency boundaries enforced by the architecture:
 Component `sources` point at Gradle build files, `AircraftApplication`, `AppDatabase`, and `modelconfig.json`. The specification pins:
 
 - Repository: `https://github.com/tobecrazy/Aircraft`
-- Revision: `a5436d189fd7345aa4cdd7b4684f994e83e345db`
+- Revision: `716c2ad004773b1bf0155e9926c2d67e3563ead8`
 
 Update the revision and sources whenever the module graph or wiring changes.
 

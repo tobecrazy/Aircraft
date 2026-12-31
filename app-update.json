@@ -1,7 +1,7 @@
 {
   "minimum_version": "1.7.0",
-  "latest_version": "1.8.0",
-  "update_url": "https://github.com/tobecrazy/Aircraft/releases/tag/V1.8.0",
+  "latest_version": "1.8.1",
+  "update_url": "https://github.com/tobecrazy/Aircraft/releases/tag/V1.8.1",
   "app_icon": 1,
   "welcomeMessage": "{{welcome_message}}",
   "showWelcome": true

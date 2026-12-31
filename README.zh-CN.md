@@ -8,9 +8,9 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 
 ## 下载
 
-当前发布版本：**V1.8.0**
+当前发布版本：**V1.8.1**
 
-- [下载 APK](https://github.com/tobecrazy/Aircraft/releases/download/V1.8.0/app-release.apk)
+- [下载 APK](https://github.com/tobecrazy/Aircraft/releases/download/V1.8.1/app-release.apk)
 - [所有发布版本](https://github.com/tobecrazy/Aircraft/releases)
 
 ## 演示
@@ -28,7 +28,7 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 `:ondeviceai` 管理本地 `.litertlm` 模型并提供本地聊天。银行卡和身份证扫描也可以在 OCR 无法确认结果时调用设备端视觉模型；聊天内容和模型推理保留在设备上。
 
 - 模型管理：设备端 AI 模型页面（位于设置 › 支持与工具 › 二维码工具下方）可从 `modelconfig.json` 目录导入或下载 `.litertlm` 模型（Gemma 4 E4B/E2B/12B、LFM3-VL-2B、MiniCPM-V 4、Qwen3.5-2B-VL），续传目录当前版本对应的中断下载，带确认地切换模型，并一键删除；目录中的版本变化后会提示更新，在模型行显示下载进度，新版本通过 LiteRT 元数据和 SHA-256 校验后才替换旧文件。
-- 本地聊天：流式回复、图片附件、停止生成、可调采样参数（最大 token 数、top-k、top-p、温度、CPU/GPU 加速）和系统提示词，会话保存在设备本地。
+- 本地聊天：流式回复、图片附件、停止生成、可调采样参数（最大 token 数、top-k、top-p、温度、CPU/GPU 加速）和系统提示词，会话保存在设备本地。图片附件中的二维码会在本地解码并显示在消息中，解码文本作为不可信数据传给模型，且该轮不启用技能、工具或设备动作回退。
 - 扫描兜底：OCR 无法识别的银行卡或身份证图片交给设备端视觉模型，其回复仍需通过相同的校验后才能合并结果。
 
 ## 项目架构
@@ -87,6 +87,7 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 - 银行卡和身份证 OCR 文本、卡号、有效期及用户提供的卡片图像不得写入日志、持久化数据、上传内容或测试样本。
 - `:ondeviceai` 模型在替换前需通过 LiteRT 元数据和配置中的 SHA-256 校验；卡片识别提示词和回复校验留在 `:developtools`。
 - `:NFCTools` 只读取银行卡 PAN 和有效期，默认遮罩卡号，并通过敏感剪贴板复制；NDEF 写入在执行前检查标签状态、容量和覆盖确认。
+- 聊天图片中的二维码只在本地解码，不自动打开链接或执行内容；解码文本作为不可信数据传入提示词，该轮不启用技能、工具或设备动作回退，并随会话保存和重放。
 
 ## 功能
 
@@ -140,7 +141,7 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 
 ## 构建要求
 
-- 版本：`1.7.9`（`versionCode` 46）
+- 版本：`1.8.1`（`versionCode` 48）
 - Android Studio Meerkat（2024.3.1）或更新版本
 - JDK 17，使用仓库自带的 Gradle wrapper（Gradle 9.9.2）
 - Compile SDK 37.1，Min SDK 33，Target SDK 37

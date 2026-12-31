@@ -66,13 +66,17 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
@@ -90,6 +94,7 @@ import androidx.core.view.WindowCompat
 import com.young.aircraft.viewmodel.GameViewModel
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 
 /**
@@ -111,6 +116,9 @@ class MainActivity : AppCompatActivity() {
     private var victoryVideoCompleted = false
     private var showTutorialVideo by mutableStateOf(false)
     private var tutorialVideoFinished = false
+    private var showStoryIntro by mutableStateOf(false)
+    private var storyLevel by mutableIntStateOf(1)
+    private var storyEnabled = false
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(componentName: ComponentName?, service: IBinder?) {
@@ -163,8 +171,13 @@ class MainActivity : AppCompatActivity() {
             startLevel = startLevel,
             tutorialShown = SettingsRepository(this).isTutorialVideoShown()
         )
+        storyEnabled = SettingsRepository(this).isStoryEnabled()
         if (showTutorialVideo) {
             // Hold the level countdown until the onboarding film ends or is skipped.
+            coreView.pauseGame()
+        } else if (storyEnabled) {
+            storyLevel = startLevel.coerceIn(1, GameCoreView.MAX_LEVEL)
+            showStoryIntro = true
             coreView.pauseGame()
         }
         val difficultyLabel = when (viewModel.getDifficulty()) {
@@ -212,6 +225,14 @@ class MainActivity : AppCompatActivity() {
                             onSkip = ::finishTutorialVideo
                         )
                     }
+                    AnimatedVisibility(
+                        visible = showStoryIntro,
+                        enter = EnterTransition.None,
+                        exit = fadeOut(tween(180)),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        StoryLevelIntro(level = storyLevel, onFinished = ::finishStoryIntro)
+                    }
                 }
             }
         }
@@ -253,6 +274,11 @@ class MainActivity : AppCompatActivity() {
                     lifecycleScope.launch {
                         saveCurrentProgress(level = completedLevel + 1)
                         coreView.advanceToNextLevel()
+                        if (storyEnabled) {
+                            storyLevel = (completedLevel + 1).coerceAtMost(GameCoreView.MAX_LEVEL)
+                            showStoryIntro = true
+                            coreView.pauseGame()
+                        }
                     }
                 }
             )
@@ -382,9 +408,18 @@ class MainActivity : AppCompatActivity() {
         tutorialVideoFinished = true
         SettingsRepository(this).setTutorialVideoShown(true)
         showTutorialVideo = false
-        if (!hudState.paused) {
+        if (storyEnabled && !hudState.paused) {
+            storyLevel = coreView.level.coerceIn(1, GameCoreView.MAX_LEVEL)
+            showStoryIntro = true
+        } else if (!hudState.paused) {
             coreView.resumeGameAfterOverlay()
         }
+    }
+
+    private fun finishStoryIntro() {
+        if (!showStoryIntro) return
+        showStoryIntro = false
+        if (!hudState.paused) coreView.resumeGameAfterOverlay()
     }
 
     private fun finishVictoryVideo() {
@@ -524,6 +559,67 @@ class MainActivity : AppCompatActivity() {
         coreView.musicService = null
     }
 
+}
+
+@Composable
+private fun StoryLevelIntro(level: Int, onFinished: () -> Unit) {
+    val story = stringResource(
+        when (level.coerceIn(1, GameCoreView.MAX_LEVEL)) {
+            1 -> FoundationR.string.story_1
+            2 -> FoundationR.string.story_2
+            3 -> FoundationR.string.story_3
+            4 -> FoundationR.string.story_4
+            5 -> FoundationR.string.story_5
+            6 -> FoundationR.string.story_6
+            7 -> FoundationR.string.story_7
+            8 -> FoundationR.string.story_8
+            9 -> FoundationR.string.story_9
+            else -> FoundationR.string.story_10
+        }
+    )
+    var shownCharacters by remember(level) { mutableIntStateOf(0) }
+    LaunchedEffect(level) {
+        while (shownCharacters < story.length) {
+            shownCharacters++
+            delay(72)
+        }
+        delay(1_300)
+        onFinished()
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xB8000209)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth(0.88f)
+                .background(Color(0xE6101422), RoundedCornerShape(8.dp))
+                .border(2.dp, Color(0xFFFF3B22), RoundedCornerShape(8.dp))
+                .padding(horizontal = 24.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = stringResource(FoundationR.string.story_stage_ready, level),
+                color = Color(0xFFFFD64A),
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Black,
+                fontFamily = FontFamily.Monospace,
+                style = TextStyle(shadow = Shadow(Color(0xFFFF3B22), blurRadius = 14f))
+            )
+            Text(
+                text = story.take(shownCharacters),
+                modifier = Modifier.padding(top = 16.dp),
+                color = Color.White,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+                textAlign = TextAlign.Center,
+                style = TextStyle(shadow = Shadow(Color(0xFFFF3B22), blurRadius = 8f))
+            )
+        }
+    }
 }
 
 // ── Hall of Heroes bottom-sheet content (Compose in a BottomSheetDialog shell) ──

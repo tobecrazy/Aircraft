@@ -877,6 +877,7 @@ Installed browsers:
     <string name="ai_chat_model_label">Model</string>
     <string name="ai_chat_qr_code">QR code</string>
     <string name="ai_chat_qr_open_details">View image details</string>
+    <string name="ai_chat_qr_decoded">QR code: %1$s</string>
     <string name="ai_chat_skill_no_vision">This model reads text only, so images cannot be attached.</string>
     <string name="ai_chat_remove_image">Remove image</string>
     <string name="ai_chat_new_chat">New chat</string>
@@ -1054,4 +1055,20 @@ Installed browsers:
         <item>1</item>
         <item>0</item>
     </string-array>
+
+    <!-- Consecutive combat-level story -->
+    <string name="story_mode_title">Level story</string>
+    <string name="story_mode_summary_on">Show the story at each level start</string>
+    <string name="story_mode_summary_off">Skip level story</string>
+    <string name="story_stage_ready">STAGE %1$02d  /  READY</string>
+    <string name="story_1">A flight’s SOS echoes from the forbidden zone.</string>
+    <string name="story_2">A dead wingman calls from deep inside the storm.</string>
+    <string name="story_3">The black box warns: Night Owl hunts the core.</string>
+    <string name="story_4">Wreckage maps a secret route to a polar base.</string>
+    <string name="story_5">The base is empty. The core is already airborne.</string>
+    <string name="story_6">A transport replies: your captured wingman lives.</string>
+    <string name="story_7">He sends a defense gap; the core lead was a trap.</string>
+    <string name="story_8">You breach the flagship; your wingman is inside.</string>
+    <string name="story_9">The core can end their weapon net, exposing you.</string>
+    <string name="story_10">Night Owl’s final shield falls; dawn breaks free.</string>
 </resources>

@@ -82,7 +82,6 @@ import com.young.foundation.ui.theme.AircraftTheme
 import com.young.foundation.ui.theme.NeonDivider
 
 private val ButtonSecondaryBg = Color(0x16FFFFFF)
-private val ButtonSecondaryStroke = Color(0x6600FF88)
 private val DialogGradientTop = Color(0xFF1C2432)
 private val DialogGradientBottom = Color(0xFF141D26)
 
@@ -395,7 +394,7 @@ private fun TacticalButton(
             .testTag(testTag),
         shape = shape,
         color = if (isPrimary) AccentGreen else ButtonSecondaryBg,
-        border = if (!isPrimary) BorderStroke(1.dp, ButtonSecondaryStroke) else null
+        border = if (!isPrimary) BorderStroke(1.dp, DividerGreen) else null
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(

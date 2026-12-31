@@ -239,8 +239,27 @@ class OnDeviceAiChatActivityTest {
         assertEquals(1, picked)
 
         composeRule.onNodeWithText("card.png").assertIsDisplayed()
+        composeRule.onNodeWithTag("txt_attachment_qr_decoded").assertDoesNotExist()
         composeRule.onNodeWithTag("btn_ai_chat_remove_image").performClick()
         assertEquals(1, removed)
+    }
+
+    @Test
+    fun aDecodedQrPayloadIsShownWithTheAttachmentAndInTheBubble() {
+        val image = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+        show(
+            OnDeviceAiChatUiState(
+                hasModel = true,
+                modelChecked = true,
+                attachment = ChatAttachment(image, "qr.png", "https://example.com"),
+                turns = listOf(
+                    ChatTurn(1, fromUser = true, text = "Read this", decodedQr = "https://example.com"),
+                ),
+            ),
+        )
+
+        composeRule.onNodeWithTag("txt_attachment_qr_decoded").assertIsDisplayed()
+        composeRule.onNodeWithTag("txt_chat_qr_decoded").assertIsDisplayed()
     }
 
     @Test
