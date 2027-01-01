@@ -1071,4 +1071,10 @@ UA：%5$s
     <string name="story_8">你穿過火網登上旗艦，卻發現隊友仍被困在艦體深處。</string>
     <string name="story_9">隊友交出真正核心：它能關閉武器網，但啟動會暴露位置。</string>
     <string name="story_10">夜梟啟動終極防線；你們引爆核心，摧毀武器網，迎來黎明。</string>
+    <string name="festival_spring_title">春節</string>
+    <string name="festival_spring_blessing">新春快樂，願你新歲順遂、平安啟航！</string>
+    <string name="festival_dragon_boat_title">端午節</string>
+    <string name="festival_dragon_boat_blessing">端午安康，願你如龍舟破浪前行，勇往直前！</string>
+    <string name="festival_mid_autumn_title">中秋節</string>
+    <string name="festival_mid_autumn_blessing">中秋團圓，願明月照亮歸途，所行皆順！</string>
 </resources>
