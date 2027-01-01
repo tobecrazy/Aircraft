@@ -81,7 +81,7 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 ### 关键边界
 
 - `GameCoreView` 在专用渲染线程中处理游戏循环、碰撞、计时和关卡推进。UI 线程通过 `gameCommands` 提交游戏操作；`post {}` 只用于回调 UI 线程。
-- `MainActivity` 有意将 Compose `GameHudOverlay` 叠放在 `AndroidView` 托管的 `GameCoreView` 上。Canvas 绘制的 HUD 也继续保留。
+- `MainActivity` 有意将 Compose `GameHudOverlay` 叠放在 `AndroidView` 托管的 `GameCoreView` 上。Canvas 绘制的 HUD 也继续保留。教程视频、剧情引导、节日问候和胜利视频以覆盖层形式依次接管启动流程。
 - `:developtools` 不直接访问 `:app` 的 Room 数据库；API 历史通过 `ApiHistoryStore` 接口存取。
 - 游戏进度通过 `PlayerGameDataDao.replaceForPlayer()` 保存。战斗和拼图存档会合并保留另一种模式的数据；保存完成后再结束 Activity。
 - 银行卡和身份证 OCR 文本、卡号、有效期及用户提供的卡片图像不得写入日志、持久化数据、上传内容或测试样本。
@@ -97,6 +97,9 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 - 十个限时战斗关卡。每关达到击杀目标后进入 Boss 战，计时在 Boss 战期间暂停。
 - 红包火箭、医疗包、护盾和时间冻结道具。
 - 独立的十关拖放拼图，支持缩放、自动吸附、提示和撤销；拼图从设置页面进入。
+- 关卡开始前的剧情引导：首次进入第一关、每关推进后以及首启教程视频结束后，暂停游戏并显示 `story_1`…`story_10` 剧情卡；可在游戏设置中用 `story_enabled` 关闭（默认开启），首启教程视频尚未播放时暂不显示。
+- 首次进入第一关时播放可跳过的教程视频（只播放一次），通关十个关卡后播放不可跳过的胜利庆祝视频并打开英雄榜；两者共用基于 Media3 ExoPlayer 的 `FullscreenVideoOverlay`。
+- 农历春节、端午和中秋当天，在剧情引导结束后于游戏界面显示五秒节日问候（按设备农历日期判断，闰月不计）。
 - Room 保存玩家进度和排行榜。继续游戏恢复关卡、累计击杀数和飞机选择，不恢复原场景、生命值、剩余时间或屏幕对象。
 
 ### 开发工具与 AI
@@ -141,9 +144,9 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 
 ## 构建要求
 
-- 版本：`1.8.1`（`versionCode` 48）
+- 版本：`1.8.2`（`versionCode` 49）
 - Android Studio Meerkat（2024.3.1）或更新版本
-- JDK 17，使用仓库自带的 Gradle wrapper（Gradle 9.9.2）
+- JDK 17，使用仓库自带的 Gradle wrapper（Gradle 9.9.3）
 - Compile SDK 37.1，Min SDK 33，Target SDK 37
 - 依赖版本集中在 `gradle/libs.versions.toml`
 - Android SDK 路径可在 `local.properties` 中配置
