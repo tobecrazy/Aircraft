@@ -172,10 +172,6 @@
             android:exported="false"
             android:theme="@style/Theme.Aircraft.Common" />
         <activity
-            android:name=".gui.PuzzleActivity"
-            android:exported="false"
-            android:theme="@style/Theme.Aircraft.Common" />
-        <activity
             android:name=".gui.OnboardingActivity"
             android:exported="false"
             android:theme="@style/Theme.Aircraft.Common" />

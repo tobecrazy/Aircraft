@@ -47,14 +47,13 @@
     { "id": "data", "type": "backend", "label": "Data layer", "sublabel": "SettingsRepository, DAOs", "pos": [420, 320], "size": [200, 70] },
     { "id": "room", "type": "database", "label": "Room", "sublabel": "AppDatabase v2033, migrations", "pos": [420, 460], "size": [200, 70] },
     { "id": "tools", "type": "frontend", "label": ":developtools", "sublabel": "Developer utilities · card and ID scan", "pos": [770, 40], "size": [240, 70] },
-    { "id": "settings", "type": "frontend", "label": "SettingsActivity", "sublabel": "Settings, theme, language, puzzle entry", "pos": [770, 180], "size": [240, 70] },
-    { "id": "puzzle", "type": "frontend", "label": "PuzzleActivity", "sublabel": "Puzzle, 10 levels, own progress", "pos": [770, 320], "size": [240, 70] },
+    { "id": "settings", "type": "frontend", "label": "SettingsActivity", "sublabel": "Settings, theme, language", "pos": [770, 180], "size": [240, 70] },
     { "id": "foundation", "type": "backend", "label": ":foundation", "sublabel": "AppLog, theme, dialogs, 5-locale strings", "pos": [1120, 40], "size": [230, 70], "tag": "SHARED" },
     { "id": "ondeviceai", "type": "backend", "label": ":ondeviceai", "sublabel": "LiteRT-LM models + local chat", "pos": [1120, 180], "size": [230, 70] },
     { "id": "nfc", "type": "external", "label": ":NFCTools", "sublabel": "EMV card reader · NDEF tag I/O", "pos": [1120, 320], "size": [230, 70] }
   ],
   "boundaries": [
-    { "kind": "region", "label": "Android app (:app, com.young.aircraft)", "wraps": ["launch", "main", "game", "vm", "data", "room", "settings", "puzzle"] },
+    { "kind": "region", "label": "Android app (:app, com.young.aircraft)", "wraps": ["launch", "main", "game", "vm", "data", "room", "settings"] },
     { "kind": "region", "label": "Shared and feature library modules", "wraps": ["tools", "foundation", "ondeviceai", "nfc"] }
   ],
   "connections": [
@@ -65,7 +64,6 @@
     { "id": "data-room", "from": "data", "to": "room", "label": "SQL", "labelDy": 24 },
     { "id": "launch-tools", "from": "launch", "to": "tools", "label": "tool entry" },
     { "id": "launch-settings", "from": "launch", "to": "settings", "label": "settings entry" },
-    { "id": "settings-puzzle", "from": "settings", "to": "puzzle", "label": "open puzzle", "labelDy": 24 },
     { "id": "settings-tools", "from": "settings", "to": "tools", "label": "dev tool entry" },
     { "id": "tools-foundation", "from": "tools", "to": "foundation", "label": "AppLog + strings" },
     { "id": "tools-ondeviceai", "from": "tools", "to": "ondeviceai", "label": "model fallback, chat", "labelAt": [1140, 145] },

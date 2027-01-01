@@ -14,12 +14,12 @@ import org.junit.runner.RunWith
 
 /**
  * Connected screen tests for the two real-time game surfaces. Both render
- * mostly through non-Compose views (GameCoreView canvas, puzzle board), so the
+ * through the GameCoreView canvas, so the
  * text assertions target their HUD chrome and the View tree covers the canvas.
  */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class CombatAndPuzzleScreensTest {
+class CombatScreensTest {
 
     private fun markTutorialSeen() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -89,10 +89,4 @@ class CombatAndPuzzleScreensTest {
         Thread.sleep(300)
     }
 
-    @Test
-    fun puzzleScreenShowsTopBar() {
-        withScreen(PuzzleActivity::class.java) { puzzle ->
-            assertTrue("puzzle title", puzzle.waitForText(FoundationR.string.puzzle_top_bar_title))
-        }
-    }
 }

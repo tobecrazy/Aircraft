@@ -4,7 +4,7 @@
 
 Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `SurfaceView` 和 Canvas 游戏循环。项目由 `:app` 和六个 Android 库模块组成，并通过 `build-logic` 中的 convention plugins 共享构建配置。
 
-游戏包含首次启动隐私确认、四页引导、十个战斗关卡、独立的十关拼图模式、Boss 战和多种道具。项目还提供开发者工具、二维码、手电筒、PDF、富文本、NFC 银行卡读取和 NDEF 标签读写，以及本地银行卡和身份证识别功能。
+游戏包含首次启动隐私确认、三页引导、十个战斗关卡、Boss 战和多种道具。项目还提供开发者工具、二维码、手电筒、PDF、富文本、NFC 银行卡读取和 NDEF 标签读写，以及本地银行卡和身份证识别功能。
 
 ## 下载
 
@@ -19,7 +19,7 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 
 ![Aircraft 游戏演示](demo.gif)
 
-演示包含首次启动流程、主菜单、战斗、道具、Boss 战、拼图和常用工具界面。
+演示包含首次启动流程、主菜单、战斗、道具、Boss 战和常用工具界面。
 
 ### 设备端 AI
 
@@ -83,7 +83,7 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 - `GameCoreView` 在专用渲染线程中处理游戏循环、碰撞、计时和关卡推进。UI 线程通过 `gameCommands` 提交游戏操作；`post {}` 只用于回调 UI 线程。
 - `MainActivity` 有意将 Compose `GameHudOverlay` 叠放在 `AndroidView` 托管的 `GameCoreView` 上。Canvas 绘制的 HUD 也继续保留。教程视频、剧情引导、节日问候和胜利视频以覆盖层形式依次接管启动流程。
 - `:developtools` 不直接访问 `:app` 的 Room 数据库；API 历史通过 `ApiHistoryStore` 接口存取。
-- 游戏进度通过 `PlayerGameDataDao.replaceForPlayer()` 保存。战斗和拼图存档会合并保留另一种模式的数据；保存完成后再结束 Activity。
+- 游戏进度通过 `PlayerGameDataDao.replaceForPlayer()` 保存。写入完成后再结束 Activity。
 - 银行卡和身份证 OCR 文本、卡号、有效期及用户提供的卡片图像不得写入日志、持久化数据、上传内容或测试样本。
 - `:ondeviceai` 模型在替换前需通过 LiteRT 元数据和配置中的 SHA-256 校验；卡片识别提示词和回复校验留在 `:developtools`。
 - `:NFCTools` 只读取银行卡 PAN 和有效期，默认遮罩卡号，并通过敏感剪贴板复制；NDEF 写入在执行前检查标签状态、容量和覆盖确认。
@@ -96,7 +96,6 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 - 自定义 30 FPS `SurfaceView` 游戏循环、自动射击、敌机和 Boss 战。
 - 十个限时战斗关卡。每关达到击杀目标后进入 Boss 战，计时在 Boss 战期间暂停。
 - 红包火箭、医疗包、护盾和时间冻结道具。
-- 独立的十关拖放拼图，支持缩放、自动吸附、提示和撤销；拼图从设置页面进入。
 - 关卡开始前的剧情引导：首次进入第一关、每关推进后以及首启教程视频结束后，暂停游戏并显示 `story_1`…`story_10` 剧情卡；可在游戏设置中用 `story_enabled` 关闭（默认开启），首启教程视频尚未播放时暂不显示。
 - 首次进入第一关时播放可跳过的教程视频（只播放一次），通关十个关卡后播放不可跳过的胜利庆祝视频并打开英雄榜；两者共用基于 Media3 ExoPlayer 的 `FullscreenVideoOverlay`。
 - 农历春节、端午和中秋当天，在剧情引导结束后于游戏界面显示五秒节日问候（按设备农历日期判断，闰月不计）。
@@ -139,8 +138,6 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 | 8 | 160 秒 | 170 | 13 | 1,700 |
 | 9 | 140 秒 | 180 | 14 | 1,800 |
 | 10 | 120 秒 | 190 | 15 | 1,900 |
-
-拼图难度分别为简单 `3×3`、普通 `4×4` 和困难 `5×5`。
 
 ## 构建要求
 

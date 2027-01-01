@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · English
 
-Aircraft is a Kotlin Android vertical-scrolling shooter built on a custom `SurfaceView` + Canvas game loop. The current project includes the `:app` module plus six Android library modules — `:foundation`, `:richtexteditor`, `:supperbanner`, `:developtools`, `:ondeviceai`, and `:NFCTools` — plus a `build-logic` included build carrying the shared Gradle convention plugins. The app combines a first-launch privacy gate, a four-screen onboarding flow, 10 time-based combat stages, a separate 10-level puzzle mode, boss fights, collectible power-ups, QR code, flashlight, an NFC bank-card reader plus NDEF tag read/write, and an on-device bank-card / ID-card scanner with an on-device vision-model fallback, local progress saving, localized About screens, a Remote Config–driven forced-update gate, and debug-only developer tools (including an API debug tool with request history and a card scanner). The canonical repository is `https://github.com/tobecrazy/Aircraft`.
+Aircraft is a Kotlin Android vertical-scrolling shooter built on a custom `SurfaceView` + Canvas game loop. The current project includes the `:app` module plus six Android library modules — `:foundation`, `:richtexteditor`, `:supperbanner`, `:developtools`, `:ondeviceai`, and `:NFCTools` — plus a `build-logic` included build carrying the shared Gradle convention plugins. The app combines a first-launch privacy gate, a three-screen onboarding flow, 10 time-based combat stages, boss fights, collectible power-ups, QR code, flashlight, an NFC bank-card reader plus NDEF tag read/write, and an on-device bank-card / ID-card scanner with an on-device vision-model fallback, local progress saving, localized About screens, a Remote Config–driven forced-update gate, and debug-only developer tools (including an API debug tool with request history and a card scanner). The canonical repository is `https://github.com/tobecrazy/Aircraft`.
 
 ## Download
 
@@ -21,12 +21,11 @@ All releases: <https://github.com/tobecrazy/Aircraft/releases>
 
 The demo above walks through the end-to-end player experience on a real device:
 
-- **First-launch flow** — cinematic privacy gate over the animated `StarFieldView`, followed by the four-page Compose onboarding carousel: controls, field equipment, mission brief, and the standalone puzzle mode.
+- **First-launch flow** — cinematic privacy gate over the animated `StarFieldView`, followed by the three-page Compose onboarding carousel: controls, field equipment, and mission brief.
 - **Launch hub** — jet selection, continue/new-game dialog when a saved run exists, and entry points to History, Settings, and the QR/Flashlight utilities.
 - **Combat gameplay** — 30 FPS `SurfaceView` rendering with drag-to-move controls, auto-firing bullets, scrolling backgrounds, the two-row tactical HUD (mission/hull cards + countdown timer), and screen-shake/damage-flash feedback.
 - **Power-ups in action** — red envelopes detonating into AoE rockets, medical kits restoring HP, shields granting blink-indicated invincibility, and time freezes locking enemies in place.
 - **Boss fight** — end-of-level boss with bomb attacks, scaling HP, a two-phase attack pattern (single missile shots above half HP, a 5-way spread of red orbs below half HP), the multi-phase particle explosion, and a canvas-wide multi-burst fireworks show on defeat.
-- **Puzzle mode** — Compose-based drag-and-drop picture puzzle with pinch zoom, auto-snapping, hints, and undo, opened separately from Settings (3×3 / 4×4 / 5×5 by difficulty).
 - **Utility screens** — QR code scan/generate, flashlight with SOS and brightness control, device info telemetry, and the localized About / History screens.
 
 ## On-device AI Demo
@@ -61,8 +60,8 @@ The demo above walks through the on-device AI feature, with no request leaving t
 | `ui/` (Game Engine) | Blue | `DrawBaseObject`, `Aircraft`, `DrawBackground`, `DrawHeader`, `Enemies`, `BossEnemy`, `BossFireworksEffect`, `RedEnvelopes`, `MedicalKits`, `Shields`, `TimeFreezes`, `ExplosionEffect`, `GameCoreView`, `GameHudFormatter`, `WideScreen` | 30 FPS rendering, collision detection, level progression, HUD formatting, boss-defeat fireworks |
 | `richtexteditor/` | Blue-gray | `RichTextEditorView` | Reusable AAR library for rich-text input, toolbar formatting, Markdown/HTML helpers, and image-tap URL helpers |
 | `supperbanner/` | Slate | `SupperBannerView`, `SupperBannerItem`, `SupperBannerImage`, `SupperBannerConfig`, `SupperBannerColors`, `SupperBannerIndicatorColors`, `SupperBannerEffect`, `SupperBannerTransition` | Reusable AAR library for the auto-playing banner carousel (ViewPager2 + Coil), with a host-settable color palette, eleven configurable page effects, and `maven-publish` release output |
-| `viewmodel/` | Teal | `GameViewModel`, `SettingsViewModel`, `LaunchViewModel`, `HistoryViewModel`, `OnboardingViewModel`, `PrivacyPolicyViewModel`, `PuzzleImageViewModel`, `AboutAircraftViewModel`, `AboutMeViewModel` (9 in `:app`) | MVVM mediation between Views and Repositories/DAOs (14 tool ViewModels + 2 UiState files live in `:developtools`) |
-| `gui/` (Presentation) | Purple | `BaseAircraftActivity`, `PrivacyPolicyAcceptActivity`, `OnboardingActivity`, `LaunchActivity`, `MainActivity`, `GameHudScreen`, `MandatoryUpdateActivity`, `PuzzleActivity`, `HistoryActivity`, `SettingsActivity`, `SettingsScreen`, `GameSettingsActivity`, `LanguageSettingsActivity`, `AboutAircraftActivity`, `AboutMeActivity`, `PrivacyPolicyActivity`, `DataPrivacyActivity`, `StarFieldView`, `FullscreenVideoOverlay`, `ThemedMessage`, `gui/dialogs/*` | Game/user screens, navigation, Compose-only UI (no ViewBinding), game/update dialog content, fullscreen tutorial/victory video overlays, themed Snackbars, blocking update gate (`ThemedAlertDialog`/`DialogCompose` live in `:foundation`; tool Activities live in `:developtools`) |
+| `viewmodel/` | Teal | `GameViewModel`, `SettingsViewModel`, `LaunchViewModel`, `HistoryViewModel`, `OnboardingViewModel`, `PrivacyPolicyViewModel`, `AboutAircraftViewModel`, `AboutMeViewModel` (8 in `:app`) | MVVM mediation between Views and Repositories/DAOs (14 tool ViewModels + 2 UiState files live in `:developtools`) |
+| `gui/` (Presentation) | Purple | `BaseAircraftActivity`, `PrivacyPolicyAcceptActivity`, `OnboardingActivity`, `LaunchActivity`, `MainActivity`, `GameHudScreen`, `MandatoryUpdateActivity`, `HistoryActivity`, `SettingsActivity`, `SettingsScreen`, `GameSettingsActivity`, `LanguageSettingsActivity`, `AboutAircraftActivity`, `AboutMeActivity`, `PrivacyPolicyActivity`, `DataPrivacyActivity`, `StarFieldView`, `FullscreenVideoOverlay`, `ThemedMessage`, `gui/dialogs/*` | Game/user screens, navigation, Compose-only UI (no ViewBinding), game/update dialog content, fullscreen tutorial/victory video overlays, themed Snackbars, blocking update gate (`ThemedAlertDialog`/`DialogCompose` live in `:foundation`; tool Activities live in `:developtools`) |
 | `service/` | Pink | `MusicService`, `MusicBinder` | BGM/SFX bound service (`FlashlightService` lives in `:developtools`) |
 | `providers/` | Gray | `DatabaseProvider` | Singleton DB provider |
 | `developtools/` | Slate-blue | `gui/` (15 tool Activities, incl. `CardScanActivity` and `CameraScanActivity`), `objectdetect/` (`Detection`, `ObjectDetector`, `YoloV8Detector`, `YuvFrameConverter`, `ObjectFrameAnalyzer`, `ObjectLabels` for localized names, `DetectionTuning`, plus the pure letterbox/decode/NMS/smoothing math in `YoloPostProcess`), `viewmodel/` (14 tool ViewModels + 2 UiState files, plus the `CaptureReadiness` / `StillCaptureGate` still-capture rules), `data/` (`ImageDetails`, `BannerDetails`, `BankCard`, `BankCardDetails`, `BankCardSlotDecoder`, `CardScan`, `CardAiReply`, `BenchStore`, `ScanMetrics`, `ContactsRepository`, `ChinaPhoneNumber`, `EmailAddress`, `LogSettings`), `repository/` (`ApiDebugRepository`, `ApiHistoryStore`, `InMemoryApiHistoryStore`), `service/` (`FlashlightService`), `utils/` (`DeveloperMode`, `DebugTools` per-variant, `DevPrefs`, `DataUriUtils`, `FilePickerHelper`, `CardAiReader`/`GemmaCardReader` wrapper, `CardMarks`, `IdCardPreprocessor`, `ImagePreprocessor`, `ImageQuality`) | All developer/utility screens + gate, logging, history contract, the bank/ID-card scan pipeline (prompts + reply gates), and live 601-class YOLOv8n object detection on OpenCV DNN; on-device model engine/settings come from `:ondeviceai`; host wiring via `DevTools` |
@@ -91,15 +90,13 @@ The demo above walks through the on-device AI feature, with no request leaving t
 - Custom 30 FPS `SurfaceView` engine with no third-party game framework
 - Green tactical in-game shell for `MainActivity` with a mission-briefing card, pause overlay, and themed end-of-run dialogs
 - First-launch privacy acceptance flow with cinematic `StarFieldView`
-- Compose-powered four-page onboarding carousel (controls / field equipment / mission brief / puzzle mode) with staggered entrance effects; page count lives in a single `PAGE_COUNT` constant that drives the pager, the page indicators, and the NEXT→LAUNCH switch
+- Compose-powered three-page onboarding carousel (controls / field equipment / mission brief) with staggered entrance effects; page count lives in a single `PAGE_COUNT` constant that drives the pager, the page indicators, and the NEXT→LAUNCH switch
 - Compose-powered Settings hub screen, with preference controls split into a dedicated Game Settings screen and a per-app language picker (system / zh-CN / zh-TW / zh-HK / en)
 - Story guide (`StoryLevelIntro`) shows `story_1`…`story_10` before the first level, after each level advance and after the tutorial video; it can be turned off in Game Settings (`story_enabled`, default on)
 - First-run tutorial video (`promo/tutorial_guide.mp4`, skippable, shown once) and a non-skippable victory celebration video (`promo/victory_celebration.mp4`) after clearing all 10 levels, both in a shared `FullscreenVideoOverlay` backed by Media3 ExoPlayer
 - Festival greetings for Lunar New Year, Dragon Boat Festival and Mid-Autumn Festival shown for five seconds on the game screen after the story guide, detected from the device's Chinese lunar calendar
 - 10 combat levels with boss fights, scaling kill targets, and randomized scrolling backgrounds
-- Combat progression is linear: clearing a level's boss advances straight to the next combat level. The puzzle game is a separate ten-level mode opened from Settings (Easy = 3×3, Normal = 4×4, Hard = 5×5), with its own progress record
-- Compose-based `PuzzleActivity` shell with drag-and-drop pieces, two-finger zoom, auto-snapping, a countdown-backed scan-intel overlay (three peeks per level, inaccessible-during-scan board input, undo, and save/exit icon actions), and the standard tactical header (back button saves progress); the image feed is cache-first with size-validated atomic downloads, retry/refresh states for slow-or-missing networks, and progress is saved as the next playable level so a cleared level cannot be re-scored
-- Status-bar inset handling for the puzzle shell; single mutually exclusive overlay host for guide, scan, result, and timeout states
+- Combat progression is linear: clearing a level's boss advances straight to the next combat level
 - Four power-up systems: red envelopes/rockets, medical kits, shields, and time freezes
 - Difficulty presets that adjust fire rate: Easy (`1.2x`), Normal (`1.0x`), Hard (`0.8x`)
 - Room persistence for leaderboard data and saved progress, including jet selection and difficulty
@@ -137,8 +134,7 @@ Shared Compose screens, game/clear-cache dialogs, native confirmation dialogs, a
 
 ## Gameplay
 
-- **Progression**: 10 combat levels with timers decreasing from 300s to 120s; a separate 10-level puzzle mode accessible from Settings
-- **Puzzle difficulty**: piece count is fixed per difficulty preset — Easy `3×3` (9 pieces), Normal `4×4` (16 pieces), Hard `5×5` (25 pieces)
+- **Progression**: 10 combat levels with timers decreasing from 300s to 120s
 - **Boss fights**: every level ends with a boss that scales from 1,000 HP to 1,900 HP. Above half HP it fires single missiles straight down; below half HP every salvo becomes a 5-shot spread of red orbs angled ±20° around straight down, with the shot count, angle, and HP threshold tunable in `BossEnemy`'s companion object
 - **Controls**: drag the plane to move; bullets auto-fire during play
 - **Power-ups**:
@@ -146,7 +142,7 @@ Shared Compose screens, game/clear-cache dialogs, native confirmation dialogs, a
   - Medical kits restore the player to full HP
   - Shields grant temporary invincibility with a blink indicator
   - Time freezes can freeze enemies or the player for 5 seconds depending on who collects them
-- **Progress persistence**: combat continuation restores the saved level, cumulative kills, and aircraft, then starts a fresh level scene; puzzle progress is saved separately for the Settings puzzle
+- **Progress persistence**: combat continuation restores the saved level, cumulative kills, and aircraft, then starts a fresh level scene
 - **Story guide**: before combat begins (on the first level, after each level advance, and after the first-run tutorial video) `MainActivity` pauses the game and shows the level's story card (`story_1`…`story_10`); the setting is `story_enabled` in Game Settings, on by default, and is suppressed while the first-run tutorial video is still pending
 - **Festival greetings**: on Lunar New Year, Dragon Boat Festival and Mid-Autumn Festival the game screen shows a themed five-second greeting (derived from the device's Chinese lunar calendar, leap months excluded) after the story guide; closing it resumes the level countdown
 - **Tutorial and victory videos**: the first level opens with a skippable one-time tutorial video whose countdown starts fresh when it ends or is skipped; clearing all 10 levels plays a non-skippable victory celebration that opens the Hall of Heroes when it finishes. Both share `FullscreenVideoOverlay` (Media3 ExoPlayer)
@@ -183,7 +179,7 @@ gradle/
 └── wrapper/gradle-wrapper.properties # Pinned Gradle 9.9.3 wrapper (never a system Gradle)
 app-update.json                      # Generated release fallback (minimum_version/latest_version/update_url/app_icon/welcomeMessage/showWelcome)
 # Root also holds .gitignore, README.md, README.zh-CN.md, AGENTS.md, DOCUMENT.md, ChangeLogs.md, LICENSE,
-# NFCTools.md, puzzlegame.md, skills-lock.json, class_diagram.svg,
+# NFCTools.md, skills-lock.json, class_diagram.svg,
 # project_diagram.svg, demo.gif, gradle.properties, gradlew(.bat),
 # create-release-gh.sh, .github/workflows/android.yml, `.agents/skills/`, and `.codebuddy/skills/`.
 docs/                                 # Architecture/workflow/dataflow diagrams (`.json` source + generated `.html` / `.visual-check.*`), module plans, and AAR usage docs; `docs/diagrams/` holds the code map and module map
@@ -331,10 +327,10 @@ app/
 │   │   ├── MedicalKitState.kt              # Medical kit pickup state
 │   │   ├── ShieldState.kt                  # Shield pickup state
 │   │   ├── TimeFreezeState.kt              # Time-freeze pickup state
-│   │   ├── GameMode.kt                     # AIR_BATTLE / PUZZLE mode enum for persisted progress
+│   │   ├── GameMode.kt                     # Persisted combat mode
 │   │   ├── GameDifficulty.kt               # EASY/NORMAL/HARD enum with fireRateMultiplier
 │   │   ├── AircraftConstants.kt            # HUD labels/colors, intent extras, URLs, privacy asset paths
-│   │   ├── SettingsRepository.kt           # SharedPreferences store: privacy, onboarding, difficulty, audio, six-theme palette, puzzle guide, story guide, tutorial-video flag, install ID
+│   │   ├── SettingsRepository.kt           # SharedPreferences store: privacy, onboarding, difficulty, audio, six-theme palette, story guide, tutorial-video flag, install ID
 │   │   ├── RoomApiHistoryStore.kt           # ApiHistoryStore backed by the api_request_history table (wired via DevTools)
 │   │   ├── GameState.kt                    # PLAYING / PAUSED / GAME_OVER / LEVEL_COMPLETE / GAME_WON / LOW_MEMORY
 │   ├── gui/
@@ -345,7 +341,6 @@ app/
 │   │   ├── MainActivity.kt                 # Game host: GameCoreView via AndroidView + GameHudOverlay, pause flow, dialogs, DB save, tutorial/victory videos, story guide and festival greetings
 │   │   ├── MandatoryUpdateActivity.kt      # Blocking "update required" screen (ComponentActivity, back disabled); openUpdatePage() falls back market:// → web store
 │   │   ├── GameHudScreen.kt                # Compose HUD overlay (live, stacked over GameCoreView in MainActivity); ui/DrawHeader.kt still draws the in-surface stats readout
-│   │   ├── PuzzleActivity.kt               # Independent ten-level Compose puzzle game, opened from Settings
 │   │   ├── HistoryActivity.kt              # Compose leaderboard with top-record styling and deletion
 │   │   ├── SettingsActivity.kt             # Navigation hub over SettingsScreen's SettingsDestination list
 │   │   ├── SettingsScreen.kt               # Compose settings presentation + SettingsDestination enum (on-device AI model row sits below QR Code Tool, outside the developer gate)
@@ -388,7 +383,7 @@ app/
 │   │   ├── HallOfHeroesNameUtils.kt        # Hero-name formatting and anonymous fallback logic
 │   │   ├── ScreenUtils.kt                  # Screen metrics and dp/sp conversions
 │   └── viewmodel/
-│       ├── GameViewModel.kt                # Save/load game, sound prefs, player ID (MainActivity, PuzzleActivity)
+│       ├── GameViewModel.kt                # Save/load game, sound prefs, player ID (MainActivity)
 │       ├── SettingsViewModel.kt            # Difficulty + sound toggles StateFlow (SettingsActivity, GameSettingsActivity)
 │       ├── SettingsUiState.kt              # UI state data class for settings screen
 │       ├── LaunchViewModel.kt              # Saved-game check and delete (LaunchActivity)
@@ -396,7 +391,6 @@ app/
 │       ├── HistoryUiState.kt               # UI state data class for history screen
 │       ├── OnboardingViewModel.kt          # Onboarding completion gate (OnboardingActivity)
 │       ├── PrivacyPolicyViewModel.kt       # Privacy acceptance gate (PrivacyPolicyAcceptActivity)
-│       ├── PuzzleImageViewModel.kt         # Puzzle Bing-feed request, regex parse, disk cache, and load state
 │       ├── AboutAircraftViewModel.kt       # Project info StateFlow (AboutAircraftActivity)
 │       ├── AboutAircraftUiState.kt         # UI state for about-aircraft screen
 │       └── AboutMeViewModel.kt             # Developer profile data (AboutMeActivity)
@@ -424,7 +418,7 @@ app/
 - `MainActivityTest` for tactical overlay behavior, mission-briefing chips, low-memory pause handling, tutorial skipping, and the lunar festival date table
 - `TutorialVideoOverlayTest` and `VictoryVideoOverlayTest` for the first-run tutorial visibility rule and the fullscreen cover-size calculation
 - `MandatoryUpdateActivityTest`, `MandatoryUpdateUrlTest`, and `AboutUpdateCheckTest` for the forced-update screen, its update-page fallback chain, and the manual About update check
-- `DataPrivacyActivityTest`, `PuzzleSessionReducerTest`, `PrivacyPolicyFontScaleTest`, `PrivacyPolicyAssetTest`, and `BaseAircraftActivityTest` for the remaining app screens and helpers
+- `DataPrivacyActivityTest`, `PrivacyPolicyFontScaleTest`, `PrivacyPolicyAssetTest`, and `BaseAircraftActivityTest` for the remaining app screens and helpers
 - `LauncherIconManagerTest`, `RoomApiHistoryStoreTest`, and `GameInterruptionShieldTest` for launcher-icon switching, the Room-backed API history store, and the combat DND shield
 - `DrawBackgroundTest` for seamless mirrored tile coverage
 - `GameCoreViewCollisionTest` for per-frame collision resolution
@@ -435,7 +429,7 @@ app/
 - `AppLogTest` for the runtime log kill-switch (silences every level, skips building a `d` message)
 - `AircraftRemoteConfigTest` for the Remote Config update gate: token JSON parsing (including offset timestamps), dotted version comparison, the optional-update predicate, and the Crashlytics collection gate (remote values decide, every other source fails open)
 - `RepoUpdateConfigTest` for the repo-JSON fallback: `app-update.json` field parsing (incl. the Firebase-canonical `AppIcon` key), version-URL selection, and the multi-source fetch (CDN + raw are always both fetched; the freshest `latest_version` wins, so a stale CDN cache cannot preempt the raw fallback)
-- `DevelopSettingsViewModelTest`, `PrivacyPolicyViewModelTest`, `OnboardingViewModelTest`, `LaunchViewModelTest`, `GameViewModelTest`, `HistoryViewModelTest`, `SettingsViewModelTest`, `PuzzleImageViewModelTest` for ViewModel unit coverage
+- `DevelopSettingsViewModelTest`, `PrivacyPolicyViewModelTest`, `OnboardingViewModelTest`, `LaunchViewModelTest`, `GameViewModelTest`, `HistoryViewModelTest`, `SettingsViewModelTest` for ViewModel unit coverage
 - `QRChineseRoundtripTest` for QR text round-tripping
 - `PlayerGameDataTest` for timestamp-aware data-class behavior
 - `StarFieldViewTest` for the animated onboarding/privacy background
@@ -446,7 +440,7 @@ app/
 
 `developtools/src/test` holds every tool screen suite, mirrored from the app: `DevelopSettingsActivityTest` (version-badge toggle, crash dialog, QR notification), `AndroidDevAssistantToolsActivityTest` (module grid, toggles, log switch, and app-browser navigation), `AppListActivityTest` (user/system/all filters, search, empty state, details intent, rememberSaveable persistence across recreation, and back navigation over Robolectric's PackageManager shadow), `ApiDebugToolActivityTest` / `ApiDebugToolViewModelTest` / `ApiDebugRepositoryTest` (validation gate, history load-back over a fake store), `QRCodeToolActivityTest`, `RichTextEditorActivityTest`, `RichTextMarkdownTest`, `ShowImageDetailsActivityTest` plus `ShowImageDetailsViewModelTest`, `ThemedMessageTest` (themed Snackbar assertions), `DeviceInfoActivityTest` (unavailable/estimate rendering, layout, and navigation) plus `DeviceInfoViewModelTest` (source-unavailable retention, CPU estimate labeling, sampling lifecycle), `FlashlightTorchHeroTest`, `FlashlightViewModelTest` (SOS timing, brightness mapping), `PdfViewModelTest`, `DominantPageIndexTest`, `DeviceResourceCalculatorsTest`, `ContactsRepositoryTest` / `ContactsValidationTest` / `ContactsViewModelTest`, `BankCardTest`, `IdCardParserTest` (GB 11643 checksum cross-checked against ISO 7064 over generated prefixes, date validity, portrait/emblem layout parsing), `CardScanViewModelTest` (bank locking, ID side auto-detection, the still capture/resume transitions, reset and type switching), `BankCardDetailsTest` / `BankCardSlotDecoderTest` (multi-frame voting for expiry, printed networks and issuing bank), `CaptureReadinessTest` / `CardMarksTest` / `StillCaptureGateTest` (still-readiness thresholds, UnionPay-logo / EMV-chip geometry and orientation, one capture in flight), `ImagePreprocessorTest` (rectification, contrast and the pure-Kotlin fallback), `CardAiReplyTest` (AI reply checksum gates, OCR corroboration, digit-free trace), `CardAiReaderTest` (card prompt/label mapping and delegation to the `:ondeviceai` engine), `LogSettingsTest` / `LogSet... [truncated]
 
-`app/src/androidTest` and `developtools/src/androidTest` hold connected screen tests — one per page plus interaction flows — that run on a device/emulator (locally, or on the CI AVD in the `instrumented` job). `ScreensTestSupport` in each module launches the activity without `ActivityScenario` (which idles the main thread and blocks on continuously animating screens), tracks it through `ActivityLifecycleCallbacks`, and polls the live semantics tree; clicks go through `clickTag` / `clickText`, which retry against that tree for up to 10s so a software-rendered CI emulator's slow first Compose frame cannot make a click miss. `:app` covers the launch hub (including its settings action and START MISSION hand-off), combat (HUD, pause panel, resume teardown, canvas), puzzle, settings (row navigation), about, history (back finishes the screen), language, about (version-badge developer-mode gate), privacy and onboarding gates (pager advance and skip); `:developtools` covers the developer hub (including row navigation to the PDF reader and API debugger, and back finishing the screen), API debugger (empty/invalid URL validation, clear, history hand-off), API history, app browser (search filtering to the empty state), assistant tools (module card hand-off), contacts, camera scan, card scan, QR tool, flashlight, PDF reader, rich text editor (example-JSON Snackbar), device info sections, both detail viewers (intent payload echo), and the on-device AI model screen now hosted by `:ondeviceai`. `:developtools`' androidTest set also holds the device-only checks for the on-device model and OpenCV (`GemmaCardReaderTest`, `OpenCvSupportTest`, `YuvFrameConverterTest`, `YoloV8DetectorTest`). The click-timing race behind that polling is diagrammed at [docs/connected-screen-test-click-timing.workflow.html](docs/connected-screen-test-click-timing.workflow.html) (source: `.workflow.json`).
+`app/src/androidTest` and `developtools/src/androidTest` hold connected screen tests — one per page plus interaction flows — that run on a device/emulator (locally, or on the CI AVD in the `instrumented` job). `ScreensTestSupport` in each module launches the activity without `ActivityScenario` (which idles the main thread and blocks on continuously animating screens), tracks it through `ActivityLifecycleCallbacks`, and polls the live semantics tree; clicks go through `clickTag` / `clickText`, which retry against that tree for up to 10s so a software-rendered CI emulator's slow first Compose frame cannot make a click miss. `:app` covers the launch hub (including its settings action and START MISSION hand-off), combat (HUD, pause panel, resume teardown, canvas), settings (row navigation), about, history (back finishes the screen), language, about (version-badge developer-mode gate), privacy and onboarding gates (pager advance and skip); `:developtools` covers the developer hub (including row navigation to the PDF reader and API debugger, and back finishing the screen), API debugger (empty/invalid URL validation, clear, history hand-off), API history, app browser (search filtering to the empty state), assistant tools (module card hand-off), contacts, camera scan, card scan, QR tool, flashlight, PDF reader, rich text editor (example-JSON Snackbar), device info sections, both detail viewers (intent payload echo), and the on-device AI model screen now hosted by `:ondeviceai`. `:developtools`' androidTest set also holds the device-only checks for the on-device model and OpenCV (`GemmaCardReaderTest`, `OpenCvSupportTest`, `YuvFrameConverterTest`, `YoloV8DetectorTest`). The click-timing race behind that polling is diagrammed at [docs/connected-screen-test-click-timing.workflow.html](docs/connected-screen-test-click-timing.workflow.html) (source: `.workflow.json`).
 
 ## Game Assets
 

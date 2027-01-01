@@ -329,9 +329,9 @@
     <text x="10" y="78" font-size="9" fill="#333">- playerName: String? = null</text>
     <text x="10" y="89" font-size="9" fill="#333">- level: Int</text>
     <text x="10" y="100" font-size="9" fill="#333">- airBattleLevel: Int</text>
-    <text x="10" y="111" font-size="9" fill="#333">- puzzleLevel: Int</text>
+    <text x="10" y="111" font-size="9" fill="#333">- legacy puzzleLevel: Int</text>
     <text x="10" y="122" font-size="9" fill="#333">- gameMode: String = AIR_BATTLE</text>
-    <text x="10" y="133" font-size="9" fill="#333">- score / puzzleScore: Long</text>
+    <text x="10" y="133" font-size="9" fill="#333">- score / legacy puzzleScore: Long</text>
     <text x="10" y="144" font-size="9" fill="#333">- totalKills: Int</text>
     <text x="10" y="155" font-size="9" fill="#333">- jetPlaneRes / jetPlaneIndex: Int</text>
     <text x="10" y="166" font-size="9" fill="#333">- difficulty: String = "1.0"</text>
@@ -412,7 +412,7 @@
     <line x1="5" y1="64" x2="225" y2="64" stroke="#ccc" stroke-width="0.5"/>
     <text x="10" y="77" font-size="10" fill="#333">+ 12 keys: theme (5 accents + dynamic), difficulty,</text>
     <text x="10" y="90" font-size="10" fill="#333">  sounds, shake, invincible, gates, install-id</text>
-    <text x="10" y="103" font-size="9" fill="#888">+ bgm format, puzzle guide, dev unlock</text>
+    <text x="10" y="103" font-size="9" fill="#888">+ bgm format, story guide, dev unlock</text>
     <text x="10" y="115" font-size="9" fill="#888">Legacy migration from androidx.preference</text>
   </g>
 
@@ -961,7 +961,7 @@
     <line x1="5" y1="64" x2="245" y2="64" stroke="#ccc" stroke-width="0.5"/>
     <text x="10" y="77" font-size="10" fill="#333">+ onCreate(savedInstanceState)</text>
     <text x="10" y="93" font-size="9" fill="#888">Difficulty + theme + bg/combat/hit-shake toggles</text>
-    <text x="10" y="106" font-size="9" fill="#888">Links to puzzle, privacy, QR, about, device, debug screens</text>
+    <text x="10" y="106" font-size="9" fill="#888">Links to privacy, QR, about, device, debug screens</text>
   </g>
 
   <!-- QRCodeToolActivity -->
@@ -1332,10 +1332,9 @@
     <text x="10" y="38" font-size="9" fill="#555">→ PlayerGameDataDao (@Transaction)</text>
     <text x="10" y="51" font-size="9" fill="#555">→ SettingsRepository</text>
     <line x1="5" y1="57" x2="185" y2="57" stroke="#ccc" stroke-width="0.5"/>
-    <text x="10" y="70" font-size="9" fill="#333">+ saveGameData(...)</text>
     <text x="10" y="83" font-size="9" fill="#333">+ saveAirBattleData(...)</text>
     <text x="10" y="96" font-size="9" fill="#333">+ deletePlayerData()</text>
-    <text x="10" y="109" font-size="9" fill="#888">Used by: MainActivity, PuzzleActivity</text>
+    <text x="10" y="109" font-size="9" fill="#888">Used by: MainActivity</text>
   </g>
 
   <!-- SettingsViewModel -->
@@ -1541,8 +1540,6 @@
 
   <!-- Update gui/ boundary box height -->
   <rect x="20" y="1680" width="1420" height="940" rx="10" fill="none" stroke="#9c27b0" stroke-width="1" stroke-dasharray="8,4" opacity="0.5"/>
-  <!-- 2026-05-14 update: Added puzzle progression layer (PuzzleActivity, GameMode, mode-aware save fields). -->
-  <!-- 2026-05-17 update: PuzzleActivity gains PuzzleHeader composable (standard 52dp tactical header with back-and-save), gridSizeForDifficulty switched to explicit when mapping (EASY=3, NORMAL=4, HARD=5 → 9/16/25 pieces), and statusBarsPadding applied to PuzzleScreen/PuzzleLoadingScreen to fix status-bar overlap under enableEdgeToEdge(). -->
   <!-- 2026-05-31 update: Refreshed Room schema to 2031, PlayerGameData mode-aware fields, SettingsRepository location/keys, and current image-details ViewModel inventory. -->
   <!-- 2026-05-31 update: Added FlashlightActivity and FlashlightViewModel for Camera2 torch, SOS blink, brightness, and settings navigation. -->
   <!-- 2026-05-31 update: Added FlashlightService (foreground · camera) — START_STICKY service that owns the torch, runs the SOS coroutine on Dispatchers.Default, and holds a PARTIAL_WAKE_LOCK while SOS is active. FlashlightViewModel now drives it via Intent commands; torch state syncs via CameraManager.TorchCallback, SOS state via FlashlightService.isSosRunning. -->
@@ -1552,26 +1549,6 @@
   <text x="35" y="3085" font-size="11" font-weight="bold" fill="#9c27b0" opacity="0.8">gui/ + support — classes added in the 2026-09 sync</text>
 
   <!-- ===== Row A: new activities + AAR view ===== -->
-
-  <!-- PuzzleActivity -->
-  <g transform="translate(30, 3090)" filter="url(#shadow)">
-    <rect width="270" height="192" rx="6" fill="url(#grad-gui)" stroke="#9c27b0" stroke-width="1.5"/>
-    <rect width="270" height="22" rx="6" fill="#9c27b0"/>
-    <rect y="16" width="270" height="6" fill="#9c27b0"/>
-    <text x="135" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">PuzzleActivity</text>
-    <text x="10" y="38" font-size="10" fill="#555">gui/ — extends ComponentActivity</text>
-    <line x1="5" y1="44" x2="265" y2="44" stroke="#ccc" stroke-width="0.5"/>
-    <text x="10" y="57" font-size="10" fill="#333">- viewModel: GameViewModel</text>
-    <text x="10" y="70" font-size="10" fill="#333">- imageViewModel: PuzzleImageViewModel</text>
-    <line x1="5" y1="78" x2="265" y2="78" stroke="#ccc" stroke-width="0.5"/>
-    <text x="10" y="91" font-size="10" fill="#333">+ onCreate(savedInstanceState)</text>
-    <text x="10" y="104" font-size="10" fill="#333">- persistPuzzleProgress(level, score)</text>
-    <text x="10" y="117" font-size="10" fill="#333">- showPuzzleResult(stars, roundScore)</text>
-    <text x="10" y="133" font-size="10" fill="#333">- Board state: rememberSaveable + Saver</text>
-    <text x="10" y="149" font-size="9" fill="#888">Saves GameMode.PUZZLE via GameViewModel</text>
-    <text x="10" y="162" font-size="9" fill="#888">Recon: 3 intel scans, retry, 1–3 stars</text>
-    <text x="10" y="175" font-size="9" fill="#888">Opened from Settings — not combat flow</text>
-  </g>
 
   <!-- CameraScanActivity -->
   <g transform="translate(330, 3090)" filter="url(#shadow)">
@@ -1648,7 +1625,7 @@
     <text x="95" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="white">«enum» GameMode</text>
     <text x="10" y="38" font-size="10" fill="#555">data/GameMode.kt</text>
     <line x1="5" y1="44" x2="185" y2="44" stroke="#ccc" stroke-width="0.5"/>
-    <text x="10" y="57" font-size="10" fill="#333">AIR_BATTLE, PUZZLE</text>
+    <text x="10" y="57" font-size="10" fill="#333">AIR_BATTLE</text>
     <text x="10" y="73" font-size="9" fill="#888">persisted in PlayerGameData.gameMode</text>
   </g>
 
@@ -1790,26 +1767,9 @@
     <text x="10" y="99" font-size="9" fill="#888">AboutAircraft banner → BannerDetailsActivity</text>
   </g>
 
-  <!-- PuzzleImageViewModel -->
-  <g transform="translate(1100, 3500)" filter="url(#shadow)">
-    <rect width="300" height="115" rx="6" fill="url(#grad-provider)" stroke="#00897b" stroke-width="1.2"/>
-    <rect width="300" height="22" rx="6" fill="#00897b"/>
-    <rect y="16" width="300" height="6" fill="#00897b"/>
-    <text x="150" y="15" text-anchor="middle" font-size="11" font-weight="bold" fill="white">PuzzleImageViewModel</text>
-    <text x="10" y="38" font-size="10" fill="#555">viewmodel/ — used by PuzzleActivity</text>
-    <line x1="5" y1="44" x2="295" y2="44" stroke="#ccc" stroke-width="0.5"/>
-    <text x="10" y="57" font-size="10" fill="#333">- uiState: StateFlow&lt;PuzzleImageUiState&gt;</text>
-    <text x="10" y="70" font-size="10" fill="#333">- httpClient: OkHttpClient</text>
-    <text x="10" y="83" font-size="10" fill="#333">+ ensureLevelImage() / retryLevelImage()</text>
-    <text x="10" y="99" font-size="9" fill="#888">Bing feed (peapix) regex parse + disk cache</text>
-    <text x="10" y="111" font-size="9" fill="#888">No Retrofit; Activity keeps no network state</text>
-  </g>
-
   <!-- ===== 2026-09 NAVIGATION ARROWS ===== -->
 
-  <!-- SettingsActivity -> PuzzleActivity navigation -->
   <line x1="280" y1="1940" x2="165" y2="3090" stroke="#555" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#arrow-assoc)"/>
-  <text x="215" y="2030" font-size="9" fill="#888">puzzle</text>
 
   <!-- DevelopSettingsActivity -> CameraScanActivity navigation -->
   <line x1="620" y1="2175" x2="465" y2="3090" stroke="#555" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#arrow-assoc)"/>
@@ -1831,12 +1791,8 @@
   <line x1="630" y1="3200" x2="480" y2="3380" stroke="#555" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#arrow-assoc)"/>
   <text x="545" y="3300" font-size="9" fill="#888">parses extras</text>
 
-  <!-- PuzzleActivity -> GameMode association -->
-  <line x1="165" y1="3275" x2="165" y2="3310" stroke="#555" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#arrow-assoc)"/>
-  <text x="170" y="3300" font-size="9" fill="#888">GameMode.PUZZLE</text>
-
-  <!-- 2026-09-28 update: render-thread confinement — GameCoreView owns game state; the UI thread only enqueues gameCommands / pendingPlayerTouch, and isRunning / musicService are @Volatile. Progress writes go through PlayerGameDataDao.replaceForPlayer() @Transaction. View Binding removed from the build, so all Activity*Binding fields are gone. Puzzle image feed / cache / load state moved out of PuzzleActivity into the new PuzzleImageViewModel; the puzzle flow is a Settings-only entry and is not part of combat level progression. Also fixed two duplicate y=128 text rows (BossEnemy, TimeFreezes). -->
-  <!-- 2026-09-19 update: Synced with code — removed stale HistoryFragment/HistoryAdapter (HistoryActivity is Compose now); added PuzzleActivity, CameraScanActivity (CameraX + MlKitAnalyzer), BannerDetailsActivity + BannerDetails/BannerDetailsViewModel, AndroidDevAssistantToolsActivity, RichTextEditorView (AAR), GameMode, AircraftTheme, DialogCompose/GameDialogContent/ThemedMessage, WideScreen, SupperBannerView, FilePickerHelper/DataUriUtils/HallOfHeroesNameUtils, and CameraScanViewModel; SettingsRepository keys now 11 incl. theme. -->
+  <!-- 2026-09-28 update: render-thread confinement — GameCoreView owns game state; the UI thread only enqueues gameCommands / pendingPlayerTouch, and isRunning / musicService are @Volatile. Progress writes go through PlayerGameDataDao.replaceForPlayer() @Transaction. View Binding removed from the build, so all Activity*Binding fields are gone. Also fixed two duplicate y=128 text rows (BossEnemy, TimeFreezes). -->
+  <!-- 2026-09-19 update: Synced with code — removed stale HistoryFragment/HistoryAdapter (HistoryActivity is Compose now); added CameraScanActivity (CameraX + MlKitAnalyzer), BannerDetailsActivity + BannerDetails/BannerDetailsViewModel, AndroidDevAssistantToolsActivity, RichTextEditorView (AAR), GameMode, AircraftTheme, DialogCompose/GameDialogContent/ThemedMessage, WideScreen, SupperBannerView, FilePickerHelper/DataUriUtils/HallOfHeroesNameUtils, and CameraScanViewModel; SettingsRepository keys now 11 incl. theme. -->
 
   <!-- ==================== 2026-09-29 SYNC BAND ==================== -->
   <!-- :supperbanner extracted into its own maven-publish AAR module; Settings split into a hub +

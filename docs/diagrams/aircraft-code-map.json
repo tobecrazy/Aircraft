@@ -23,7 +23,7 @@
     { "id": "game-host", "type": "frontend", "label": "MainActivity", "sublabel": "游戏宿主 · 暂停与结算", "pos": [390, 280], "size": [240, 80] },
     { "id": "render-core", "type": "backend", "label": "GameCoreView", "sublabel": "SurfaceView · 30 FPS · 游戏对象", "pos": [740, 280], "size": [240, 80] },
     { "id": "ai-module", "type": "backend", "label": ":ondeviceai", "sublabel": "LiteRT-LM 模型 · 本地聊天", "pos": [1090, 280], "size": [240, 80] },
-    { "id": "app-screens", "type": "frontend", "label": "设置与拼图界面", "sublabel": "SettingsActivity · PuzzleActivity", "pos": [40, 500], "size": [240, 80] },
+    { "id": "app-screens", "type": "frontend", "label": "设置与用户界面", "sublabel": "SettingsActivity · user screens", "pos": [40, 500], "size": [240, 80] },
     { "id": "tools-module", "type": "frontend", "label": ":developtools", "sublabel": "开发工具 · CardScan · API · PDF", "pos": [390, 500], "size": [240, 80] },
     { "id": "nfc-module", "type": "external", "label": ":NFCTools", "sublabel": "EMV 读卡 · NDEF 标签", "pos": [740, 500], "size": [240, 80] }
   ],
@@ -33,14 +33,14 @@
     { "id": "host-save", "from": "game-host", "to": "screen-models", "label": "保存进度", "labelDy": -24 },
     { "id": "models-settings", "from": "screen-models", "to": "preferences", "label": "偏好读写" },
     { "id": "models-room", "from": "screen-models", "to": "room-store", "label": "挂起读写" },
-    { "id": "launch-screens", "from": "launch-hub", "to": "app-screens", "label": "设置 / 拼图", "labelDy": 24 },
+    { "id": "launch-screens", "from": "launch-hub", "to": "app-screens", "label": "设置", "labelDy": 24 },
     { "id": "screens-tools", "from": "app-screens", "to": "tools-module", "label": "工具入口" },
     { "id": "tools-nfc", "from": "tools-module", "to": "nfc-module", "label": "NFC 读卡 / 标签" },
     { "id": "tools-ai", "from": "tools-module", "to": "ai-module", "label": "模型回退 / 聊天", "fromSide": "top", "toSide": "bottom", "via": [[510, 430], [1210, 430]] }
   ],
   "cards": [
     { "dot": "cyan", "title": "两套状态模型", "items": ["Activity / ViewModel 管理界面与存档；渲染线程管理战斗。", "GameCoreView 的 post 回调返回主线程，不是游戏线程队列。"] },
-    { "dot": "emerald", "title": "关卡与持久化", "items": ["战斗通关直接进入下一战斗关；拼图从设置独立进入。", "Room v2033 使用显式迁移；写入完成后才能 finish。"] },
+    { "dot": "emerald", "title": "关卡与持久化", "items": ["战斗通关直接进入下一战斗关。", "Room v2033 使用显式迁移；写入完成后才能 finish。"] },
     { "dot": "violet", "title": "模块与服务边界", "items": [":foundation 为 app、工具、AI、NFC、编辑库提供 AppLog、主题与对话框工具及字符串。", ":developtools 依赖 :ondeviceai、:NFCTools；富文本与 Banner 为独立 View 库。", "FlashlightService 在 :developtools，MusicService 在 :app，不属于游戏渲染线程。"] }
   ]
 }

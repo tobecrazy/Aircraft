@@ -29,26 +29,12 @@ interface PlayerGameDataDao {
     @Transaction
     suspend fun replaceForPlayer(data: PlayerGameData) {
         val existing = getByPlayerId(data.playerId).firstOrNull()
-        val isPuzzleSave = data.gameMode == GameMode.PUZZLE.name
         deleteByPlayerId(data.playerId)
         insert(
             data.copy(
                 playerName = data.playerName ?: existing?.playerName,
-                airBattleLevel = if (isPuzzleSave) {
-                    existing?.airBattleLevel ?: data.airBattleLevel
-                } else {
-                    data.airBattleLevel
-                },
-                puzzleLevel = if (isPuzzleSave) {
-                    data.puzzleLevel
-                } else {
-                    existing?.puzzleLevel ?: data.puzzleLevel
-                },
-                puzzleScore = if (isPuzzleSave) {
-                    data.puzzleScore
-                } else {
-                    existing?.puzzleScore ?: data.puzzleScore
-                }
+                puzzleLevel = existing?.puzzleLevel ?: data.puzzleLevel,
+                puzzleScore = existing?.puzzleScore ?: data.puzzleScore
             )
         )
     }
