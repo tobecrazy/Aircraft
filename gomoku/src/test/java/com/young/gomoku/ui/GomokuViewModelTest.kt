@@ -3,6 +3,8 @@ package com.young.gomoku.ui
 import android.app.Application
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
+import com.young.gomoku.ai.DisabledGomokuModelAdvisor
+import com.young.gomoku.ai.GomokuModelAdvisor
 import com.young.gomoku.engine.Board
 import com.young.gomoku.engine.Difficulty
 import com.young.gomoku.engine.ForbiddenReason
@@ -64,7 +66,10 @@ class GomokuViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(handle: SavedStateHandle = SavedStateHandle()) = GomokuViewModel(
+    private fun createViewModel(
+        handle: SavedStateHandle = SavedStateHandle(),
+        modelAdvisor: GomokuModelAdvisor = DisabledGomokuModelAdvisor,
+    ) = GomokuViewModel(
         application = application,
         savedStateHandle = handle,
         store = store,
@@ -73,6 +78,7 @@ class GomokuViewModelTest {
         searchEngine = engine,
         random = Random(1),
         autoStartTicker = false,
+        modelAdvisor = modelAdvisor,
     )
 
     private fun runMain() {
@@ -370,6 +376,28 @@ class GomokuViewModelTest {
     }
 
     @Test
+    fun disabledUndoSettingPersistsAndBlocksUndo() {
+        val viewModel = createViewModel()
+        viewModel.onToggleUndoDisabled(true)
+        assertEquals(
+            GomokuSettings(Difficulty.NORMAL, RuleProfile.FREESTYLE, Stone.BLACK, true, true),
+            store.settings,
+        )
+
+        engine.enqueue(Point(0, 1))
+        viewModel.startNewGame()
+        viewModel.tapAndConfirm(7, 7)
+        finishAiTurn()
+
+        val afterAi = viewModel.state.value
+        assertEquals(Stone.WHITE.value, afterAi.boardCells[0 * 15 + 1])
+        assertFalse(afterAi.undoAvailable)
+        viewModel.onUndo()
+        assertEquals(Stone.WHITE.value, viewModel.state.value.boardCells[0 * 15 + 1])
+        assertEquals(0, viewModel.state.value.undoCount)
+    }
+
+    @Test
     fun backToSetupClearsSavedSnapshot() {
         val handle = SavedStateHandle()
         val viewModel = createViewModel(handle)
@@ -378,6 +406,99 @@ class GomokuViewModelTest {
         viewModel.onBackToSetup()
         assertEquals(GamePhase.SETUP, viewModel.state.value.phase)
         assertNull(handle.get<String>("gomoku_snapshot"))
+    }
+
+    @Test
+    fun installedModelChoosesAiMoveWithoutSearch() {
+        store.settings = GomokuSettings(Difficulty.EASY, RuleProfile.FREESTYLE, Stone.BLACK, true)
+        val advisor = FakeModelAdvisor(move = Point(7, 8))
+        val viewModel = createViewModel(modelAdvisor = advisor)
+        // Drain the init-time model availability check.
+        runMain()
+        assertTrue(searchDispatcher.runNext())
+        runMain()
+        assertEquals("gemma-test.litertlm", viewModel.state.value.aiModelName)
+
+        viewModel.startNewGame()
+        viewModel.tapAndConfirm(7, 7)
+        finishAiTurn()
+
+        val afterAi = viewModel.state.value
+        assertEquals(Stone.WHITE.value, afterAi.boardCells[7 * 15 + 8])
+        assertEquals(Stone.BLACK, afterAi.currentTurn)
+        assertEquals("gemma-test.litertlm", afterAi.searchEngine)
+        assertEquals("gemma-test.litertlm", afterAi.aiModelName)
+        assertEquals(1, advisor.calls)
+        assertTrue(engine.calls.isEmpty())
+    }
+
+    @Test
+    fun missingOrUnusableModelAnswerFallsBackToSearchEngine() {
+        store.settings = GomokuSettings(Difficulty.EASY, RuleProfile.FREESTYLE, Stone.BLACK, true)
+        engine.enqueue(Point(0, 1))
+        val advisor = FakeModelAdvisor(move = null)
+        val viewModel = createViewModel(modelAdvisor = advisor)
+        runMain()
+        assertTrue(searchDispatcher.runNext())
+        runMain()
+
+        viewModel.startNewGame()
+        viewModel.tapAndConfirm(7, 7)
+        finishAiTurn()
+
+        val afterAi = viewModel.state.value
+        assertEquals(Stone.WHITE.value, afterAi.boardCells[0 * 15 + 1])
+        assertEquals(Stone.BLACK, afterAi.currentTurn)
+        assertEquals("fake", afterAi.searchEngine)
+        assertEquals("gemma-test.litertlm", afterAi.aiModelName)
+        assertEquals(1, advisor.calls)
+        assertEquals(1, engine.calls.size)
+    }
+
+    @Test
+    fun noInstalledModelSkipsAdvisorAndShowsEngineLabel() {
+        store.settings = GomokuSettings(Difficulty.EASY, RuleProfile.FREESTYLE, Stone.BLACK, true)
+        engine.enqueue(Point(0, 1))
+        val advisor = FakeModelAdvisor(modelName = null, move = Point(7, 8))
+        val viewModel = createViewModel(modelAdvisor = advisor)
+        runMain()
+        assertTrue(searchDispatcher.runNext())
+        runMain()
+
+        viewModel.startNewGame()
+        assertEquals("search", viewModel.state.value.aiModelName)
+        viewModel.tapAndConfirm(7, 7)
+        finishAiTurn()
+
+        val afterAi = viewModel.state.value
+        assertEquals("fake", afterAi.searchEngine)
+        assertEquals("search", afterAi.aiModelName)
+        assertEquals(0, advisor.calls)
+        assertEquals(1, engine.calls.size)
+    }
+
+    private class FakeModelAdvisor(
+        private val modelName: String? = "gemma-test.litertlm",
+        private val move: Point?,
+    ) : GomokuModelAdvisor {
+        var calls = 0
+            private set
+
+        override val isSupported: Boolean = true
+
+        override fun installedModelName(): String? = modelName
+
+        override suspend fun suggestMove(
+            board: Board,
+            side: Stone,
+            ruleProfile: RuleProfile,
+            modelName: String,
+        ): Point? {
+            calls++
+            return move
+        }
+
+        override fun close() = Unit
     }
 
     private class FakeStore(var points: Int = 0) : GomokuStore {

@@ -1038,6 +1038,8 @@ UA：%5$s
     <string name="gomoku_color_white_desc">AI 執黑先行。</string>
     <string name="gomoku_slow_alert_setting">慢棋提醒</string>
     <string name="gomoku_slow_alert_setting_summary">30 秒提示，60 秒振動並提醒，之後每 30 秒一次，不判負。</string>
+    <string name="gomoku_undo_setting">禁止悔棋</string>
+    <string name="gomoku_undo_setting_summary">開啟後對局中禁止悔棋；關閉後不限次數悔棋。</string>
     <string name="gomoku_start">開始對局</string>
     <string name="gomoku_records_title">對局歷史</string>
     <string name="gomoku_records_empty">暫無對局記錄。</string>
@@ -1059,6 +1061,7 @@ UA：%5$s
     <string name="gomoku_resign">認輸</string>
     <string name="gomoku_pause">暫停</string>
     <string name="gomoku_undo_unlimited">悔棋：不限次數</string>
+    <string name="gomoku_undo_disabled">悔棋：已禁止</string>
     <string name="gomoku_board_desc">五子棋棋盤</string>
     <string name="gomoku_paused_title">對局已暫停</string>
     <string name="gomoku_paused_message">暫停期間計時停止，準備好後繼續。</string>

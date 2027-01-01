@@ -6,6 +6,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
+import com.young.gomoku.ai.DisabledGomokuModelAdvisor
+import com.young.gomoku.ai.GomokuModelAdvisor
+import com.young.gomoku.ai.OnDeviceGomokuAdvisor
 import com.young.gomoku.engine.BOARD_SIZE
 import com.young.gomoku.engine.Board
 import com.young.gomoku.engine.Difficulty
@@ -13,6 +16,7 @@ import com.young.gomoku.engine.DifficultySettings
 import com.young.gomoku.engine.ForbiddenReason
 import com.young.gomoku.engine.Point
 import com.young.gomoku.engine.RuleProfile
+import com.young.gomoku.engine.Rules
 import com.young.gomoku.engine.SearchEngine
 import com.young.gomoku.engine.SearchResult
 import com.young.gomoku.engine.Stone
@@ -25,6 +29,7 @@ import com.young.gomoku.game.GomokuStore
 import com.young.gomoku.game.PlayOutcome
 import com.young.gomoku.game.PrefsGomokuStore
 import com.young.gomoku.game.UndoOutcome
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -35,6 +40,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.random.Random
 
@@ -47,6 +53,7 @@ class GomokuViewModel(
     private val searchEngine: SearchEngine,
     private val random: Random,
     private val autoStartTicker: Boolean,
+    private val modelAdvisor: GomokuModelAdvisor = DisabledGomokuModelAdvisor,
 ) : AndroidViewModel(application) {
 
     constructor(application: Application, savedStateHandle: SavedStateHandle) : this(
@@ -58,6 +65,7 @@ class GomokuViewModel(
         searchEngine = SearchEngine(),
         random = Random.Default,
         autoStartTicker = true,
+        modelAdvisor = OnDeviceGomokuAdvisor(application),
     )
 
     private val gson = Gson()
@@ -71,6 +79,7 @@ class GomokuViewModel(
     private var searchDepth: Int = 0
     private var searchNodes: Long = 0L
     private var searchEngineName: String? = null
+    private var localModelName: String? = null
     private var cachedForbiddenVersion: Long = -1L
     private var cachedForbidden: Map<Int, ForbiddenReason> = emptyMap()
 
@@ -108,6 +117,14 @@ class GomokuViewModel(
         if (session.phase == GamePhase.PLAYING && !session.userPaused && session.currentTurn != session.humanStone) {
             launchAiSearch()
         }
+        if (modelAdvisor.isSupported) {
+            // Resolve the installed model off the main thread so the first AI
+            // turn can use it; until then the search engine label is shown.
+            viewModelScope.launch {
+                localModelName = withContext(searchDispatcher) { modelAdvisor.installedModelName() }
+                publish(persist = false)
+            }
+        }
     }
 
     fun onSelectDifficulty(difficulty: Difficulty) {
@@ -133,6 +150,13 @@ class GomokuViewModel(
 
     fun onToggleSlowAlert(enabled: Boolean) {
         settings = settings.copy(slowMoveAlertEnabled = enabled)
+        store.saveSettings(settings)
+        publish()
+    }
+
+    fun onToggleUndoDisabled(disabled: Boolean) {
+        if (session.phase != GamePhase.SETUP) return
+        settings = settings.copy(undoDisabled = disabled)
         store.saveSettings(settings)
         publish()
     }
@@ -172,6 +196,7 @@ class GomokuViewModel(
     }
 
     fun onUndo() {
+        if (settings.undoDisabled) return
         val outcome = session.undo(clock())
         if (outcome == UndoOutcome.NotAllowed) return
         cancelAiSearch()
@@ -239,6 +264,7 @@ class GomokuViewModel(
         val expectedVersion = session.moveVersion
         val side = session.currentTurn
         val difficulty = session.difficulty
+        val ruleProfile = session.ruleProfile
         val boardCopy = session.board.copy()
         val token = requestCounter.incrementAndGet()
         val config = DifficultySettings.config(difficulty)
@@ -246,16 +272,47 @@ class GomokuViewModel(
         publish(persist = false)
         aiJob = viewModelScope.launch {
             val result = withContext(searchDispatcher) {
-                searchEngine.search(
-                    board = boardCopy,
-                    sideToMove = side,
-                    config = config,
-                    random = random,
-                    isCancelled = { !isActive || requestCounter.get() != token },
-                )
+                val modelMove = if (localModelName != null && modelAdvisor.isSupported) {
+                    tryModelMove(boardCopy, side, ruleProfile, checkNotNull(localModelName))
+                } else {
+                    null
+                }
+                if (modelMove != null && Rules.isLegal(boardCopy, modelMove.row, modelMove.col, side)) {
+                    SearchResult(
+                        move = modelMove,
+                        depth = 0,
+                        nodes = 0,
+                        provenWin = false,
+                        engine = checkNotNull(localModelName),
+                    )
+                } else {
+                    searchEngine.search(
+                        board = boardCopy,
+                        sideToMove = side,
+                        config = config,
+                        random = random,
+                        isCancelled = { !isActive || requestCounter.get() != token },
+                    )
+                }
             }
             onAiResult(token, expectedGameId, expectedVersion, side, result)
         }
+    }
+
+    /** The model's move, or null on timeout, error or when it cannot answer. */
+    private suspend fun tryModelMove(
+        board: Board,
+        side: Stone,
+        ruleProfile: RuleProfile,
+        modelName: String,
+    ): Point? = try {
+        withTimeoutOrNull(MODEL_TIMEOUT_MS) {
+            modelAdvisor.suggestMove(board, side, ruleProfile, modelName)
+        }
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: Exception) {
+        null
     }
 
     private fun onAiResult(
@@ -369,8 +426,8 @@ class GomokuViewModel(
             forbiddenPoints = forbiddenPointsForBoard(),
             result = session.result,
             aiThinking = aiThinking,
-            aiModelName = DifficultySettings.config(session.difficulty).modelName,
-            undoAvailable = session.canUndo(),
+            aiModelName = localModelName ?: DifficultySettings.config(session.difficulty).modelName,
+            undoAvailable = session.canUndo() && !settings.undoDisabled,
             undoCount = session.undoCount,
             gameDurationMs = session.activeDurationMs,
             blackThinkingMs = blackMs,
@@ -399,11 +456,13 @@ class GomokuViewModel(
     override fun onCleared() {
         cancelAiSearch()
         tickerJob?.cancel()
+        modelAdvisor.close()
         super.onCleared()
     }
 
     companion object {
         private const val KEY_SNAPSHOT = "gomoku_snapshot"
         private const val TICK_INTERVAL_MS = 500L
+        private const val MODEL_TIMEOUT_MS = 30_000L
     }
 }

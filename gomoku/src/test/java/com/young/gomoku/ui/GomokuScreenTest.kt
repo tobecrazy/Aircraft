@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.young.foundation.R as FoundationR
 import com.young.foundation.ui.theme.AircraftTheme
@@ -19,6 +20,7 @@ import com.young.gomoku.engine.GameResult
 import com.young.gomoku.engine.RuleProfile
 import com.young.gomoku.engine.Stone
 import com.young.gomoku.game.GamePhase
+import com.young.gomoku.game.GomokuSettings
 import com.young.gomoku.gui.GomokuActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,6 +53,7 @@ class GomokuScreenTest {
                     onSelectRule = { calls += "rule:${it.name}" },
                     onSelectHumanStone = { calls += "color:${it.name}" },
                     onToggleSlowAlert = { calls += "slow:$it" },
+                    onToggleUndoDisabled = { calls += "undo_disabled:$it" },
                     onStart = { calls += "start" },
                     onOpenHistory = { calls += "history" },
                     onCellTap = { row, col -> calls += "tap:$row:$col" },
@@ -79,6 +82,7 @@ class GomokuScreenTest {
         composeRule.onNodeWithTag("opt_color_black").performClick()
         composeRule.onNodeWithTag("opt_color_white").performClick()
         composeRule.onNodeWithTag("switch_gomoku_slow_alert").performClick()
+        composeRule.onNodeWithTag("switch_gomoku_undo_disabled").performClick()
         composeRule.onNodeWithTag("btn_gomoku_history").performClick()
         composeRule.onNodeWithTag("btn_gomoku_start").performClick()
 
@@ -93,6 +97,7 @@ class GomokuScreenTest {
                 "color:BLACK",
                 "color:WHITE",
                 "slow:false",
+                "undo_disabled:true",
                 "history",
                 "start",
             ),
@@ -175,6 +180,23 @@ class GomokuScreenTest {
         composeRule.onNodeWithTag("btn_gomoku_restart").performClick()
         composeRule.onNodeWithTag("btn_gomoku_pause").performClick()
         assertEquals(listOf("undo", "restart", "pause"), calls)
+    }
+
+    @Test
+    fun disabledUndoSettingDisablesUndoButtonAndShowsStatus() {
+        val calls = mutableListOf<String>()
+        val state = GomokuUiState(
+            phase = GamePhase.PLAYING,
+            // The ViewModel reports undoAvailable=false when the setting is on.
+            undoAvailable = false,
+            settings = GomokuSettings(undoDisabled = true),
+        )
+        setScreen({ state }, calls)
+        composeRule.onNodeWithTag("btn_gomoku_undo").assertIsNotEnabled()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(FoundationR.string.gomoku_undo_disabled)
+        ).assertIsDisplayed()
+        assertTrue(calls.isEmpty())
     }
 
     @Test

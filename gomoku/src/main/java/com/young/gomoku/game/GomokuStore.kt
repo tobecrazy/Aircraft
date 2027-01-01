@@ -16,6 +16,7 @@ data class GomokuSettings(
     val ruleProfile: RuleProfile = RuleProfile.FREESTYLE,
     val humanStone: Stone = Stone.BLACK,
     val slowMoveAlertEnabled: Boolean = true,
+    val undoDisabled: Boolean = false,
 )
 
 data class GomokuRecord(
@@ -65,6 +66,7 @@ class PrefsGomokuStore(context: Context) : GomokuStore {
             ruleProfile = rule,
             humanStone = human,
             slowMoveAlertEnabled = prefs.getBoolean(KEY_SLOW_ALERT, true),
+            undoDisabled = prefs.getBoolean(KEY_UNDO_DISABLED, false),
         )
     }
 
@@ -74,6 +76,7 @@ class PrefsGomokuStore(context: Context) : GomokuStore {
             .putString(KEY_RULE, settings.ruleProfile.name)
             .putInt(KEY_HUMAN_STONE, settings.humanStone.value)
             .putBoolean(KEY_SLOW_ALERT, settings.slowMoveAlertEnabled)
+            .putBoolean(KEY_UNDO_DISABLED, settings.undoDisabled)
             .apply()
     }
 
@@ -110,6 +113,7 @@ class PrefsGomokuStore(context: Context) : GomokuStore {
         private const val KEY_RULE = "rule_profile"
         private const val KEY_HUMAN_STONE = "human_stone"
         private const val KEY_SLOW_ALERT = "slow_move_alert"
+        private const val KEY_UNDO_DISABLED = "undo_disabled"
         private const val KEY_RECORDS = "records"
     }
 }

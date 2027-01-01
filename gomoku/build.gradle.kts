@@ -16,6 +16,7 @@ tasks.configureEach { if (name.startsWith("lint")) dependsOn(":foundation:checkF
 
 dependencies {
     implementation(project(":foundation"))
+    implementation(project(":ondeviceai"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

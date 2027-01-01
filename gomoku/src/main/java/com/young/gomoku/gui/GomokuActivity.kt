@@ -36,6 +36,7 @@ class GomokuActivity : BaseGomokuActivity() {
                     onSelectRule = viewModel::onSelectRule,
                     onSelectHumanStone = viewModel::onSelectHumanStone,
                     onToggleSlowAlert = viewModel::onToggleSlowAlert,
+                    onToggleUndoDisabled = viewModel::onToggleUndoDisabled,
                     onStart = viewModel::startNewGame,
                     onOpenHistory = {
                         startActivity(Intent(this, GomokuHistoryActivity::class.java))

@@ -114,6 +114,7 @@ fun GomokuScreen(
     onSelectRule: (RuleProfile) -> Unit,
     onSelectHumanStone: (Stone) -> Unit,
     onToggleSlowAlert: (Boolean) -> Unit,
+    onToggleUndoDisabled: (Boolean) -> Unit,
     onStart: () -> Unit,
     onOpenHistory: () -> Unit,
     onCellTap: (Int, Int) -> Unit,
@@ -159,6 +160,7 @@ fun GomokuScreen(
                         onSelectRule = onSelectRule,
                         onSelectHumanStone = onSelectHumanStone,
                         onToggleSlowAlert = onToggleSlowAlert,
+                        onToggleUndoDisabled = onToggleUndoDisabled,
                         onStart = onStart,
                         onOpenHistory = onOpenHistory,
                     )
@@ -295,6 +297,7 @@ private fun SetupContent(
     onSelectRule: (RuleProfile) -> Unit,
     onSelectHumanStone: (Stone) -> Unit,
     onToggleSlowAlert: (Boolean) -> Unit,
+    onToggleUndoDisabled: (Boolean) -> Unit,
     onStart: () -> Unit,
     onOpenHistory: () -> Unit,
 ) {
@@ -452,6 +455,40 @@ private fun SetupContent(
                 onCheckedChange = onToggleSlowAlert,
                 colors = aircraftSwitchColors(),
                 modifier = Modifier.testTag("switch_gomoku_slow_alert")
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp)
+                .background(TileBg, RoundedCornerShape(14.dp))
+                .border(1.dp, TileBorder, RoundedCornerShape(14.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(FoundationR.string.gomoku_undo_setting),
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = Mono
+                )
+                Text(
+                    text = stringResource(FoundationR.string.gomoku_undo_setting_summary),
+                    color = TextSubtle,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    fontFamily = Mono,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+            Switch(
+                checked = state.settings.undoDisabled,
+                onCheckedChange = onToggleUndoDisabled,
+                colors = aircraftSwitchColors(),
+                modifier = Modifier.testTag("switch_gomoku_undo_disabled")
             )
         }
 
@@ -637,37 +674,49 @@ private fun GameContent(
                 stringResource(FoundationR.string.gomoku_white_time, formatDuration(state.whiteThinkingMs)),
                 if (state.currentTurn == Stone.WHITE) AccentGreen else TextSubtle
             )
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = if (state.aiThinking) {
-                    stringResource(FoundationR.string.gomoku_ai_thinking, state.aiModelName)
-                } else if (state.currentTurn == state.humanStone) {
-                    stringResource(FoundationR.string.gomoku_your_turn)
-                } else {
-                    stringResource(FoundationR.string.gomoku_ai_turn)
-                },
-                color = if (state.aiThinking) WarningAmber else TextBright,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = Mono,
-                modifier = Modifier.testTag("txt_gomoku_turn")
-            )
         }
 
-        if (state.searchEngine != null && !state.aiThinking) {
-            Text(
-                text = stringResource(
+        // Reserved two-line status so the board never shifts when the model
+        // name wraps or the search info appears.
+        Text(
+            text = if (state.aiThinking) {
+                stringResource(FoundationR.string.gomoku_ai_thinking, state.aiModelName)
+            } else if (state.currentTurn == state.humanStone) {
+                stringResource(FoundationR.string.gomoku_your_turn)
+            } else {
+                stringResource(FoundationR.string.gomoku_ai_turn)
+            },
+            color = if (state.aiThinking) WarningAmber else TextBright,
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = Mono,
+            textAlign = TextAlign.End,
+            maxLines = 2,
+            minLines = 2,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
+                .testTag("txt_gomoku_turn")
+        )
+        Text(
+            text = if (state.searchEngine != null && !state.aiThinking) {
+                stringResource(
                     FoundationR.string.gomoku_search_info,
                     state.searchDepth,
                     state.searchNodes,
                     state.searchEngine
-                ),
-                color = TextSubtle,
-                fontSize = 10.sp,
-                fontFamily = Mono,
-                modifier = Modifier.padding(top = 6.dp)
-            )
-        }
+                )
+            } else {
+                ""
+            },
+            color = TextSubtle,
+            fontSize = 10.sp,
+            lineHeight = 13.sp,
+            fontFamily = Mono,
+            minLines = 1,
+            modifier = Modifier.fillMaxWidth()
+        )
 
         if (state.slowMoveLevel >= 1) {
             Text(
@@ -753,7 +802,11 @@ private fun GameContent(
             }
         }
         Text(
-            text = stringResource(FoundationR.string.gomoku_undo_unlimited),
+            text = if (state.settings.undoDisabled) {
+                stringResource(FoundationR.string.gomoku_undo_disabled)
+            } else {
+                stringResource(FoundationR.string.gomoku_undo_unlimited)
+            },
             color = TextSubtle,
             fontSize = 10.sp,
             fontFamily = Mono,
@@ -1237,6 +1290,7 @@ private fun GomokuPreview(state: GomokuUiState) {
             onSelectRule = {},
             onSelectHumanStone = {},
             onToggleSlowAlert = {},
+            onToggleUndoDisabled = {},
             onStart = {},
             onOpenHistory = {},
             onCellTap = { _, _ -> },

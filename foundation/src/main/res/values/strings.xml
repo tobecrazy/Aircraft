@@ -1038,6 +1038,8 @@ Installed browsers:
     <string name="gomoku_color_white_desc">AI opens as Black.</string>
     <string name="gomoku_slow_alert_setting">Slow-move alert</string>
     <string name="gomoku_slow_alert_setting_summary">Hint at 30s, vibrate and alert at 60s, then every 30s. No forfeit.</string>
+    <string name="gomoku_undo_setting">Disable undo</string>
+    <string name="gomoku_undo_setting_summary">When on, undo is disabled during games. When off, unlimited undo.</string>
     <string name="gomoku_start">Start game</string>
     <string name="gomoku_records_title">Game history</string>
     <string name="gomoku_records_empty">No games yet.</string>
@@ -1059,6 +1061,7 @@ Installed browsers:
     <string name="gomoku_resign">Resign</string>
     <string name="gomoku_pause">Pause</string>
     <string name="gomoku_undo_unlimited">Undo: unlimited</string>
+    <string name="gomoku_undo_disabled">Undo: disabled</string>
     <string name="gomoku_board_desc">Gomoku board</string>
     <string name="gomoku_paused_title">Game paused</string>
     <string name="gomoku_paused_message">Timers are stopped while paused. Resume when you are ready.</string>
