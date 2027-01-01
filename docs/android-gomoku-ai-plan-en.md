@@ -1,12 +1,12 @@
 # Android Gomoku (Five-in-a-Row): Human vs AI Plan
 
-Stack: Kotlin, Jetpack Compose, MVVM, multi-module. Scope: human vs AI only, focused on the machine side. This is a plan; it contains no code.
+Stack: Kotlin, Jetpack Compose, MVVM. Scope: human vs AI only, focused on the machine side. Start in one `:gomoku` feature module; split components only when an independent reuse or build need exists. This is a plan; it contains no code.
 
 Opening moves come from the supplied Zhihu article; rules and opening evaluations come from the sources in the last section. No move has been verified by this engine yet.
 
 ## 1. Key decisions
 
-- 15×15 board with two rule sets: **Free-style** (default) and **Renju**. The rule set is fixed per game and stored with the record.
+- 15×15 board with two rule profiles: **Free-style** (default) and **Renju move restrictions with free opening**. The profile is fixed per game and stored with the record. The v1 Renju profile does not implement an official match opening protocol.
 - The player picks Black or White.
 - A rule-based search engine chooses every move.
 - On-device AI (a small CNN) is an optional second phase. A general LLM may comment on games but never picks moves.
@@ -18,7 +18,7 @@ Opening moves come from the supplied Zhihu article; rules and opening evaluation
 | Black wins with | five or more | exactly five |
 | White wins with | five or more | five or more |
 | Black forbidden | nothing | overline, double-four, double-three (a forbidden move loses) |
-| Balance | proven first-player win (Allis) | restrictions plus opening rules |
+| Balance | proven first-player win (Allis) | Renju move restrictions; v1 uses a free opening |
 
 ### 2.1 Renju definitions (RIF rules)
 - **Four:** one more stone makes five.
@@ -41,10 +41,10 @@ Step 4 handles false threes. Renju needs an 11-cell window for Black, and cached
 - Black candidates exclude forbidden points, including inside VCF/VCT.
 - If Black's only block of a White five is forbidden, the position is lost.
 - AI as White searches for traps that force Black onto a forbidden point.
-- UI marks forbidden points and explains why; the player confirms before losing by one (Easy may block the tap instead).
+- UI marks forbidden points and explains why. Under the Renju move profile, confirming a forbidden move loses; an optional Easy-mode assist may block the tap, but must be presented as assistance rather than a different rule result.
 
 ## 3. Opening rules (match protocol, not in v1)
-v1 lets the player pick a colour and then play freely. Keep an `OpeningProtocol` interface for later.
+v1 lets the player pick a colour and then play freely. Do not add an opening-protocol interface until a protocol is included in scope.
 
 | Protocol | Steps |
 |---|---|
@@ -56,10 +56,9 @@ v1 lets the player pick a colour and then play freely. Keep an `OpeningProtocol`
 
 | Module | Responsibility |
 |---|---|
-| `:gomoku:engine` | Pure Kotlin: board, patterns, evaluation, search, opening book |
-| `:gomoku:ml` | LiteRT model inference (optional) |
-| `:gomoku:data` | Records, points, settings (Room / DataStore) |
-| `:gomoku:ui` | Compose screens and ViewModel |
+| `:gomoku` | Board, patterns, evaluation, search, opening data, Compose screens, ViewModel, records and settings |
+
+Keep the engine code independent of Android APIs inside this module. Add a separate module only if the model or engine later needs independent reuse or build lifecycle.
 
 Engine input: position, difficulty, time budget. Output: move, depth, node count, proven-win flag.
 
@@ -105,7 +104,7 @@ Double four, four-three and double three get extra weight. All scores are tuning
 | Candidates | 8 | 12 | 20 |
 | Time limit | 0.3 s | 1 s | 3 s |
 | VCF / VCT | none | shallow VCF | deep VCF + VCT |
-| Book | none | Huayue, Puyue | all verified entries |
+| Book | none | verified entries only | verified entries only |
 | Randomness | top 3 weighted | near-equal only | minimal |
 
 Every level takes a five and blocks a five. Calibrate depth and time on real devices.
@@ -122,10 +121,10 @@ Every level takes a five and blocks a five. Calibrate depth and time on real dev
 ## 6. Game features
 
 - **Flow:** idle → player turn ⇄ AI thinking → win/loss/draw/resign; pause from any active state.
-- **Undo:** removes one player move and one AI reply; cancels an active search. AI's first move cannot be undone. Limits: Easy unlimited, Normal 3, Hard 1.
+- **Undo:** after a completed player/AI turn pair, removes both moves. If AI is still thinking after the player's move, cancel that search, invalidate its request version, and remove the player's pending move only. A cancelled or stale search result must never be applied. An AI opening move with no player move to pair cannot be undone. Limits: Easy unlimited, Normal 3, Hard 1.
 - **Time:** per-move and total thinking time for both sides, plus game duration, using a monotonic clock. Pauses and background time are excluded.
 - **Slow-move alert:** 30 s hint, 60 s vibration and text, then every 30 s. Configurable; no forfeit.
-- **Points:** win/draw/loss: Easy +10/+2/−3, Normal +25/+5/−5, Hard +50/+10/−8. Each undo cuts a win by 20% (max 60%); averaging under 10 s per move adds 10%. Never below 0; settle once per game.
+- **Points:** base win/draw/loss deltas: Easy +10/+2/−3, Normal +25/+5/−5, Hard +50/+10/−8. For a win only, calculate `roundHalfUp(baseWin × (1 − 0.20 × min(undoCount, 3)) × (1 + fastBonus))`, where `fastBonus` is 0.10 when mean thinking time is under 10 seconds and 0 otherwise. The mean includes every completed player and AI turn in the game, including turns later undone; cancelled searches are excluded. Draw and loss use their base delta. Apply the resulting delta once at game end; total points cannot fall below 0.
 - **Screen:** level, score, duration; Canvas board with last-move and winning-line marks; timers and AI indicator; undo, restart, resign, pause; tap-to-preview then confirm.
 
 ## 7. Opening framework (shared by all openings)
@@ -142,19 +141,19 @@ Every level takes a five and blocks a five. Calibrate depth and time on real dev
 
 **Who chooses what:** as Black, the AI picks B3 to fit the player's W2. As White, it picks W2 and W4; the player picks B3.
 
-**B3 selection as AI Black:** Normal chooses Huayue or Puyue, whichever matches W2. Hard weights openings by reference evaluation and verified data for that W2, and under Renju never picks Youxing or Huixing.
+**B3 selection as AI Black:** Normal and Hard may choose only entries with a solver status for the exact rule profile and position. Prefer proven results; unverified article candidates must not influence move selection. Under the Renju move profile, never picks Youxing or Huixing when the applicable verified data marks them as losing.
 
-**Safety check before any book move:** the point is empty; no urgent five or four-three is missed; a shallow search shows no forced loss. On failure, fall back to search.
+**Safety check before any book move:** the point is empty and legal for the active rule profile; no immediate win or mandatory defence is missed. A shallow search may reject an obvious tactical blunder, but cannot prove a move safe. Unknown or unverified entries are not used; if a search has not proved the book claim, treat the entry as a heuristic candidate only and let the normal search choose the move. Fall back to search when a check fails.
 
 ## 8. Verification of opening data
-- Ratings in the article state no rule set, so treat them as hints.
-- Solver result: proven win, unrefuted, or refuted. Only proven wins are labelled "Win" in the app; refuted moves are removed.
+- Ratings in the article state no rule set, so treat them as hints, not engine evaluations. The supplied opening entries are unverified and are disabled for move selection until checked.
+- Solver result per exact rule profile and position: proven win, unrefuted, refuted, or unverified. Unverified entries are excluded from runtime selection. Only proven wins are labelled "Win" in the app; refuted moves are removed. Unrefuted entries may be used only as low-priority candidates and must not be described as safe or winning.
 - The article's "6-move forced win" section is excluded because its diagrams are unavailable. Its proverbs (stay close, press, probe, counter) are only low-weight ordering features, kept if self-play shows a gain.
 
 ## 9. Testing
 - Unit tests: win detection, patterns at edges, hash undo, all 8 transforms, every book point legal.
 - Renju tests: overline, double-four on one line, false three, recursive double-three, five overriding a forbidden shape.
-- Every book move is checked for legality under both rule sets.
+- Every enabled book move is checked for legality under its declared rule profile; entries intended for both profiles are checked under both. Tests also verify unverified entries cannot reach move selection and that shallow search results are never reported as proofs.
 - Tactical puzzles per level; self-play with swapped colours (higher level wins ≥ 80%).
 - Timeout overshoot under 100 ms; undo during search, rotation, background and process death.
 
@@ -171,7 +170,7 @@ Every level takes a five and blocks a five. Calibrate depth and time on real dev
 ### D01 Hanxing (Cold Star) 寒星
 
 - **Key:** B1 H8, W2 H9, B3 H10 (offset +0,+2). **Levels:** Hard.
-- **Reference evaluation (Renju):** sure Black win. High book priority for AI Black. As AI White on Hard, search deepest here; allow more time on moves 4–10.
+- **Article-reported evaluation (Renju, unverified):** sure Black win. Do not use as book priority until proven for the active rule profile. If encountered, search deeply on Hard.
 - **Shape:** B1–B3 are collinear but W2 sits between them, so that line is dead. Do not score it.
 - **Symmetry:** the 3-stone position mirrors onto itself. Store one side and match mirrored W4 moves (I10↔G10, J10↔F10, J9↔F9).
 
@@ -191,7 +190,7 @@ Source: article, unverified.
 ### D02 Xiyue (Creek Moon) 溪月
 
 - **Key:** B1 H8, W2 H9, B3 I10 (offset +1,+2). **Levels:** Hard.
-- **Reference evaluation (Renju):** sure Black win. High book priority for AI Black. As AI White on Hard, search deepest here; allow more time on moves 4–10.
+- **Article-reported evaluation (Renju, unverified):** sure Black win. Do not use as book priority until proven for the active rule profile. If encountered, search deeply on Hard.
 - **Shape:** B1 and B3 share no line. Build through shared intersections; no immediate two.
 - **Transposition:** same shape as 峡月. Moves below are transformed into this opening's coordinates. The board position is shifted, so re-verify edge-sensitive lines.
 
@@ -211,7 +210,7 @@ Source: derived from Xiayue (Gorge Moon) by rotation/reflection plus shift, unve
 ### D03 Shuxing (Sparse Star) 疏星
 
 - **Key:** B1 H8, W2 H9, B3 J10 (offset +2,+2). **Levels:** Hard.
-- **Reference evaluation (Renju):** mostly equal, slightly better for White. Treat as contested: no forced line assumed; AI White may favour counter-attack.
+- **Article-reported evaluation (Renju, unverified):** mostly equal, slightly better for White. Treat as contested; no forced line is assumed and AI White may favour a counter-attack.
 - **Shape:** B1–B3 form a jump two (one gap at I9). Score the gap and both ends.
 
 Source: article, unverified.
@@ -230,7 +229,7 @@ Source: article, unverified.
 ### D04 Huayue (Flower Moon) 花月
 
 - **Key:** B1 H8, W2 H9, B3 I9 (offset +1,+1). **Levels:** Normal, Hard.
-- **Reference evaluation (Renju):** sure Black win. High book priority for AI Black. As AI White on Hard, search deepest here; allow more time on moves 4–10.
+- **Article-reported evaluation (Renju, unverified):** sure Black win. Do not use as book priority until proven for the active rule profile. If encountered, search deeply on Hard.
 - **Shape:** B1–B3 form a connected two. Check both extensions for open-three potential.
 
 Source: article, unverified.
@@ -247,7 +246,7 @@ Source: article, unverified.
 ### D05 Canyue (Waning Moon) 残月
 
 - **Key:** B1 H8, W2 H9, B3 J9 (offset +2,+1). **Levels:** Hard.
-- **Reference evaluation (Renju):** Black advantage. Medium book priority for AI Black; AI White defends first and looks for counter-threats.
+- **Article-reported evaluation (Renju, unverified):** Black advantage. Do not use as book priority until verified; AI White searches for counter-threats.
 - **Shape:** B1 and B3 share no line. Build through shared intersections; no immediate two.
 
 Source: article, unverified.
@@ -266,7 +265,7 @@ Source: article, unverified.
 ### D06 Yuyue (Rain Moon) 雨月
 
 - **Key:** B1 H8, W2 H9, B3 I8 (offset +1,+0). **Levels:** Hard.
-- **Reference evaluation (Renju):** sure Black win. High book priority for AI Black. As AI White on Hard, search deepest here; allow more time on moves 4–10.
+- **Article-reported evaluation (Renju, unverified):** sure Black win. Do not use as book priority until proven for the active rule profile. If encountered, search deeply on Hard.
 - **Shape:** B1–B3 form a connected two. Check both extensions for open-three potential.
 - **Transposition:** same shape as 云月. Moves below are transformed into this opening's coordinates. The board position is shifted, so re-verify edge-sensitive lines.
 
@@ -286,7 +285,7 @@ Source: derived from Yunyue (Cloud Moon) by rotation/reflection plus shift, unve
 ### D07 Jinxing (Golden Star) 金星
 
 - **Key:** B1 H8, W2 H9, B3 J8 (offset +2,+0). **Levels:** Hard.
-- **Reference evaluation (Renju):** sure Black win. High book priority for AI Black. As AI White on Hard, search deepest here; allow more time on moves 4–10.
+- **Article-reported evaluation (Renju, unverified):** sure Black win. Do not use as book priority until proven for the active rule profile. If encountered, search deeply on Hard.
 - **Shape:** B1–B3 form a jump two (one gap at I8). Score the gap and both ends.
 
 Source: article, unverified.
@@ -305,7 +304,7 @@ Source: article, unverified.
 ### D08 Songyue (Pine Moon) 松月
 
 - **Key:** B1 H8, W2 H9, B3 H7 (offset +0,-1). **Levels:** Hard.
-- **Reference evaluation (Renju):** slightly better for Black. Medium book priority for AI Black; AI White defends first and looks for counter-threats.
+- **Article-reported evaluation (Renju, unverified):** slightly better for Black. Do not use as book priority until verified; AI White searches for counter-threats.
 - **Shape:** B1–B3 form a connected two. Check both extensions for open-three potential.
 - **Symmetry:** the 3-stone position mirrors onto itself. Store one side and match mirrored W4 moves (J8↔F8, I10↔G10).
 
@@ -325,7 +324,7 @@ Source: article, unverified.
 ### D09 Qiuyue (Hill Moon) 丘月
 
 - **Key:** B1 H8, W2 H9, B3 I7 (offset +1,-1). **Levels:** Hard.
-- **Reference evaluation (Renju):** slightly better for Black. Medium book priority for AI Black; AI White defends first and looks for counter-threats.
+- **Article-reported evaluation (Renju, unverified):** slightly better for Black. Do not use as book priority until verified; AI White searches for counter-threats.
 - **Shape:** B1–B3 form a connected two. Check both extensions for open-three potential.
 - **Data:** the article gives no continuations.
 - **AI as Black:** after B3, run normal search for B5. **AI as White:** search W4 normally.
@@ -334,7 +333,7 @@ Source: article, unverified.
 ### D10 Xinyue (New Moon) 新月
 
 - **Key:** B1 H8, W2 H9, B3 J7 (offset +2,-1). **Levels:** Hard.
-- **Reference evaluation (Renju):** Black advantage. Medium book priority for AI Black; AI White defends first and looks for counter-threats.
+- **Article-reported evaluation (Renju, unverified):** Black advantage. Do not use as book priority until verified; AI White searches for counter-threats.
 - **Shape:** B1 and B3 share no line. Build through shared intersections; no immediate two.
 
 Source: article, unverified.
@@ -353,7 +352,7 @@ Source: article, unverified.
 ### D11 Ruixing (Lucky Star) 瑞星
 
 - **Key:** B1 H8, W2 H9, B3 H6 (offset +0,-2). **Levels:** Hard.
-- **Reference evaluation (Renju):** mostly equal, slightly better for Black. Medium book priority for AI Black; AI White defends first and looks for counter-threats.
+- **Article-reported evaluation (Renju, unverified):** mostly equal, slightly better for Black. Do not use as book priority until verified; AI White searches for counter-threats.
 - **Shape:** B1–B3 form a jump two (one gap at H7). Score the gap and both ends.
 - **Symmetry:** the 3-stone position mirrors onto itself. Store one side and match mirrored W4 moves (I10↔G10, I7↔G7, J7↔F7).
 
@@ -373,7 +372,7 @@ Source: article, unverified.
 ### D12 Shanyue (Mountain Moon) 山月
 
 - **Key:** B1 H8, W2 H9, B3 I6 (offset +1,-2). **Levels:** Hard.
-- **Reference evaluation (Renju):** Black advantage. Medium book priority for AI Black; AI White defends first and looks for counter-threats.
+- **Article-reported evaluation (Renju, unverified):** Black advantage. Do not use as book priority until verified; AI White searches for counter-threats.
 - **Shape:** B1 and B3 share no line. Build through shared intersections; no immediate two.
 
 Source: article, unverified.
@@ -392,7 +391,7 @@ Source: article, unverified.
 ### D13 Youxing (Wandering Star) 游星
 
 - **Key:** B1 H8, W2 H9, B3 J6 (offset +2,-2). **Levels:** Hard.
-- **Reference evaluation (Renju):** sure White win. AI Black avoids this B3 under Renju. If the player picks it, AI White runs VCF/VCT from move 4.
+- **Article-reported evaluation (Renju, unverified):** sure White win. AI Black must not avoid this B3 based on this claim until it is verified. If the player picks it, AI White searches VCF/VCT from move 4.
 - **Shape:** B1–B3 form a jump two (one gap at I7). Score the gap and both ends.
 - **Data:** missing from the article (name and point taken from standard renju naming).
 - **AI as Black:** after B3, run normal search for B5. **AI as White:** search W4 normally.
@@ -404,7 +403,7 @@ Source: article, unverified.
 ### I01 Changxing (Long Star) 长星
 
 - **Key:** B1 H8, W2 I9, B3 J10 (offset +2,+2). **Levels:** Hard.
-- **Reference evaluation (Renju):** mostly equal, slightly better for White. Treat as contested: no forced line assumed; AI White may favour counter-attack.
+- **Article-reported evaluation (Renju, unverified):** mostly equal, slightly better for White. Treat as contested; no forced line is assumed and AI White may favour a counter-attack.
 - **Shape:** B1–B3 are collinear but W2 sits between them, so that line is dead. Do not score it.
 - **Symmetry:** the 3-stone position mirrors onto itself. Store one side and match mirrored W4 moves (H10↔J8, H9↔I8, I7↔G9, H11↔K8).
 
@@ -424,7 +423,7 @@ Source: article, unverified.
 ### I02 Xiayue (Gorge Moon) 峡月
 
 - **Key:** B1 H8, W2 I9, B3 J9 (offset +2,+1). **Levels:** Hard.
-- **Reference evaluation (Renju):** sure Black win. High book priority for AI Black. As AI White on Hard, search deepest here; allow more time on moves 4–10.
+- **Article-reported evaluation (Renju, unverified):** sure Black win. Do not use as book priority until proven for the active rule profile. If encountered, search deeply on Hard.
 - **Shape:** B1 and B3 share no line. Build through shared intersections; no immediate two.
 
 Source: article, unverified.
@@ -443,7 +442,7 @@ Source: article, unverified.
 ### I03 Hengxing (Fixed Star) 恒星
 
 - **Key:** B1 H8, W2 I9, B3 J8 (offset +2,+0). **Levels:** Hard.
-- **Reference evaluation (Renju):** sure Black win. High book priority for AI Black. As AI White on Hard, search deepest here; allow more time on moves 4–10.
+- **Article-reported evaluation (Renju, unverified):** sure Black win. Do not use as book priority until proven for the active rule profile. If encountered, search deeply on Hard.
 - **Shape:** B1–B3 form a jump two (one gap at I8). Score the gap and both ends.
 
 Source: article, unverified.
@@ -462,7 +461,7 @@ Source: article, unverified.
 ### I04 Shuiyue (Water Moon) 水月
 
 - **Key:** B1 H8, W2 I9, B3 J7 (offset +2,-1). **Levels:** Hard.
-- **Reference evaluation (Renju):** sure Black win. High book priority for AI Black. As AI White on Hard, search deepest here; allow more time on moves 4–10.
+- **Article-reported evaluation (Renju, unverified):** sure Black win. Do not use as book priority until proven for the active rule profile. If encountered, search deeply on Hard.
 - **Shape:** B1 and B3 share no line. Build through shared intersections; no immediate two.
 
 Source: article, unverified.
@@ -481,7 +480,7 @@ Source: article, unverified.
 ### I05 Liuxing (Meteor) 流星
 
 - **Key:** B1 H8, W2 I9, B3 J6 (offset +2,-2). **Levels:** Hard.
-- **Reference evaluation (Renju):** slightly better for White. Treat as contested: no forced line assumed; AI White may favour counter-attack.
+- **Article-reported evaluation (Renju, unverified):** slightly better for White. Treat as contested; no forced line is assumed and AI White may favour a counter-attack.
 - **Shape:** B1–B3 form a jump two (one gap at I7). Score the gap and both ends.
 
 Source: article, unverified.
@@ -500,7 +499,7 @@ Source: article, unverified.
 ### I06 Yunyue (Cloud Moon) 云月
 
 - **Key:** B1 H8, W2 I9, B3 I8 (offset +1,+0). **Levels:** Hard.
-- **Reference evaluation (Renju):** sure Black win. High book priority for AI Black. As AI White on Hard, search deepest here; allow more time on moves 4–10.
+- **Article-reported evaluation (Renju, unverified):** sure Black win. Do not use as book priority until proven for the active rule profile. If encountered, search deeply on Hard.
 - **Shape:** B1–B3 form a connected two. Check both extensions for open-three potential.
 
 Source: article, unverified.
@@ -519,7 +518,7 @@ Source: article, unverified.
 ### I07 Puyue (Shore Moon) 浦月
 
 - **Key:** B1 H8, W2 I9, B3 I7 (offset +1,-1). **Levels:** Normal, Hard.
-- **Reference evaluation (Renju):** sure Black win. High book priority for AI Black. As AI White on Hard, search deepest here; allow more time on moves 4–10.
+- **Article-reported evaluation (Renju, unverified):** sure Black win. Do not use as book priority until proven for the active rule profile. If encountered, search deeply on Hard.
 - **Shape:** B1–B3 form a connected two. Check both extensions for open-three potential.
 
 Source: article, unverified.
@@ -538,7 +537,7 @@ Source: article, unverified.
 ### I08 Lanyue (Mist Moon) 岚月
 
 - **Key:** B1 H8, W2 I9, B3 I6 (offset +1,-2). **Levels:** Hard.
-- **Reference evaluation (Renju):** sure Black win. High book priority for AI Black. As AI White on Hard, search deepest here; allow more time on moves 4–10.
+- **Article-reported evaluation (Renju, unverified):** sure Black win. Do not use as book priority until proven for the active rule profile. If encountered, search deeply on Hard.
 - **Shape:** B1 and B3 share no line. Build through shared intersections; no immediate two.
 
 Source: article, unverified.
@@ -557,7 +556,7 @@ Source: article, unverified.
 ### I09 Yinyue (Silver Moon) 银月
 
 - **Key:** B1 H8, W2 I9, B3 H7 (offset +0,-1). **Levels:** Hard.
-- **Reference evaluation (Renju):** Black advantage. Medium book priority for AI Black; AI White defends first and looks for counter-threats.
+- **Article-reported evaluation (Renju, unverified):** Black advantage. Do not use as book priority until verified; AI White searches for counter-threats.
 - **Shape:** B1–B3 form a connected two. Check both extensions for open-three potential.
 
 Source: article, unverified.
@@ -576,7 +575,7 @@ Source: article, unverified.
 ### I10 Mingxing (Bright Star) 明星
 
 - **Key:** B1 H8, W2 I9, B3 H6 (offset +0,-2). **Levels:** Hard.
-- **Reference evaluation (Renju):** sure Black win. High book priority for AI Black. As AI White on Hard, search deepest here; allow more time on moves 4–10.
+- **Article-reported evaluation (Renju, unverified):** sure Black win. Do not use as book priority until proven for the active rule profile. If encountered, search deeply on Hard.
 - **Shape:** B1–B3 form a jump two (one gap at H7). Score the gap and both ends.
 
 Source: article, unverified.
@@ -595,7 +594,7 @@ Source: article, unverified.
 ### I11 Xieyue (Slant Moon) 斜月
 
 - **Key:** B1 H8, W2 I9, B3 G7 (offset -1,-1). **Levels:** Hard.
-- **Reference evaluation (Renju):** slightly better for Black. Medium book priority for AI Black; AI White defends first and looks for counter-threats.
+- **Article-reported evaluation (Renju, unverified):** slightly better for Black. Do not use as book priority until verified; AI White searches for counter-threats.
 - **Shape:** B1–B3 form a connected two. Check both extensions for open-three potential.
 - **Symmetry:** the 3-stone position mirrors onto itself. Store one side and match mirrored W4 moves (H9↔I8, I10↔J9, G9↔I7, G8↔H7).
 
@@ -615,7 +614,7 @@ Source: article, unverified.
 ### I12 Mingyue (Famous Moon) 名月
 
 - **Key:** B1 H8, W2 I9, B3 G6 (offset -1,-2). **Levels:** Hard.
-- **Reference evaluation (Renju):** Black advantage. Medium book priority for AI Black; AI White defends first and looks for counter-threats.
+- **Article-reported evaluation (Renju, unverified):** Black advantage. Do not use as book priority until verified; AI White searches for counter-threats.
 - **Shape:** B1 and B3 share no line. Build through shared intersections; no immediate two.
 
 Source: article, unverified.
@@ -634,7 +633,7 @@ Source: article, unverified.
 ### I13 Huixing (Comet) 彗星
 
 - **Key:** B1 H8, W2 I9, B3 F6 (offset -2,-2). **Levels:** Hard.
-- **Reference evaluation (Renju):** sure White win. AI Black avoids this B3 under Renju. If the player picks it, AI White runs VCF/VCT from move 4.
+- **Article-reported evaluation (Renju, unverified):** sure White win. AI Black must not avoid this B3 based on this claim until it is verified. If the player picks it, AI White searches VCF/VCT from move 4.
 - **Shape:** B1–B3 form a jump two (one gap at G7). Score the gap and both ends.
 - **Symmetry:** the 3-stone position mirrors onto itself. Store one side and match mirrored W4 moves (none needed).
 - **Data:** missing from the article (name and point taken from standard renju naming).
