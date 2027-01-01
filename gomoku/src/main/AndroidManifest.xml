@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Theme.Aircraft.Common resolves from :app at merge time. -->
+    <application>
+        <activity
+            android:name=".gui.GomokuHistoryActivity"
+            android:exported="false"
+            android:label="@string/gomoku_records_title"
+            android:theme="@style/Theme.Aircraft.Common" />
+        <activity
+            android:name=".gui.GomokuActivity"
+            android:exported="false"
+            android:label="@string/gomoku_title"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:theme="@style/Theme.Aircraft.Common" />
+    </application>
+
+</manifest>

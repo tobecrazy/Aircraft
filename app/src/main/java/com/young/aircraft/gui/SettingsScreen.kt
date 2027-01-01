@@ -74,6 +74,7 @@ enum class SettingsDestination {
     QR_CODE_TOOL,
     ON_DEVICE_AI_MODEL,
     FLASHLIGHT,
+    GOMOKU,
     LANGUAGE,
     ABOUT_AIRCRAFT,
     ABOUT_ME,
@@ -190,6 +191,11 @@ fun SettingsScreen(
                     title = stringResource(FoundationR.string.flashlight_title),
                     summary = stringResource(FoundationR.string.flashlight_summary),
                     onClick = { onNavigate(SettingsDestination.FLASHLIGHT) }
+                )
+                NavRow(
+                    title = stringResource(FoundationR.string.gomoku_title),
+                    summary = stringResource(FoundationR.string.gomoku_summary),
+                    onClick = { onNavigate(SettingsDestination.GOMOKU) }
                 )
                 NavRow(
                     title = stringResource(FoundationR.string.clear_cache_title),

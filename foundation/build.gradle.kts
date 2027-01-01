@@ -14,7 +14,7 @@ android {
 registerLogCheck("checkFoundationLogUsage", "/AppLog.kt", "Only AppLog in :foundation may use android.util.Log")
 registerStringUsageCheck(
     "checkFoundationStringUsage",
-    listOf("src", "../app/src", "../developtools/src", "../ondeviceai/src", "../NFCTools/src", "../richtexteditor/src"),
+    listOf("src", "../app/src", "../developtools/src", "../ondeviceai/src", "../NFCTools/src", "../richtexteditor/src", "../gomoku/src"),
 )
 
 dependencies {

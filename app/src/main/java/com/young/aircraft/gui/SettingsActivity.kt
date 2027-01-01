@@ -22,6 +22,7 @@ import com.young.developtools.gui.DevelopSettingsActivity
 import com.young.ondeviceai.gui.OnDeviceAiSettingsActivity
 import com.young.developtools.gui.FlashlightActivity
 import com.young.developtools.gui.QRCodeToolActivity
+import com.young.gomoku.gui.GomokuActivity
 import com.young.aircraft.utils.BitmapUtils
 import com.young.aircraft.utils.CrashReporter
 import com.young.aircraft.viewmodel.SettingsViewModel
@@ -64,6 +65,7 @@ class SettingsActivity : BaseAircraftActivity() {
             SettingsDestination.QR_CODE_TOOL -> QRCodeToolActivity::class.java
             SettingsDestination.ON_DEVICE_AI_MODEL -> OnDeviceAiSettingsActivity::class.java
             SettingsDestination.FLASHLIGHT -> FlashlightActivity::class.java
+            SettingsDestination.GOMOKU -> GomokuActivity::class.java
             SettingsDestination.LANGUAGE -> LanguageSettingsActivity::class.java
             SettingsDestination.ABOUT_AIRCRAFT -> AboutAircraftActivity::class.java
             SettingsDestination.ABOUT_ME -> AboutMeActivity::class.java

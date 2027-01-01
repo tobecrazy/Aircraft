@@ -20,4 +20,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Aircraft"
-include(":app", ":foundation", ":richtexteditor", ":supperbanner", ":developtools", ":ondeviceai", ":NFCTools")
+include(":app", ":foundation", ":richtexteditor", ":supperbanner", ":developtools", ":ondeviceai", ":NFCTools", ":gomoku")
