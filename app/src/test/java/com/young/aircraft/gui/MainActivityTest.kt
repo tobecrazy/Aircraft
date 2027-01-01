@@ -23,6 +23,7 @@ import com.young.aircraft.data.SettingsRepository
 import com.young.aircraft.providers.DatabaseProvider
 import com.young.aircraft.ui.GameCoreView
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -80,6 +81,15 @@ class MainActivityTest {
 
     private fun skipNodeCount(): Int =
         composeRule.onAllNodesWithTag("tutorial_video_skip").fetchSemanticsNodes().size
+
+    @Test
+    fun `lunar festival dates match only their non leap month days`() {
+        assertEquals(ChineseFestival.SPRING_FESTIVAL, chineseFestivalForLunarDate(0, 1, false))
+        assertEquals(ChineseFestival.DRAGON_BOAT, chineseFestivalForLunarDate(4, 5, false))
+        assertEquals(ChineseFestival.MID_AUTUMN, chineseFestivalForLunarDate(7, 15, false))
+        assertEquals(null, chineseFestivalForLunarDate(4, 5, true))
+        assertEquals(null, chineseFestivalForLunarDate(7, 14, false))
+    }
 
     @Test
     fun `pause button shows overlay and resume hides it`() {

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="4480" viewBox="0 0 1400 4480" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="4660" viewBox="0 0 1400 4660" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" style="stop-color:#f8f9fc"/>
@@ -1440,5 +1440,15 @@
 
   <text x="40" y="4395" fill="#115e59" font-size="9" font-weight="700">Safety rule</text>
   <text x="40" y="4413" fill="#475569" font-size="8.5">Decoded QR text never opens links or launches intents; the QR turn carries no skills, tools or device-action fallbacks, and blank-prompt QR turns are saved.</text>
+  <!-- SYNC BAND 2027-01-01: seasonal greeting startup flow; module and screen-file counts unchanged. -->
+  <g transform="translate(40, 4450)">
+    <rect width="1320" height="170" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.2"/>
+    <text x="660" y="24" text-anchor="middle" fill="#9a3412" font-size="12" font-weight="700">SYNC BAND · 2027-01-01 · Lunar festival startup flow</text>
+    <text x="20" y="52" fill="#334155" font-size="10">MainActivity checks Android ChineseCalendar for lunar 1/1, 5/5 and 8/15 (non-leap months).</text>
+    <text x="20" y="76" fill="#334155" font-size="10">After the story guide (or tutorial when story is disabled), a festival-specific greeting holds play for 5 seconds.</text>
+    <text x="20" y="100" fill="#334155" font-size="10">System interruption and pause-overlay actions preserve the greeting and game hold.</text>
+    <line x1="12" y1="116" x2="1308" y2="116" stroke="#cbd5e1" stroke-width="0.7"/>
+    <text x="20" y="140" fill="#64748b" font-size="9">Release 1.8.2 · no module, Activity or screen-file count changes.</text>
+  </g>
 </svg>
 

@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 
 
+## [1.8.2] - 2027-01-01
+
+### Added
+- Lunar New Year, Dragon Boat Festival and Mid-Autumn Festival greetings on the game screen, shown for five seconds after the story guide
+
+### Fixed
+- Festival greetings remain in the startup flow when the story guide is interrupted or the pause overlay is used
+
+### Changed
+- Version bump `1.8.1` → `1.8.2` (`versionCode` 48 → 49)
+
 ## [1.8.1] - 2026-12-26
 
 ### Added

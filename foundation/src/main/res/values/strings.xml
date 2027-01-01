@@ -1071,4 +1071,10 @@ Installed browsers:
     <string name="story_8">You breach the flagship; your wingman is inside.</string>
     <string name="story_9">The core can end their weapon net, exposing you.</string>
     <string name="story_10">Night Owl’s final shield falls; dawn breaks free.</string>
+    <string name="festival_spring_title">Lunar New Year</string>
+    <string name="festival_spring_blessing">May the new year bring you good fortune and a safe flight!</string>
+    <string name="festival_dragon_boat_title">Dragon Boat Festival</string>
+    <string name="festival_dragon_boat_blessing">May your courage race ahead like a dragon boat, and may peace stay with you!</string>
+    <string name="festival_mid_autumn_title">Mid-Autumn Festival</string>
+    <string name="festival_mid_autumn_blessing">May the full moon bring reunion, and may your journey be bright and smooth!</string>
 </resources>

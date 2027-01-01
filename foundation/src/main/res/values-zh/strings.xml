@@ -1071,4 +1071,10 @@ UA：%5$s
     <string name="story_8">你穿过火网才发现核心是诱饵，队友被困主舰。</string>
     <string name="story_9">救出队友后，他交出真核心：它能关闭全球武器网。</string>
     <string name="story_10">夜枭启动最后防线；你们联手摧毁系统，天空重归自由。</string>
+    <string name="festival_spring_title">春节</string>
+    <string name="festival_spring_blessing">新春快乐，愿你新岁顺遂、平安启航！</string>
+    <string name="festival_dragon_boat_title">端午节</string>
+    <string name="festival_dragon_boat_blessing">端午安康，愿你如龙舟破浪前行，勇往直前！</string>
+    <string name="festival_mid_autumn_title">中秋节</string>
+    <string name="festival_mid_autumn_blessing">中秋团圆，愿明月照亮归途，所行皆顺！</string>
 </resources>

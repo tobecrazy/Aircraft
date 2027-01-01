@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.os.Bundle
 import android.os.IBinder
+import android.icu.util.ChineseCalendar
 import com.young.aircraft.utils.CrashReporter
 import android.view.Window
 import android.view.WindowInsets
@@ -95,6 +96,7 @@ import com.young.aircraft.viewmodel.GameViewModel
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 
 /**
@@ -117,6 +119,7 @@ class MainActivity : AppCompatActivity() {
     private var showTutorialVideo by mutableStateOf(false)
     private var tutorialVideoFinished = false
     private var showStoryIntro by mutableStateOf(false)
+    private var festivalGreeting by mutableStateOf<ChineseFestival?>(null)
     private var storyLevel by mutableIntStateOf(1)
     private var storyEnabled = false
 
@@ -179,6 +182,9 @@ class MainActivity : AppCompatActivity() {
             storyLevel = startLevel.coerceIn(1, GameCoreView.MAX_LEVEL)
             showStoryIntro = true
             coreView.pauseGame()
+        } else {
+            festivalGreeting = todayChineseFestival()
+            if (festivalGreeting != null) coreView.pauseGame()
         }
         val difficultyLabel = when (viewModel.getDifficulty()) {
             GameDifficulty.EASY -> getString(FoundationR.string.difficulty_easy)
@@ -232,6 +238,9 @@ class MainActivity : AppCompatActivity() {
                         modifier = Modifier.fillMaxSize()
                     ) {
                         StoryLevelIntro(level = storyLevel, onFinished = ::finishStoryIntro)
+                    }
+                    festivalGreeting?.let { festival ->
+                        FestivalGreeting(festival, onFinished = ::finishFestivalGreeting)
                     }
                 }
             }
@@ -340,7 +349,7 @@ class MainActivity : AppCompatActivity() {
     private fun hidePauseOverlay(shouldResumeGame: Boolean = true) {
         if (!hudState.paused) return
         hudState.paused = false
-        if (shouldResumeGame) {
+        if (shouldResumeGame && festivalGreeting == null) {
             coreView.resumeGame()
         }
     }
@@ -412,13 +421,24 @@ class MainActivity : AppCompatActivity() {
             storyLevel = coreView.level.coerceIn(1, GameCoreView.MAX_LEVEL)
             showStoryIntro = true
         } else if (!hudState.paused) {
-            coreView.resumeGameAfterOverlay()
+            showFestivalGreetingOrResume()
         }
     }
 
     private fun finishStoryIntro() {
         if (!showStoryIntro) return
         showStoryIntro = false
+        showFestivalGreetingOrResume()
+    }
+
+    private fun showFestivalGreetingOrResume() {
+        festivalGreeting = todayChineseFestival()
+        if (festivalGreeting == null && !hudState.paused) coreView.resumeGameAfterOverlay()
+    }
+
+    private fun finishFestivalGreeting() {
+        if (festivalGreeting == null) return
+        festivalGreeting = null
         if (!hudState.paused) coreView.resumeGameAfterOverlay()
     }
 
@@ -561,6 +581,63 @@ class MainActivity : AppCompatActivity() {
 
 }
 
+internal enum class ChineseFestival(val month: Int, val day: Int) {
+    SPRING_FESTIVAL(0, 1),
+    DRAGON_BOAT(4, 5),
+    MID_AUTUMN(7, 15)
+}
+
+internal fun chineseFestivalForLunarDate(month: Int, day: Int, isLeapMonth: Boolean): ChineseFestival? =
+    if (isLeapMonth) null else ChineseFestival.entries.firstOrNull { it.month == month && it.day == day }
+
+private fun todayChineseFestival(): ChineseFestival? = ChineseCalendar().run {
+    timeInMillis = System.currentTimeMillis()
+    chineseFestivalForLunarDate(get(ChineseCalendar.MONTH), get(ChineseCalendar.DAY_OF_MONTH), get(ChineseCalendar.IS_LEAP_MONTH) == 1)
+}
+
+@Composable
+private fun FestivalGreeting(festival: ChineseFestival, onFinished: () -> Unit) {
+    val (title, blessing, symbol, accent, background) = when (festival) {
+        ChineseFestival.SPRING_FESTIVAL -> FestivalGreetingStyle(
+            FoundationR.string.festival_spring_title, FoundationR.string.festival_spring_blessing,
+            "🏮", Color(0xFFFFD45C), Color(0xFF54120D)
+        )
+        ChineseFestival.DRAGON_BOAT -> FestivalGreetingStyle(
+            FoundationR.string.festival_dragon_boat_title, FoundationR.string.festival_dragon_boat_blessing,
+            "🐉", Color(0xFF7DE5D1), Color(0xFF073B40)
+        )
+        ChineseFestival.MID_AUTUMN -> FestivalGreetingStyle(
+            FoundationR.string.festival_mid_autumn_title, FoundationR.string.festival_mid_autumn_blessing,
+            "🌕", Color(0xFFFFD986), Color(0xFF17274D)
+        )
+    }
+    LaunchedEffect(festival) {
+        delay(5_000.milliseconds)
+        onFinished()
+    }
+    Box(Modifier.fillMaxSize().background(Color(0xE8000209)), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.fillMaxWidth(0.88f).background(background, RoundedCornerShape(18.dp))
+                .border(2.dp, accent, RoundedCornerShape(18.dp)).padding(horizontal = 24.dp, vertical = 26.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(symbol, fontSize = 48.sp)
+            Text(stringResource(title), Modifier.padding(top = 12.dp), color = accent, fontSize = 23.sp,
+                fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center)
+            Text(stringResource(blessing), Modifier.padding(top = 16.dp), color = Color.White, fontSize = 18.sp,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 28.sp)
+        }
+    }
+}
+
+private data class FestivalGreetingStyle(
+    val title: Int,
+    val blessing: Int,
+    val symbol: String,
+    val accent: Color,
+    val background: Color
+)
+
 @Composable
 private fun StoryLevelIntro(level: Int, onFinished: () -> Unit) {
     val story = stringResource(
@@ -581,9 +658,9 @@ private fun StoryLevelIntro(level: Int, onFinished: () -> Unit) {
     LaunchedEffect(level) {
         while (shownCharacters < story.length) {
             shownCharacters++
-            delay(72)
+            delay(72.milliseconds)
         }
-        delay(1_300)
+        delay(1_300.milliseconds)
         onFinished()
     }
     Box(
