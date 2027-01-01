@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "本地 AI 聊天工具调用时序",
+    "output": "docs/ai-chat-tool-call.html",
+    "viewBox": [
+      1600,
+      640
+    ],
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "views": [
+      {
+        "id": "prepare-skills",
+        "label": "准备技能与工具",
+        "focus": [
+          "user",
+          "chatUi",
+          "vm",
+          "skills"
+        ],
+        "note": "发送消息后，ViewModel 过滤已启用技能并把 SKILL.md 指令合并进系统提示。"
+      },
+      {
+        "id": "auto-tool-call",
+        "label": "自动工具调用",
+        "focus": [
+          "vm",
+          "reader",
+          "tool"
+        ],
+        "note": "LiteRT-LM 在同一个回合内调用 ToolSet 并回填结果。"
+      },
+      {
+        "id": "fallback-host",
+        "label": "兜底与宿主桥接",
+        "focus": [
+          "vm",
+          "host",
+          "chatUi"
+        ],
+        "note": "模型未调用工具时走确定性兜底，手电筒控制经 OnDeviceAiHost 交给宿主。"
+      }
+    ]
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "用户",
+      "sublabel": "输入文本或图片"
+    },
+    {
+      "id": "chatUi",
+      "type": "frontend",
+      "label": "聊天界面",
+      "sublabel": "OnDeviceAiChatActivity"
+    },
+    {
+      "id": "vm",
+      "type": "backend",
+      "label": "Chat ViewModel",
+      "sublabel": "OnDeviceAiChatViewModel"
+    },
+    {
+      "id": "skills",
+      "type": "backend",
+      "label": "SkillRegistry",
+      "sublabel": "QRCode / Flashlight"
+    },
+    {
+      "id": "reader",
+      "type": "backend",
+      "label": "模型阅读器",
+      "sublabel": "GemmaOnDeviceReader"
+    },
+    {
+      "id": "tool",
+      "type": "backend",
+      "label": "ToolSet",
+      "sublabel": "generateQrCode / setFlashlight"
+    },
+    {
+      "id": "host",
+      "type": "external",
+      "label": "宿主应用",
+      "sublabel": "OnDeviceAiHost"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 295,
+      "label": "准备技能与工具"
+    },
+    {
+      "from": 305,
+      "to": 495,
+      "label": "模型推理与工具调用"
+    },
+    {
+      "from": 505,
+      "to": 595,
+      "label": "回传与兜底"
+    }
+  ],
+  "messages": [
+    {
+      "id": "send-prompt",
+      "from": "user",
+      "to": "chatUi",
+      "y": 185,
+      "label": "发送消息（可带图片）",
+      "variant": "default"
+    },
+    {
+      "id": "send-vm",
+      "from": "chatUi",
+      "to": "vm",
+      "y": 216,
+      "label": "send()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "collect-skills",
+      "from": "vm",
+      "to": "skills",
+      "y": 247,
+      "label": "筛选启用技能 + buildTools(sink)",
+      "variant": "default"
+    },
+    {
+      "id": "skill-prompt",
+      "from": "skills",
+      "to": "vm",
+      "y": 278,
+      "label": "systemPrompt + ToolProvider 列表",
+      "variant": "return"
+    },
+    {
+      "id": "chat-call",
+      "from": "vm",
+      "to": "reader",
+      "y": 311,
+      "label": "chat(..., tools = ChatToolset)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "tool-invoke",
+      "from": "reader",
+      "to": "tool",
+      "y": 344,
+      "label": "automaticToolCalling: generateQrCode()",
+      "variant": "default"
+    },
+    {
+      "id": "sink-event",
+      "from": "tool",
+      "to": "vm",
+      "y": 377,
+      "label": "sink.onQrCode(content)",
+      "variant": "return"
+    },
+    {
+      "id": "tool-result",
+      "from": "tool",
+      "to": "reader",
+      "y": 410,
+      "label": "success / error: ...",
+      "variant": "return"
+    },
+    {
+      "id": "stream-delta",
+      "from": "reader",
+      "to": "vm",
+      "y": 444,
+      "label": "流式文本 delta",
+      "variant": "return"
+    },
+    {
+      "id": "fallback-host",
+      "from": "vm",
+      "to": "host",
+      "y": 478,
+      "label": "兜底：onFlashlight(enabled)",
+      "variant": "dashed"
+    },
+    {
+      "id": "host-result",
+      "from": "host",
+      "to": "vm",
+      "y": 510,
+      "label": "success / error",
+      "variant": "return"
+    },
+    {
+      "id": "render-bubble",
+      "from": "vm",
+      "to": "chatUi",
+      "y": 542,
+      "label": "渲染气泡并保存会话",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "chatUi",
+      "from": 208,
+      "to": 555,
+      "type": "frontend"
+    },
+    {
+      "participant": "vm",
+      "from": 216,
+      "to": 552,
+      "type": "backend"
+    },
+    {
+      "participant": "skills",
+      "from": 242,
+      "to": 283,
+      "type": "backend"
+    },
+    {
+      "participant": "reader",
+      "from": 306,
+      "to": 450,
+      "type": "backend"
+    },
+    {
+      "participant": "tool",
+      "from": 339,
+      "to": 415,
+      "type": "backend"
+    },
+    {
+      "participant": "host",
+      "from": 472,
+      "to": 516,
+      "type": "external"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "主路径",
+      "items": [
+        "ViewModel 只收集已启用且受支持的技能",
+        "技能把 SKILL.md 指令并入系统提示并暴露 ToolProvider",
+        "LiteRT-LM 在同一回合内执行工具并继续生成回复"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "安全边界",
+      "items": [
+        "附件含解码二维码时本回合禁用技能和工具",
+        "二维码只以文本载荷经 SkillEventSink 回传",
+        "提示与回复不写日志，仅记录长度与工具名"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "兜底与宿主桥接",
+      "items": [
+        "模型未调用工具时按显式指令匹配触发兜底",
+        "手电筒经 OnDeviceAiHost 交给宿主 FlashlightService",
+        "工具结果 success / error 由模型转述给用户"
+      ]
+    }
+  ]
+}
