@@ -215,21 +215,36 @@ private fun Activity.pollClick(
     }
 }
 
-/** Types [value] into the field carrying [tag]; false when absent or read-only. */
-internal fun Activity.setText(tag: String, value: String): Boolean {
-    var typed = false
-    runCatching {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val root = window.decorView.findSemanticsOwner()?.rootSemanticsNode ?: return@runOnMainSync
-            val target = findAllNodes(root).firstOrNull {
-                it.config.getOrNull(SemanticsProperties.TestTag) == tag
-            } ?: return@runOnMainSync
-            val action = target.config.getOrNull(SemanticsActions.SetText)?.action ?: return@runOnMainSync
-            action(AnnotatedString(value))
-            typed = true
+/**
+ * Types [value] into the field carrying [tag]; false when absent or read-only.
+ *
+ * Polls rather than trying once for the same reason as [clickTag]: the test
+ * types as soon as its activity is RESUMED, while the semantics tree only
+ * exists after the first Compose frame lands. A software-rendered CI emulator
+ * needs seconds for that frame, so a single attempt fails there while passing
+ * on a fast device.
+ */
+internal fun Activity.setText(tag: String, value: String, timeoutMs: Long = 10_000): Boolean {
+    val deadline = SystemClock.elapsedRealtime() + timeoutMs
+    while (true) {
+        var typed = false
+        runCatching {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                val root = window.decorView.findSemanticsOwner()?.rootSemanticsNode
+                    ?: return@runOnMainSync
+                val target = findAllNodes(root).firstOrNull {
+                    it.config.getOrNull(SemanticsProperties.TestTag) == tag
+                } ?: return@runOnMainSync
+                val action = target.config.getOrNull(SemanticsActions.SetText)?.action
+                    ?: return@runOnMainSync
+                action(AnnotatedString(value))
+                typed = true
+            }
         }
+        if (typed) return true
+        if (SystemClock.elapsedRealtime() >= deadline) return false
+        Thread.sleep(100)
     }
-    return typed
 }
 
 /**
