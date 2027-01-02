@@ -117,6 +117,10 @@ internal object ImagePreprocessor {
     // Card detection runs on a downscaled copy; 480 px keeps a card edge accurate
     // to a few source pixels without the connected-component pass getting costly.
     private const val CARD_ANALYSIS_LONG_SIDE = 480
+    // Sampling grid for the blank-image guard; any channel spread above this
+    // range means there is something to recognize.
+    private const val CONTENT_SAMPLE_GRID = 64
+    private const val CONTENT_MIN_CHANNEL_RANGE = 12
     // A landscape card in a portrait live frame covers at most ~35% of it, and
     // ~8% when held at half the scan frame's width; 5% still leaves a still
     // about 1000 px across the card. False positives are left to edge support.
@@ -265,6 +269,46 @@ internal object ImagePreprocessor {
         val rectified: Boolean,
         val quad: CardQuad?,
     )
+
+    /**
+     * Whether [source] carries any visible variation. A uniform image (a
+     * covered lens or an accidental blank screenshot) cannot hold a card or its
+     * digits, so callers skip the expensive OCR sweep instead of running dozens
+     * of passes that can only come back empty.
+     */
+    internal fun hasVisualContent(source: Bitmap): Boolean {
+        if (source.width <= 0 || source.height <= 0) return false
+        val stepX = max(1, source.width / CONTENT_SAMPLE_GRID)
+        val stepY = max(1, source.height / CONTENT_SAMPLE_GRID)
+        var minR = 255
+        var maxR = 0
+        var minG = 255
+        var maxG = 0
+        var minB = 255
+        var maxB = 0
+        for (y in 0 until source.height step stepY) {
+            for (x in 0 until source.width step stepX) {
+                val color = source.getPixel(x, y)
+                val r = Color.red(color)
+                val g = Color.green(color)
+                val b = Color.blue(color)
+                if (r < minR) minR = r
+                if (r > maxR) maxR = r
+                if (g < minG) minG = g
+                if (g > maxG) maxG = g
+                if (b < minB) minB = b
+                if (b > maxB) maxB = b
+                if (
+                    maxR - minR > CONTENT_MIN_CHANNEL_RANGE ||
+                    maxG - minG > CONTENT_MIN_CHANNEL_RANGE ||
+                    maxB - minB > CONTENT_MIN_CHANNEL_RANGE
+                ) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
 
     /**
      * Estimates the card quadrilateral and warps it to a landscape image.

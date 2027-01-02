@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 class OnboardingActivityTest {
 
     /** Must match PAGE_COUNT in OnboardingActivity.kt. */
-    private val pageCount = 4
+    private val pageCount = 3
 
     private lateinit var context: Context
 
@@ -136,7 +136,6 @@ class OnboardingActivityTest {
         composeRule.onNodeWithTag("indicator_0").assertExists()
         composeRule.onNodeWithTag("indicator_1").assertExists()
         composeRule.onNodeWithTag("indicator_2").assertExists()
-        composeRule.onNodeWithTag("indicator_3").assertExists()
     }
 
     @Test

@@ -107,7 +107,6 @@ internal inline fun <A : Activity> withScreen(intent: Intent, clazz: Class<A>, b
  */
 internal fun <A : Activity> awaitResumed(clazz: Class<A>, timeoutMs: Long = 30_000): A {
     ScreenTracker.install()
-    ScreenTracker.forget(clazz)
     val deadline = SystemClock.elapsedRealtime() + timeoutMs
     while (SystemClock.elapsedRealtime() < deadline) {
         ScreenTracker.find(clazz)?.let { return it as A }

@@ -1,0 +1,120 @@
+1
+00:00:00,350 --> 00:00:04,510
+五子棋，人机对战，十五乘十五棋盘。
+Gomoku — human versus AI on a 15×15 board.
+
+2
+00:00:04,530 --> 00:00:06,910
+三十秒学会怎么玩。
+Learn how to play in 30 seconds.
+
+3
+00:00:07,817 --> 00:00:12,241
+打开设置，在支援与工具里找到五子棋。
+Open Settings and find Gomoku under Support and Tools.
+
+4
+00:00:12,261 --> 00:00:15,073
+点开就能进入人机对战。
+Tap it to enter human versus AI play.
+
+5
+00:00:15,983 --> 00:00:21,175
+先选规则模式：无禁手，五子或以上连珠即胜。
+First, pick a rule set: Free-style wins with five or more in a row.
+
+6
+00:00:21,195 --> 00:00:27,323
+连珠规则：黑棋必须恰好五连，长连、四四、三三禁手。
+In Renju, Black must make exactly five; overlines, double-fours and double-threes are forbidden.
+
+7
+00:00:27,343 --> 00:00:33,275
+难度分简单、普通、困难，越高 AI 越强，积分越高。
+Then pick a difficulty: Easy, Normal or Hard. Harder AI, bigger rewards.
+
+8
+00:00:34,183 --> 00:00:38,319
+选黑棋先手，或选白棋让 AI 先下。
+Choose Black or White. Black moves first; with White, the AI starts.
+
+9
+00:00:38,339 --> 00:00:43,555
+慢棋提醒、禁止悔棋、本地模型走棋，按需开关。
+Slow-move alerts, disable undo and local model moves can be toggled.
+
+10
+00:00:43,575 --> 00:00:46,747
+设置完成后，点开始对局。
+When you are ready, tap Start Game.
+
+11
+00:00:47,650 --> 00:00:51,930
+对局开始，黑棋先行，双方轮流落子。
+The game begins. Black moves first, then players take turns.
+
+12
+00:00:51,950 --> 00:00:56,278
+点击空交叉点落子，绿点标记最后一手。
+Tap any empty intersection to place a stone; a green dot marks the last move.
+
+13
+00:00:56,298 --> 00:01:00,766
+上方显示轮次、搜索信息和双方用时。
+Above the board you see the turn, search info and each side's time.
+
+14
+00:01:01,683 --> 00:01:05,891
+下方是悔棋、重开、认输和暂停。
+Below the board are Undo, Restart, Resign and Pause.
+
+15
+00:01:05,911 --> 00:01:10,095
+悔棋默认不限次数，也可在设置里禁止。
+Undo is unlimited by default, or you can disable it in Settings.
+
+16
+00:01:10,115 --> 00:01:14,775
+顶部实时显示规则、难度、总积分和用时。
+The top bar shows the rule, difficulty, total points and game time.
+
+17
+00:01:15,683 --> 00:01:18,523
+点暂停，计时会停止。
+Tap Pause and the clock stops.
+
+18
+00:01:18,543 --> 00:01:23,347
+可继续、重开或认输，认输前会再次确认。
+You can then resume, restart or resign; resigning asks for confirmation.
+
+19
+00:01:24,250 --> 00:01:28,842
+横、竖、斜任意方向，先连成五子即胜。
+Connect five in any direction — horizontal, vertical or diagonal — to win.
+
+20
+00:01:28,862 --> 00:01:32,398
+快速获胜有加分，悔棋会扣分。
+Fast wins earn bonus points; undos cost points.
+
+21
+00:01:32,418 --> 00:01:36,862
+不同难度，胜、平、负积分各不相同。
+Easy, Normal and Hard each score wins, draws and losses differently.
+
+22
+00:01:37,783 --> 00:01:42,327
+每局都会记入历史，最多保留最近三十局。
+Every game is saved to History, keeping the latest 30 records.
+
+23
+00:01:42,347 --> 00:01:47,367
+胜负、手数、悔棋和积分变化，一目了然。
+Results, move counts, undos and point changes at a glance.
+
+24
+00:01:48,283 --> 00:01:50,999
+现在，就开始对局吧。
+Now — start your game.
+
