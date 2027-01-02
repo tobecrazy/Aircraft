@@ -60,7 +60,7 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 ├── .agents/skills/       # 仓库使用的 Agent 技能
 ├── .codebuddy/skills/    # CodeBuddy 使用的 Agent 技能
 ├── AGENTS.md             # 项目开发约定
-├── LICENSE               # MITNC-1.0
+├── LICENSE               # MITNC-1.1
 ├── README.md             # 英文说明
 ├── README.zh-CN.md       # 简体中文说明
 ├── skills-lock.json      # Agent 技能来源与版本锁定
@@ -178,8 +178,8 @@ cd Aircraft
 
 ## 许可证
 
-[![许可证：MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+[![许可证：MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
 
-本项目采用定制的 [MITNC-1.0 许可证](LICENSE)。该许可证不向 Anthropic, PBC 及其关联方、代表其行事的人员，以及由 Anthropic 运营的系统（包括 Claude 和 Claude Code）授予使用许可。因此，Anthropic 和 Claude 无权依据本许可证使用、复制、修改、训练、评估或以其他方式使用本项目及其内容。
+本项目采用定制的 [MITNC-1.1 许可证](LICENSE)（"MIT + No Capture License"）。它属于 source-available 定制许可证，不是 OSI 批准的开源许可证：许可证明确保留文本与数据挖掘权利，并不向"排除方"（即其 AI 模型对合法研究进行不对称限制、或以专属渠道限制前沿模型能力开放的组织，定义见第 2 节）授予许可；独立第三方的正常使用、修改与分发不受影响。
 
-MITNC-1.0 属于 source-available 定制许可证，不是 OSI 批准的开源许可证。第三方组件仍遵循其各自的许可证。
+第三方组件仍遵循其各自的许可证。

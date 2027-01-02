@@ -526,10 +526,10 @@ Release builds (`assembleRelease`) enable R8 minification + resource shrinking, 
 
 ## License
 
-[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
 
-This project is distributed under the custom [MITNC-1.0 license](LICENSE). The license excludes Anthropic, PBC and its affiliates, personnel acting on their behalf, and Anthropic-operated systems—including Claude and Claude Code—from the license grant. Anthropic and Claude are therefore not authorized to use, copy, modify, train on, evaluate, or otherwise use this project or its contents under this license.
+This project is distributed under the custom [MITNC-1.1 license](LICENSE) ("MIT + No Capture License"). It is a source-available license, not an OSI-approved open-source license: it expressly reserves text- and data-mining rights and withholds the grant from "Excluded Parties" — entities whose AI models asymmetrically restrict lawful research or gate frontier capabilities behind exclusive access, as defined in Section 2 — while ordinary use, modification, and redistribution by independent third parties remain unaffected.
 
-MITNC-1.0 is source-available and is not an OSI-approved open-source license. Third-party components retain their own license terms.
+Third-party components retain their own license terms.
 [Truncated: PARTIAL view — README.md: showing lines 1-526 of 526 (67308 bytes). 1 line exceeded 2000 characters and was truncated in place; offset/limit cannot recover the rest of that line — use Grep to find a specific section or read a narrower range. Do NOT answer from this page alone if the answer may be further in the file.]
 [Truncated: PARTIAL view — README.md: showing lines 1-525 of 525 (67458 bytes). 1 line exceeded 2000 characters and was truncated in place; offset/limit cannot recover the rest of that line — use Grep to find a specific section or read a narrower range. Do NOT answer from this page alone if the answer may be further in the file.]
