@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.young.aircraft.data.GameDifficulty
-import com.young.aircraft.data.GameMode
 import com.young.aircraft.data.PlayerGameData
 import com.young.aircraft.data.PlayerGameDataDao
 import com.young.aircraft.providers.DatabaseProvider
@@ -24,58 +23,6 @@ class GameViewModel(
 
     fun getDifficulty(): GameDifficulty = settingsRepository.getDifficulty()
 
-    /**
-     * Saves puzzle-mode progress in one call. [puzzleProgressLevel] is the playable
-     * level to store (the next playable level after a won round), and [combatLevel]
-     * keeps combat-mode progression in sync: pass 1 when all puzzle levels are cleared.
-     */
-    suspend fun savePuzzleData(
-        puzzleProgressLevel: Int,
-        puzzleScore: Long,
-        totalKills: Int,
-        jetPlaneResId: Int,
-        jetPlaneIndex: Int,
-        combatLevel: Int = puzzleProgressLevel
-    ) = saveGameData(
-        level = combatLevel,
-        totalKills = totalKills,
-        puzzleScore = puzzleScore,
-        puzzleLevel = puzzleProgressLevel,
-        gameMode = GameMode.PUZZLE,
-        jetPlaneResId = jetPlaneResId,
-        jetPlaneIndex = jetPlaneIndex
-    )
-
-    suspend fun saveGameData(
-        level: Int,
-        totalKills: Int,
-        puzzleScore: Long,
-        puzzleLevel: Int,
-        gameMode: GameMode,
-        jetPlaneResId: Int,
-        jetPlaneIndex: Int,
-        playerName: String? = null
-    ) {
-        val score = calculateScore(totalKills)
-        val difficulty = settingsRepository.getDifficulty().persistedValue
-        dao.replaceForPlayer(
-            PlayerGameData(
-                playerId = playerId,
-                playerName = playerName,
-                level = level,
-                airBattleLevel = level,
-                puzzleLevel = puzzleLevel,
-                gameMode = gameMode.name,
-                score = score,
-                puzzleScore = puzzleScore,
-                totalKills = totalKills,
-                jetPlaneRes = jetPlaneResId,
-                jetPlaneIndex = jetPlaneIndex,
-                difficulty = difficulty
-            )
-        )
-    }
-
     suspend fun saveAirBattleData(
         level: Int,
         totalKills: Int,
@@ -83,15 +30,18 @@ class GameViewModel(
         jetPlaneIndex: Int,
         playerName: String? = null
     ) {
-        saveGameData(
-            level = level,
-            totalKills = totalKills,
-            puzzleScore = 0L,
-            puzzleLevel = 1,
-            gameMode = GameMode.AIR_BATTLE,
-            jetPlaneResId = jetPlaneResId,
-            jetPlaneIndex = jetPlaneIndex,
-            playerName = playerName
+        dao.replaceForPlayer(
+            PlayerGameData(
+                playerId = playerId,
+                playerName = playerName,
+                level = level,
+                airBattleLevel = level,
+                score = calculateScore(totalKills),
+                totalKills = totalKills,
+                jetPlaneRes = jetPlaneResId,
+                jetPlaneIndex = jetPlaneIndex,
+                difficulty = settingsRepository.getDifficulty().persistedValue
+            )
         )
     }
 

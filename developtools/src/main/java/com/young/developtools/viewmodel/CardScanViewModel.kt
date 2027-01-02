@@ -850,6 +850,18 @@ class CardScanViewModel(private val aiReader: CardAiReader? = null) : ViewModel(
         lastScanTrace = emptyList()
         viewModelScope.launch(Dispatchers.Default) {
             try {
+                if (ownedBitmap != null && !ImagePreprocessor.hasVisualContent(ownedBitmap)) {
+                    _uiState.update {
+                        it.copy(
+                            errorRes = if (cardType == CardType.BANK_CARD) {
+                                FoundationR.string.card_scan_no_card
+                            } else {
+                                FoundationR.string.card_scan_no_id
+                            },
+                        )
+                    }
+                    return@launch
+                }
                 when (cardType) {
                     CardType.BANK_CARD -> {
                         if (ownedBitmap == null) {

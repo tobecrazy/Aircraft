@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="4660" viewBox="0 0 1400 4660" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="4980" viewBox="0 0 1400 4980" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" style="stop-color:#f8f9fc"/>
@@ -60,7 +60,7 @@
   <rect x="20" y="12" width="1360" height="46" rx="8" fill="url(#g-title)" filter="url(#shadow)"/>
   <text x="700" y="42" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700" letter-spacing="1">AIRCRAFT — Project Architecture</text>
   <text x="1360" y="42" text-anchor="end" fill="#94a3b8" font-size="11">Android 2D Vertical Shooter · Kotlin · SurfaceView Engine</text>
-  <text x="700" y="60" text-anchor="middle" fill="#64748b" font-size="10">Modules: :app + :developtools + :ondeviceai + :NFCTools + :richtexteditor AAR + :supperbanner AAR (com.young:supperbanner) + build-logic (convention plugins) · FileProvider paths include Pictures/, Download/, and cache</text>
+  <text x="700" y="60" text-anchor="middle" fill="#64748b" font-size="10">Modules: :app + :foundation + :developtools + :ondeviceai + :NFCTools + :gomoku + :richtexteditor AAR + :supperbanner AAR (com.young:supperbanner) + build-logic (convention plugins) · FileProvider paths include Pictures/, Download/, and cache</text>
 
   <!-- ==================== PRESENTATION LAYER ==================== -->
   <rect x="20" y="72" width="1360" height="260" rx="10" fill="url(#g-pres)" stroke="#c084fc" stroke-width="1" filter="url(#shadow)" opacity="0.95"/>
@@ -85,8 +85,8 @@
   <rect x="290" y="132" width="210" height="8" fill="#9333ea"/>
   <text x="395" y="134" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="600">OnboardingActivity</text>
   <text x="395" y="155" text-anchor="middle" fill="#6b21a8" font-size="9" font-weight="600">PILOT TRAINING</text>
-  <text x="395" y="170" text-anchor="middle" fill="#7c3aed" font-size="8.5">Compose HorizontalPager (4 pages)</text>
-  <text x="395" y="183" text-anchor="middle" fill="#7c3aed" font-size="8.5">Controls · Equipment · Mission · Puzzle</text>
+  <text x="395" y="170" text-anchor="middle" fill="#7c3aed" font-size="8.5">Compose HorizontalPager (3 pages)</text>
+  <text x="395" y="183" text-anchor="middle" fill="#7c3aed" font-size="8.5">Controls · Equipment · Mission</text>
 
   <!-- StarFieldView -->
   <rect x="540" y="118" width="180" height="80" rx="8" fill="#ffffff" stroke="#a78bfa" stroke-width="1.5" filter="url(#shadow-sm)"/>
@@ -170,7 +170,7 @@
   <rect x="1190" y="238" width="170" height="8" fill="#c084fc"/>
   <text x="1275" y="240" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="600">Utility Screens</text>
   <text x="1275" y="260" text-anchor="middle" fill="#6b21a8" font-size="9" font-weight="600">SETTINGS DESTINATIONS (12)</text>
-  <text x="1275" y="275" text-anchor="middle" fill="#7c3aed" font-size="7.8">Game Settings · Language · Puzzle Game</text>
+  <text x="1275" y="275" text-anchor="middle" fill="#7c3aed" font-size="7.8">Game Settings · Language · Device Info</text>
   <text x="1275" y="289" text-anchor="middle" fill="#7c3aed" font-size="7.8">QR Code Tool · Flashlight · Device Info</text>
   <text x="1275" y="303" text-anchor="middle" fill="#7c3aed" font-size="7.8">About Aircraft · About Me · Privacy Policy</text>
   <text x="1275" y="317" text-anchor="middle" fill="#7c3aed" font-size="7.8">Data &amp; Privacy · Develop · Assistant Tools</text>
@@ -686,8 +686,6 @@
   <text x="1062" y="1234" fill="#64748b" font-size="9">AAR Library</text>
 
   <text x="1350" y="1246" text-anchor="end" fill="#94a3b8" font-size="8.5">Kotlin · Gradle Kotlin DSL + version catalog · Android SDK 37 · AGP 9.5.3</text>
-  <!-- 2026-05-14 update: Added PuzzleActivity branch and mode-aware save/resume path (AIR_BATTLE/PUZZLE). -->
-  <!-- 2026-05-17 update: Puzzle screen now uses the standard tactical 52dp header (PuzzleHeader composable, back saves progress), difficulty grids set to Easy 3×3 / Normal 4×4 / Hard 5×5, and statusBarsPadding restores correct inset behavior under enableEdgeToEdge(). -->
   <!-- 2026-05-31 update: Refreshed Room schema to 2031, utility inventory with FilePickerHelper, Image/Banner detail ViewModels, and five background assets. -->
   <!-- 2026-05-31 update: Added FlashlightActivity settings destination and FlashlightViewModel for Camera2 torch, SOS, and brightness control. -->
   <!-- 2026-05-31 update: Added FlashlightService foreground service (camera) — torch + SOS coroutine + PARTIAL_WAKE_LOCK with persistent notification, Off action, and post-first-torch battery-optimization whitelist prompt. -->
@@ -697,9 +695,8 @@
   <!-- 2026-08-15 update: Centralized plugin and dependency versions in gradle/libs.versions.toml. -->
   <!-- 2026-09-18 update: Five-color theme system (green/blue/purple/yellow/red) — AircraftTheme/aircraftColorScheme, themed game + native dialogs, ThemedMessage Snackbar replaces Toasts; StarFieldView particles follow the accent. -->
   <!-- 2026-09-18 update: CameraX debug camera scanning (CameraScanActivity + CameraScanViewModel); HistoryActivity is Compose (no HistoryFragment/RecyclerView); added DataUriUtils, WideScreen, MaxWidthLinearLayout helpers; AGP 9.4.0. -->
-  <!-- 2026-09-28 update: render-thread confinement — game state owned by the 30 FPS render loop; the UI thread only enqueues gameCommands / pendingPlayerTouch. Progress writes go through PlayerGameDataDao.replaceForPlayer() @Transaction with cross-mode field merge. View Binding removed (Compose setContent everywhere). Puzzle image feed/cache/load state moved to the new PuzzleImageViewModel; VM count 17. AGP 9.4.1. -->
   <!-- 2026-09-29 update: Settings split into a navigation hub + GameSettingsActivity (difficulty/audio/theme) + LanguageSettingsActivity (per-app locale: system, zh-CN, zh-TW, zh-HK, en). Added the AAR Library Modules block covering :richtexteditor and the newly extracted :supperbanner module. Localization is now 4 locales, not 2. MainActivity's Compose HUD (GameHudScreen.kt) layers over the AndroidView-hosted GameCoreView. -->
-  <!-- 2026-09-30 update: Onboarding carousel 2 → 4 pages (Controls, Field Equipment, Mission, Puzzle Mode); page count driven by a single PAGE_COUNT constant feeding pager + indicators + NEXT/LAUNCH. Power-up list now includes the time freeze. Shared OnboardingPage/StaggeredItem scaffold replaces per-page animation boilerplate; body items left-aligned, capped with maxContentWidth(), 48dp touch targets. -->
+  <!-- 2026-09-30 update: Onboarding carousel 2 → 3 pages (Controls, Field Equipment, Mission); page count driven by a single PAGE_COUNT constant feeding pager + indicators + NEXT/LAUNCH. Power-up list now includes the time freeze. Shared OnboardingPage/StaggeredItem scaffold replaces per-page animation boilerplate; body items left-aligned, capped with maxContentWidth(), 48dp touch targets. -->
   <!-- Theme & transient-UI summary strip -->
   <rect x="20" y="1260" width="1360" height="24" rx="6" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="0.8"/>
   <text x="40" y="1276" fill="#5b21b6" font-size="9" font-weight="700">THEME &amp; TRANSIENT UI</text>
@@ -1450,5 +1447,60 @@
     <line x1="12" y1="116" x2="1308" y2="116" stroke="#cbd5e1" stroke-width="0.7"/>
     <text x="20" y="140" fill="#64748b" font-size="9">Release 1.8.2 · no module, Activity or screen-file count changes.</text>
   </g>
+  <!-- ==================== 2027-01-02 SYNC BAND ==================== -->
+  <!-- 2027-01-01 -> 2027-01-02: Gomoku library module documented (engine, AI opponent, UI, tests). -->
+  <rect x="20" y="4640" width="1360" height="300" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1" filter="url(#shadow)" opacity="0.95"/>
+  <text x="36" y="4664" fill="#115e59" font-size="13" font-weight="700">GOMOKU MODULE (:gomoku)</text>
+  <text x="300" y="4664" fill="#0f766e" font-size="9">human-vs-AI 15×15 · Free-style / Renju · search + optional on-device model · consumed by :app</text>
+
+  <rect x="40" y="4684" width="196" height="80" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="138" y="4704" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">engine/ — pure Kotlin</text>
+  <text x="138" y="4718" text-anchor="middle" fill="#0f766e" font-size="7.6">Board · PatternTable · Rules</text>
+  <text x="138" y="4730" text-anchor="middle" fill="#0f766e" font-size="7.6">OpeningBook / Openings</text>
+  <text x="138" y="4742" text-anchor="middle" fill="#0f766e" font-size="7.6">SearchEngine · ThreatSearch</text>
+  <text x="138" y="4754" text-anchor="middle" fill="#0f766e" font-size="7.6">ModelMoveSelector</text>
+
+  <rect x="256" y="4684" width="196" height="80" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="354" y="4704" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">game/ — state &amp; storage</text>
+  <text x="354" y="4718" text-anchor="middle" fill="#0f766e" font-size="7.6">GomokuSession (rules, undo)</text>
+  <text x="354" y="4730" text-anchor="middle" fill="#0f766e" font-size="7.6">clocks · snapshots · slow moves</text>
+  <text x="354" y="4742" text-anchor="middle" fill="#0f766e" font-size="7.6">PrefsGomokuStore · GomokuRecord</text>
+  <text x="354" y="4754" text-anchor="middle" fill="#0f766e" font-size="7.6">PointsCalculator · gomoku_prefs</text>
+
+  <rect x="472" y="4684" width="196" height="80" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="1"/>
+  <text x="570" y="4704" text-anchor="middle" fill="#92400e" font-size="9" font-weight="600">ai/ — optional model</text>
+  <text x="570" y="4718" text-anchor="middle" fill="#b45309" font-size="7.6">GomokuModelAdvisor</text>
+  <text x="570" y="4730" text-anchor="middle" fill="#b45309" font-size="7.6">OnDeviceGomokuAdvisor</text>
+  <text x="570" y="4742" text-anchor="middle" fill="#b45309" font-size="7.6">forced wins / blocks bypass</text>
+  <text x="570" y="4754" text-anchor="middle" fill="#b45309" font-size="7.6">candidates → parseModelMove</text>
+
+  <rect x="688" y="4684" width="196" height="80" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="786" y="4704" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">ui/ + gui/ — Compose</text>
+  <text x="786" y="4718" text-anchor="middle" fill="#0f766e" font-size="7.6">GomokuViewModel · UiState</text>
+  <text x="786" y="4730" text-anchor="middle" fill="#0f766e" font-size="7.6">GomokuScreen · HistoryScreen</text>
+  <text x="786" y="4742" text-anchor="middle" fill="#0f766e" font-size="7.6">GomokuActivity · HistoryActivity</text>
+  <text x="786" y="4754" text-anchor="middle" fill="#0f766e" font-size="7.6">keep screen on while PLAYING</text>
+
+  <rect x="904" y="4684" width="196" height="80" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="1002" y="4704" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">tests/ — 13 unit suites</text>
+  <text x="1002" y="4718" text-anchor="middle" fill="#0f766e" font-size="7.6">engine · game · ai · ui suites</text>
+  <text x="1002" y="4730" text-anchor="middle" fill="#0f766e" font-size="7.6">quiescence · TT mate scores</text>
+  <text x="1002" y="4742" text-anchor="middle" fill="#0f766e" font-size="7.6">candidates · model fallback</text>
+  <text x="1002" y="4754" text-anchor="middle" fill="#0f766e" font-size="7.6">+ connected smoke test</text>
+
+  <rect x="1120" y="4684" width="196" height="80" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1"/>
+  <text x="1218" y="4704" text-anchor="middle" fill="#115e59" font-size="9" font-weight="600">boundaries</text>
+  <text x="1218" y="4718" text-anchor="middle" fill="#0f766e" font-size="7.6">:app → :gomoku</text>
+  <text x="1218" y="4730" text-anchor="middle" fill="#0f766e" font-size="7.6">→ :foundation + :ondeviceai</text>
+  <text x="1218" y="4742" text-anchor="middle" fill="#0f766e" font-size="7.6">never depends on :app</text>
+  <text x="1218" y="4754" text-anchor="middle" fill="#0f766e" font-size="7.6">no maven-publish · AAR library</text>
+
+  <text x="40" y="4792" fill="#115e59" font-size="9" font-weight="700">Entry and flow</text>
+  <text x="40" y="4810" fill="#475569" font-size="8.5">Settings › Support &amp; Tools › Gomoku (below Flashlight) opens GomokuActivity; Setup picks difficulty, Free-style/Renju, Black/White, slow-move alert, undo lock and local-model toggle.</text>
+  <text x="40" y="4828" fill="#475569" font-size="8.5">GomokuViewModel drives GomokuSession and the search engine on Dispatchers.Default; forced wins/blocks resolve via ModelMoveSelector, then the installed on-device chat model picks among top candidates, otherwise search.</text>
+  <text x="40" y="4846" fill="#475569" font-size="8.5">SearchEngine: iterative deepening with PVS late-move reduction, quiescence at the horizon (forced five/block resolution), mate-score TT shifting and VCF/VCT threat search; Normal enables VCF+VCT, Hard enables PVS/VCF/VCT.</text>
+  <text x="40" y="4864" fill="#475569" font-size="8.5">History: latest 30 records in gomoku_prefs; points persisted per finished game; process-death snapshot restore in SavedStateHandle; background/paused time excluded from clocks and AI search cancelled/resumed.</text>
+  <text x="40" y="4882" fill="#475569" font-size="8.5">23 main Kotlin files (1 ViewModel, 2 Activities, 5 ui files) · 13 JVM/Robolectric unit suites · 1 connected smoke suite · strings live in :foundation (5 locales).</text>
+  <text x="40" y="4904" fill="#64748b" font-size="8">2027-01-02: Gomoku module added to project structure after 1.8.2; dependency order stays :app → :gomoku → :foundation/:ondeviceai and never reverse.</text>
 </svg>
 

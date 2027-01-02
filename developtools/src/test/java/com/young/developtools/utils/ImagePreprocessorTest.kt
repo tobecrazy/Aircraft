@@ -375,6 +375,22 @@ class ImagePreprocessorTest {
     }
 
     @Test
+    fun `uniform image has no visual content`() {
+        val blank = solidBitmap(Color.BLACK, width = 640, height = 400)
+
+        assertFalse(ImagePreprocessor.hasVisualContent(blank))
+        blank.recycle()
+    }
+
+    @Test
+    fun `card photo has visual content`() {
+        val photo = framedCard()
+
+        assertTrue(ImagePreprocessor.hasVisualContent(photo))
+        photo.recycle()
+    }
+
+    @Test
     fun `rotating and bounding never exceeds the cap`() {
         val source = solidBitmap(Color.GRAY, width = 400, height = 260)
 

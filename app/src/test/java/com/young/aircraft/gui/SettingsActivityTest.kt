@@ -125,7 +125,6 @@ class SettingsActivityTest {
             activity.getString(FoundationR.string.qr_code_tool_title) to QRCodeToolActivity::class.java,
             activity.getString(FoundationR.string.on_device_ai_model_title) to OnDeviceAiSettingsActivity::class.java,
             activity.getString(FoundationR.string.develop_settings_title) to DevelopSettingsActivity::class.java,
-            activity.getString(FoundationR.string.puzzle_game_title) to PuzzleActivity::class.java,
             activity.getString(FoundationR.string.about_aircraft_title) to AboutAircraftActivity::class.java,
             activity.getString(FoundationR.string.privacy_policy_title) to PrivacyPolicyActivity::class.java,
             activity.getString(FoundationR.string.develop_settings_assistant_tools_button) to AndroidDevAssistantToolsActivity::class.java

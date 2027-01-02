@@ -4917,7 +4917,7 @@
         <path data-edge-from="game-host" data-edge-to="screen-models" data-edge-label="保存进度" data-edge-key="2" data-edge-id="host-save" data-composition-points="510,280;510,140" d="M 510 280 L 510 140" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         <path data-edge-from="screen-models" data-edge-to="preferences" data-edge-label="偏好读写" data-edge-key="3" data-edge-id="models-settings" data-composition-points="390,100;280,100" d="M 390 100 L 280 100" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         <path data-edge-from="screen-models" data-edge-to="room-store" data-edge-label="挂起读写" data-edge-key="4" data-edge-id="models-room" data-composition-points="630,100;740,100" d="M 630 100 L 740 100" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="launch-hub" data-edge-to="app-screens" data-edge-label="设置 / 拼图" data-edge-key="5" data-edge-id="launch-screens" data-composition-points="160,360;160,500" d="M 160 360 L 160 500" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="launch-hub" data-edge-to="app-screens" data-edge-label="设置" data-edge-key="5" data-edge-id="launch-screens" data-composition-points="160,360;160,500" d="M 160 360 L 160 500" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         <path data-edge-from="app-screens" data-edge-to="tools-module" data-edge-label="工具入口" data-edge-key="6" data-edge-id="screens-tools" data-composition-points="280,540;390,540" d="M 280 540 L 390 540" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         <path data-edge-from="tools-module" data-edge-to="nfc-module" data-edge-label="NFC 读卡 / 标签" data-edge-key="7" data-edge-id="tools-nfc" data-composition-points="630,540;740,540" d="M 630 540 L 740 540" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         <path data-edge-from="tools-module" data-edge-to="ai-module" data-edge-label="模型回退 / 聊天" data-edge-key="8" data-edge-id="tools-ai" data-composition-points="510,500;510,430;1210,430;1210,360" d="M 510 500 L 510 438 Q 510 430 518 430 L 1202 430 Q 1210 430 1210 422 L 1210 360" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
@@ -5020,8 +5020,8 @@
         <text data-detail="context" x="1210" y="334" class="t-muted" font-size="9" text-anchor="middle">LiteRT-LM 模型 · 本地聊天</text>
         </g>
 
-        <g id="node-app-screens" data-node-id="app-screens" data-node-label="设置与拼图界面" tabindex="0" role="button" aria-label="Focus 设置与拼图界面, SettingsActivity · PuzzleActivity, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="SettingsActivity · PuzzleActivity" data-node-context="Architecture component">
-          <title>设置与拼图界面 · SettingsActivity · PuzzleActivity · Architecture component</title>
+        <g id="node-app-screens" data-node-id="app-screens" data-node-label="设置与用户界面" tabindex="0" role="button" aria-label="Focus 设置与用户界面, SettingsActivity · user screens, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="SettingsActivity · user screens" data-node-context="Architecture component">
+          <title>设置与用户界面 · SettingsActivity · user screens · Architecture component</title>
           <rect x="40" y="500" width="240" height="80" rx="6" class="c-mask"/>
           <rect x="40" y="500" width="240" height="80" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(46 506) scale(0.6875)">
@@ -5030,8 +5030,8 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="160" y="538" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">设置与拼图界面</text>
-        <text data-detail="context" x="160" y="554" class="t-muted" font-size="9" text-anchor="middle">SettingsActivity · PuzzleActivity</text>
+          <text data-detail-anchor x="160" y="538" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">设置与用户界面</text>
+        <text data-detail="context" x="160" y="554" class="t-muted" font-size="9" text-anchor="middle">SettingsActivity · user screens</text>
         </g>
 
         <g id="node-tools-module" data-node-id="tools-module" data-node-label=":developtools" tabindex="0" role="button" aria-label="Focus :developtools, 开发工具 · CardScan · API · PDF, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="开发工具 · CardScan · API · PDF" data-node-context="Architecture component">
@@ -5081,9 +5081,9 @@
           <rect x="660.8" y="80" width="48.4" height="14" rx="3" class="c-mask"/>
           <text x="685" y="90" class="t-muted" font-size="8" text-anchor="middle">挂起读写</text>
         </g>
-        <g data-detail="context" data-edge-from="launch-hub" data-edge-to="app-screens" data-edge-label="设置 / 拼图" data-edge-key="5" data-edge-id="launch-screens">
-          <rect x="128.6" y="364" width="62.8" height="14" rx="3" class="c-mask"/>
-          <text x="160" y="374" class="t-muted" font-size="8" text-anchor="middle">设置 / 拼图</text>
+        <g data-detail="context" data-edge-from="launch-hub" data-edge-to="app-screens" data-edge-label="设置" data-edge-key="5" data-edge-id="launch-screens">
+          <rect x="145" y="364" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="160" y="374" class="t-muted" font-size="8" text-anchor="middle">设置</text>
         </g>
         <g data-detail="context" data-edge-from="app-screens" data-edge-to="tools-module" data-edge-label="工具入口" data-edge-key="6" data-edge-id="screens-tools">
           <rect x="310.8" y="520" width="48.4" height="14" rx="3" class="c-mask"/>
@@ -5318,7 +5318,7 @@
           <h3>关卡与持久化</h3>
         </div>
         <ul>
-          <li>&bull; 战斗通关直接进入下一战斗关；拼图从设置独立进入。</li>
+          <li>&bull; 战斗通关直接进入下一战斗关。</li>
           <li>&bull; Room v2033 使用显式迁移；写入完成后才能 finish。</li>
         </ul>
       </div>

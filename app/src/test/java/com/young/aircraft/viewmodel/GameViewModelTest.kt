@@ -1,7 +1,6 @@
 package com.young.aircraft.viewmodel
 
 import com.young.aircraft.data.GameDifficulty
-import com.young.aircraft.data.GameMode
 import com.young.aircraft.data.PlayerGameData
 import com.young.aircraft.data.PlayerGameDataDao
 import com.young.aircraft.data.SettingsRepository
@@ -74,28 +73,16 @@ class GameViewModelTest {
     }
 
     @Test
-    fun `saveGameData delegates atomic replacement with difficulty from repository`() = runTest(testDispatcher) {
-        viewModel.saveGameData(
-            level = 3,
-            totalKills = 25,
-            puzzleScore = 200,
-            puzzleLevel = 2,
-            gameMode = GameMode.AIR_BATTLE,
-            jetPlaneResId = 123,
-            jetPlaneIndex = 1
-        )
+    fun `saveAirBattleData delegates atomic replacement with difficulty from repository`() = runTest(testDispatcher) {
+        viewModel.saveAirBattleData(level = 3, totalKills = 25, jetPlaneResId = 123, jetPlaneIndex = 1)
 
         val captor = argumentCaptor<PlayerGameData>()
         verify(dao).replaceForPlayer(captor.capture())
-
         val inserted = captor.firstValue
         assertEquals("test-player", inserted.playerId)
         assertEquals(3, inserted.level)
         assertEquals(3, inserted.airBattleLevel)
-        assertEquals(2, inserted.puzzleLevel)
-        assertEquals(GameMode.AIR_BATTLE.name, inserted.gameMode)
         assertEquals(2500L, inserted.score)
-        assertEquals(200L, inserted.puzzleScore)
         assertEquals(25, inserted.totalKills)
         assertEquals(123, inserted.jetPlaneRes)
         assertEquals(1, inserted.jetPlaneIndex)
@@ -103,30 +90,10 @@ class GameViewModelTest {
     }
 
     @Test
-    fun `saveGameData leaves existing playerName merge to transactional dao`() = runTest(testDispatcher) {
-        viewModel.saveGameData(
-            level = 5,
-            totalKills = 10,
-            puzzleScore = 0,
-            puzzleLevel = 5,
-            gameMode = GameMode.AIR_BATTLE,
-            jetPlaneResId = 0,
-            jetPlaneIndex = 0
-        )
-
-        val captor = argumentCaptor<PlayerGameData>()
-        verify(dao).replaceForPlayer(captor.capture())
-        assertNull(captor.firstValue.playerName)
-    }
-
-    @Test
-    fun `saveGameData passes provided playerName into atomic replacement`() = runTest(testDispatcher) {
-        viewModel.saveGameData(
+    fun `saveAirBattleData passes provided playerName into atomic replacement`() = runTest(testDispatcher) {
+        viewModel.saveAirBattleData(
             level = 10,
             totalKills = 100,
-            puzzleScore = 500,
-            puzzleLevel = 9,
-            gameMode = GameMode.PUZZLE,
             jetPlaneResId = 0,
             jetPlaneIndex = 0,
             playerName = "NewHero"
@@ -138,17 +105,9 @@ class GameViewModelTest {
     }
 
     @Test
-    fun `saveGameData uses hard difficulty from repository`() = runTest(testDispatcher) {
+    fun `saveAirBattleData uses hard difficulty from repository`() = runTest(testDispatcher) {
         whenever(settingsRepository.getDifficulty()).thenReturn(GameDifficulty.HARD)
-        viewModel.saveGameData(
-            level = 1,
-            totalKills = 10,
-            puzzleScore = 90,
-            puzzleLevel = 1,
-            gameMode = GameMode.AIR_BATTLE,
-            jetPlaneResId = 0,
-            jetPlaneIndex = 0
-        )
+        viewModel.saveAirBattleData(level = 1, totalKills = 10, jetPlaneResId = 0, jetPlaneIndex = 0)
 
         val captor = argumentCaptor<PlayerGameData>()
         verify(dao).replaceForPlayer(captor.capture())
@@ -162,44 +121,4 @@ class GameViewModelTest {
         verify(dao).deleteByPlayerId("test-player")
     }
 
-    @Test
-    fun `savePuzzleData persists the next playable level with the accumulated score`() = runTest(testDispatcher) {
-        viewModel.savePuzzleData(
-            puzzleProgressLevel = 4,
-            puzzleScore = 320,
-            totalKills = 7,
-            jetPlaneResId = 55,
-            jetPlaneIndex = 2
-        )
-
-        val captor = argumentCaptor<PlayerGameData>()
-        verify(dao).replaceForPlayer(captor.capture())
-
-        val inserted = captor.firstValue
-        assertEquals(4, inserted.puzzleLevel)
-        assertEquals(4, inserted.level)
-        assertEquals(GameMode.PUZZLE.name, inserted.gameMode)
-        assertEquals(320L, inserted.puzzleScore)
-        assertEquals(7, inserted.totalKills)
-        assertEquals(55, inserted.jetPlaneRes)
-        assertEquals(2, inserted.jetPlaneIndex)
-    }
-
-    @Test
-    fun `savePuzzleData keeps the finale override of combat level`() = runTest(testDispatcher) {
-        viewModel.savePuzzleData(
-            puzzleProgressLevel = 10,
-            puzzleScore = 1400,
-            combatLevel = 1,
-            totalKills = 3,
-            jetPlaneResId = 0,
-            jetPlaneIndex = 0
-        )
-
-        val captor = argumentCaptor<PlayerGameData>()
-        verify(dao).replaceForPlayer(captor.capture())
-        assertEquals(10, captor.firstValue.puzzleLevel)
-        assertEquals(1, captor.firstValue.level)
-        assertEquals(1400L, captor.firstValue.puzzleScore)
-    }
 }

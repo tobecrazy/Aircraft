@@ -8,7 +8,7 @@
     <string name="theme_red">紅色</string>
     <string name="theme_dynamic">動態（跟隨系統）</string>
     <string name="remote_welcome_title">訊息通知</string>
-    <string name="welcome_message">Aircraft 是一款使用 Kotlin 編寫的 Android 縱向捲軸飛行射擊遊戲，包含十關空戰、拼圖模式、排行榜，以及可發佈的富文本與輪播圖庫模組。</string>
+    <string name="welcome_message">Aircraft 是一款使用 Kotlin 編寫的 Android 縱向捲軸飛行射擊遊戲，包含十關空戰、排行榜，以及可發佈的富文本與輪播圖庫模組。</string>
     <string name="exit_warning_msg">再按一次儲存進度並退出</string>
     <string name="pause_title">遊戲暫停</string>
     <string name="pause_resume">繼續</string>
@@ -185,8 +185,6 @@
     <string name="hit_shake_effect_summary_on">受擊時震屏和震動已開啟</string>
     <string name="hit_shake_effect_summary_off">受擊時震屏和震動已關閉</string>
     <string name="other_settings_header">其他設定</string>
-    <string name="puzzle_game_title">拼圖遊戲</string>
-    <string name="puzzle_game_summary">獨立的 9 關拼圖模式，支援進度儲存</string>
     <string name="clear_cache_title">清除快取</string>
     <string name="clear_cache_summary">刪除已儲存的戰績、進度和遊戲快取檔案</string>
     <string name="clear_cache_chip">清除</string>
@@ -200,46 +198,6 @@
     <string name="clear_cache_confirm">清除</string>
     <string name="clear_cache_success">遊戲資料已清除</string>
     <string name="clear_cache_failed">無法清除遊戲資料</string>
-    <string name="puzzle_loading">正在載入拼圖圖片…</string>
-    <string name="puzzle_load_failed">拼圖圖片載入失敗。</string>
-    <string name="puzzle_load_failed_hint">請檢查網路連線後重試。</string>
-    <string name="puzzle_retry">重試</string>
-    <string name="puzzle_tile_desc">拼圖塊 %1$d</string>
-    <string name="puzzle_hint_image_desc">拼圖提示圖</string>
-    <string name="puzzle_save">儲存</string>
-    <string name="puzzle_save_and_exit">儲存並退出</string>
-    <string name="puzzle_hint_button">掃描情報 (%1$d)</string>
-    <string name="puzzle_hint_active">參考圖已顯示</string>
-    <string name="puzzle_piece_progress">已歸位 %1$d / %2$d 塊</string>
-    <string name="puzzle_round_stars">%1$d / 3 星</string>
-    <string name="puzzle_round_score">本關得分：+%1$d</string>
-    <string name="puzzle_total_score">累計得分：%1$d</string>
-    <string name="puzzle_cleared_title">拼圖通關</string>
-    <string name="puzzle_cleared_message">步數：%1$d  時間：%2$s</string>
-    <string name="puzzle_continue">繼續</string>
-    <string name="puzzle_time_up_title">時間到</string>
-    <string name="puzzle_time_up_message">重試本關拼圖</string>
-    <string name="puzzle_revive_title">緊急求援</string>
-    <string name="puzzle_revive_prompt">答對即可為倒數增加 %1$d 秒。</string>
-    <string name="puzzle_revive_failed">回答錯誤，復活機會已用完；重試本關繼續挑戰。</string>
-    <string name="puzzle_top_bar_title">拼圖任務</string>
-    <string name="puzzle_level_progress">第 %1$d / %2$d 關</string>
-    <string name="puzzle_stat_moves">步數</string>
-    <string name="puzzle_stat_score">得分</string>
-    <string name="puzzle_guide_title">拼圖引導</string>
-    <string name="puzzle_guide_message">拖動碎片拼回情報圖。掃描情報可查看完整圖片 3 秒。時間耗盡時，可答對一道航空題增加 60 秒。少移動、少掃描可獲得更多星級；撤銷仍計入步數。</string>
-    <string name="puzzle_guide_confirm">開始</string>
-    <string name="puzzle_timer_desc">剩餘時間 %1$s</string>
-    <string name="puzzle_undo_icon_desc">撤銷上一步</string>
-    <string name="puzzle_save_icon_desc">儲存並退出</string>
-    <string name="puzzle_image_stale">已使用快取圖片，最新圖片取得失敗。</string>
-    <string name="puzzle_refresh_image">重新整理圖片</string>
-    <string name="puzzle_scan_close">關閉掃描</string>
-    <string name="puzzle_scan_remaining">掃描將在 %1$d 秒後結束</string>
-    <string name="puzzle_result_scans">本局掃描：%1$d 次</string>
-    <string name="puzzle_result_retries">本局重試：%1$d 次</string>
-    <string name="puzzle_failure_network">圖片來源連線失敗，請檢查網路後重試。</string>
-    <string name="puzzle_failure_feed">圖片服務暫無可用圖片，請稍後再試。</string>
     <string name="launch_start_mission">開始任務</string>
     <string name="launch_battle_log">戰鬥記錄</string>
     <string name="launch_settings">設定</string>
@@ -261,10 +219,6 @@
     <string name="onboarding_levels_boss">▶ 10 個關卡，每關都有 BOSS</string>
     <string name="onboarding_difficulty_fire">▶ 難度影響射速</string>
     <string name="onboarding_hall_of_heroes">🏆 英靈殿保存你的紀錄</string>
-    <string name="onboarding_puzzle_title">拼圖模式</string>
-    <string name="onboarding_puzzle_entry">▶ 從設定進入，共 10 關</string>
-    <string name="onboarding_puzzle_drag">▶ 拖動碎片歸位</string>
-    <string name="onboarding_puzzle_scans">▶ 步數與掃描越少，星星越多</string>
     <string name="remote_update_required_title">需要更新應用程式</string>
     <string name="remote_update_required_message">目前版本（%1$s）已停止支援。請更新至 %2$s 或更新版本後繼續使用。</string>
     <string name="remote_update_required_action">立即更新</string>
@@ -1034,27 +988,6 @@ UA：%5$s
     <string name="flashlight_summary">手電開關、SOS 閃爍和亮度控制</string>
     <string name="flashlight_title">手電筒</string>
     <string name="qr_code_tool_title">二維碼工具</string>
-    <string-array name="puzzle_revive_questions">
-        <item>飛機主要依靠什麼產生升力？</item>
-        <item>哪種儀表顯示飛機的飛行高度？</item>
-        <item>跑道主要用於什麼？</item>
-    </string-array>
-    <string-array name="puzzle_revive_options">
-        <item>機翼</item>
-        <item>起落架</item>
-        <item>尾輪</item>
-        <item>指南針</item>
-        <item>高度表</item>
-        <item>燃油表</item>
-        <item>起飛和降落</item>
-        <item>空中加油</item>
-        <item>天氣雷達</item>
-    </string-array>
-    <string-array name="puzzle_revive_answers">
-        <item>0</item>
-        <item>1</item>
-        <item>0</item>
-    </string-array>
 
     <!-- Consecutive combat-level story -->
     <string name="story_mode_title">關卡劇情</string>
@@ -1077,4 +1010,86 @@ UA：%5$s
     <string name="festival_dragon_boat_blessing">端午安康，願你如龍舟破浪前行，勇往直前！</string>
     <string name="festival_mid_autumn_title">中秋節</string>
     <string name="festival_mid_autumn_blessing">中秋團圓，願明月照亮歸途，所行皆順！</string>
+
+    <!-- Gomoku (Five-in-a-row) -->
+    <string name="gomoku_title">五子棋</string>
+    <string name="gomoku_summary">人機五子棋，支援無禁手與連珠規則</string>
+    <string name="gomoku_resign_title">認輸</string>
+    <string name="gomoku_resign_message">確定認輸嗎？本局將記為失敗。</string>
+    <string name="gomoku_resign_confirm">認輸</string>
+    <string name="gomoku_cancel">取消</string>
+    <string name="gomoku_setup_badge">人機對戰 · 15×15</string>
+    <string name="gomoku_setup_title">五子棋</string>
+    <string name="gomoku_setup_summary">選擇規則、難度與棋子顏色。點擊空點即可落子。</string>
+    <string name="gomoku_points_format">總積分：%1$d</string>
+    <string name="gomoku_rule_title">規則模式</string>
+    <string name="gomoku_rule_freestyle">無禁手</string>
+    <string name="gomoku_rule_freestyle_desc">雙方五子或以上連珠即勝，無禁手。</string>
+    <string name="gomoku_rule_renju">連珠</string>
+    <string name="gomoku_rule_renju_desc">黑棋必須恰好五連，並禁止長連、四四、三三。</string>
+    <string name="gomoku_difficulty_title">難度</string>
+    <string name="gomoku_difficulty_easy_desc">深度 2 · 快速</string>
+    <string name="gomoku_difficulty_normal_desc">深度 4-6 · VCF</string>
+    <string name="gomoku_difficulty_hard_desc">深度 8-12 · VCF+VCT</string>
+    <string name="gomoku_color_title">你的棋子</string>
+    <string name="gomoku_color_black">黑棋</string>
+    <string name="gomoku_color_black_desc">先手落子。</string>
+    <string name="gomoku_color_white">白棋</string>
+    <string name="gomoku_color_white_desc">AI 執黑先行。</string>
+    <string name="gomoku_slow_alert_setting">慢棋提醒</string>
+    <string name="gomoku_slow_alert_setting_summary">30 秒提示，60 秒振動並提醒，之後每 30 秒一次，不判負。</string>
+    <string name="gomoku_undo_setting">禁止悔棋</string>
+    <string name="gomoku_undo_setting_summary">開啟後對局中禁止悔棋；關閉後不限次數悔棋。</string>
+    <string name="gomoku_local_model_setting">本地模型走棋</string>
+    <string name="gomoku_local_model_setting_summary">開啟且已安裝本地模型時，由本地大模型替 AI 落子；關閉時使用內建搜尋引擎（較強）。</string>
+    <string name="gomoku_start">開始對局</string>
+    <string name="gomoku_records_title">對局歷史</string>
+    <string name="gomoku_records_empty">暫無對局記錄。</string>
+    <string name="gomoku_history_summary">最多保留最近 %1$d 局記錄</string>
+    <string name="gomoku_history_detail">%1$s · %2$s · %3$d 手 · 悔棋 %4$d 次</string>
+    <string name="gomoku_record_summary">%1$s · %2$s · %3$s</string>
+    <string name="gomoku_duration_format">用時 %1$s</string>
+    <string name="gomoku_black_time">黑棋 %1$s</string>
+    <string name="gomoku_white_time">白棋 %1$s</string>
+    <string name="gomoku_ai_thinking">模型 %1$s  思考中</string>
+    <string name="gomoku_your_turn">輪到你落子</string>
+    <string name="gomoku_ai_turn">AI 回合</string>
+    <string name="gomoku_search_info">深度 %1$d · %2$d 節點 · %3$s</string>
+    <string name="gomoku_slow_alert">落子較慢：可以簡化思路或暫停對局。</string>
+    <string name="gomoku_slow_hint">本步已用 30 秒，慢慢來。</string>
+    <string name="gomoku_tap_hint">點擊空點直接落子。</string>
+    <string name="gomoku_undo">悔棋</string>
+    <string name="gomoku_restart">重開</string>
+    <string name="gomoku_resign">認輸</string>
+    <string name="gomoku_pause">暫停</string>
+    <string name="gomoku_undo_unlimited">悔棋：不限次數</string>
+    <string name="gomoku_undo_disabled">悔棋：已禁止</string>
+    <string name="gomoku_board_desc">五子棋棋盤</string>
+    <string name="gomoku_paused_title">對局已暫停</string>
+    <string name="gomoku_paused_message">暫停期間計時停止，準備好後繼續。</string>
+    <string name="gomoku_resume">繼續</string>
+    <string name="gomoku_result_draw">平局</string>
+    <string name="gomoku_result_win">你贏了</string>
+    <string name="gomoku_result_lose">你輸了</string>
+    <string name="gomoku_points_delta_format">積分 %1$s</string>
+    <string name="gomoku_result_summary">用時 %1$s · 悔棋 %2$d 次</string>
+    <string name="gomoku_new_game">再來一局</string>
+    <string name="gomoku_back_to_setup">返回設定</string>
+    <string name="gomoku_outcome_win">勝</string>
+    <string name="gomoku_outcome_loss">負</string>
+    <string name="gomoku_outcome_draw">平</string>
+    <string name="gomoku_forbidden_overline">長連</string>
+    <string name="gomoku_forbidden_double_four">四四</string>
+    <string name="gomoku_forbidden_double_three">三三</string>
+    <string name="gomoku_forbidden_generic">禁手</string>
+    <string name="gomoku_back">返回</string>
+    <string name="gomoku_leave_title">離開對局</string>
+    <string name="gomoku_leave_message">確定離開目前對局嗎？本局進度不會記錄。</string>
+    <string name="gomoku_leave_confirm">離開</string>
+    <string name="gomoku_cell_desc">%1$s，%2$s</string>
+    <string name="gomoku_cell_empty">空位</string>
+    <string name="gomoku_cell_black">黑棋</string>
+    <string name="gomoku_cell_white">白棋</string>
+    <string name="gomoku_cell_forbidden">禁手</string>
+
 </resources>

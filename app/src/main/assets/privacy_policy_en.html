@@ -634,7 +634,7 @@ a:hover {
         <section class="section">
             <ul class="intro-list">
                 <li>This Policy explains what information Aircraft (the "App") collects while you use it, why we collect it, how it is stored, and what rights you have over it.</li>
-                <li>The App is a fully offline flight-shooter and puzzle game. Your progress, scores and settings are stored on your own device by default.</li>
+                <li>The App is a flight-shooter game. Your progress, scores and settings are stored on your own device by default.</li>
                 <li>By using or continuing to use the App, you confirm that you have read and agree to the practices described here. If you have questions, contact us at the email address at the end of this document.</li>
             </ul>
         </section>
@@ -660,7 +660,6 @@ a:hover {
             <p>The following data is kept in the App's private database and is <span class="highlight">never uploaded to any server</span>. Uninstalling the App deletes it:</p>
             <ul class="intro-list">
                 <li>Combat level progress, cumulative kills, difficulty setting and selected jet;</li>
-                <li>Puzzle level progress, puzzle score and best move count;</li>
                 <li>Game mode, record timestamps, and the ordering used by the on-device leaderboard.</li>
             </ul>
         </section>
@@ -679,7 +678,7 @@ a:hover {
             <h2 class="section-title" id="permissions-we-request">Permissions We Request</h2>
             <p>The App declares the following permissions in its manifest, each for the purpose listed:</p>
             <ul class="intro-list">
-                <li><span class="highlight">Network access</span> (INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE): to load puzzle background images, fetch remote configuration, and communicate with Firebase services.</li>
+                <li><span class="highlight">Network access</span> (INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE): to fetch remote configuration, and communicate with Firebase services.</li>
                 <li><span class="highlight">Camera</span> (CAMERA): for the flashlight feature, including the SOS strobe. Scanning is not included in release builds.</li>
                 <li><span class="highlight">Notifications</span> (POST_NOTIFICATIONS): to show the ongoing notification while the flashlight runs in the foreground, as Android requires for foreground services.</li>
                 <li><span class="highlight">Vibrate</span> (VIBRATE): for haptic cues accompanying the flashlight SOS pattern.</li>
@@ -695,7 +694,6 @@ a:hover {
             <h2 class="section-title" id="network-requests-and-third-party-services">Network Requests and Third-Party Services</h2>
             <p>The App contacts only the following domains, and communicates with no other server:</p>
             <ul class="intro-list">
-                <li><span class="highlight">peapix.com</span>: to fetch Bing's daily wallpaper feed used as the reference image for puzzle levels. This request carries your ordinary IP address and User-Agent between your device and that service.</li>
                 <li><span class="highlight">images.cnblogs.com, www.cnblogs.com, raw.githubusercontent.com, github.com, www.baidu.com</span>: to load the author avatar, a QR code image and a few sample assets (the sample features live in development/debug builds; the default rich-text sample includes an image from www.baidu.com).</li>
                 <li><span class="highlight">Firebase (Google)</span>: Analytics runtime data, remote configuration parameters, and crash logs when enabled.</li>
                 <li><span class="highlight">Google Play</span>: when you follow a store download link, your system browser handles it; the App is not part of that transfer.</li>
@@ -741,7 +739,6 @@ a:hover {
             <ol class="numbered-list">
                 <li>Your progress, settings and leaderboard data are stored in the App's private space on your device (private database and private preferences) and cannot be read by other apps.</li>
                 <li>If your device has system cloud backup (Android Auto Backup) enabled, that private data may be backed up by the operating system along with other app data to the system account you are signed in to. That process is governed by Android and your cloud account provider.</li>
-                <li>Puzzle images are cached in the app cache directory to speed up loading and may be reclaimed by the system at any time.</li>
                 <li>We use HTTPS to encrypt data in transit to and from external services.</li>
             </ol>
         </section>

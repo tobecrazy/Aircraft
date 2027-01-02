@@ -79,11 +79,10 @@ import com.young.foundation.ui.theme.NeonDivider
 // Tactical theme colors (matching existing XML theme)
 
 /** Page count of the carousel — kept in one place so pages and indicators cannot drift apart. */
-private const val PAGE_COUNT = 4
+private const val PAGE_COUNT = 3
 
 /**
- * 4-screen onboarding carousel — controls tutorial, field equipment, mission brief,
- * and the standalone puzzle mode.
+ * 3-screen onboarding carousel — controls tutorial, field equipment, and mission brief.
  * Migrated to Jetpack Compose with HorizontalPager, animated transitions,
  * and entrance effects. StarFieldView is wrapped via AndroidView.
  *
@@ -189,15 +188,7 @@ private fun OnboardingScreen(
                         ),
                         isActive = isActive
                     )
-                    else -> BulletPage(
-                        titleRes = FoundationR.string.onboarding_puzzle_title,
-                        bullets = listOf(
-                            FoundationR.string.onboarding_puzzle_entry,
-                            FoundationR.string.onboarding_puzzle_drag,
-                            FoundationR.string.onboarding_puzzle_scans
-                        ),
-                        isActive = isActive
-                    )
+                    else -> Unit
                 }
             }
 

@@ -6,7 +6,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/tobecrazy/Aircraft",
-      "revision": "716c2ad004773b1bf0155e9926c2d67e3563ead8"
+      "revision": "e01debe4bd0f86cd733397dc197a2e792fc22996"
     },
     "views": [
       {
@@ -19,6 +19,16 @@
           "foundation"
         ],
         "note": "从 :app 进入开发者工具与设备端 AI，最终落到共享 :foundation"
+      },
+      {
+        "id": "gomoku-chain",
+        "label": "五子棋走棋链",
+        "focus": [
+          "gomoku",
+          "ondeviceai",
+          "foundation"
+        ],
+        "note": "设置打开五子棋；走棋默认搜索引擎，可选接入设备端模型"
       },
       {
         "id": "reusable-libs",
@@ -45,7 +55,7 @@
       }
     ],
     "viewBox": [
-      1420,
+      1470,
       730
     ]
   },
@@ -57,7 +67,7 @@
       "sublabel": "Remote Config · Crashlytics",
       "tag": "仅 :app 接入",
       "pos": [
-        570,
+        350,
         20
       ],
       "size": [
@@ -103,8 +113,8 @@
       "sublabel": "Room · aircraft_prefs",
       "tag": "Room in :app",
       "pos": [
-        1150,
-        135
+        860,
+        20
       ],
       "size": [
         210,
@@ -186,13 +196,36 @@
       ]
     },
     {
+      "id": "gomoku",
+      "type": "backend",
+      "label": "gomoku",
+      "sublabel": "五子棋 · 搜索引擎 + 可选模型",
+      "tag": "不依赖 :app",
+      "pos": [
+        1150,
+        300
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "sources": [
+        {
+          "path": "gomoku/build.gradle.kts"
+        },
+        {
+          "path": "gomoku/src/main/java/com/young/gomoku/engine/ModelMoveSelector.kt"
+        }
+      ]
+    },
+    {
       "id": "hf",
       "type": "external",
       "label": "hf-mirror.com",
       "sublabel": "litert-community model files",
       "tag": ".litertlm",
       "pos": [
-        740,
+        1180,
         620
       ],
       "size": [
@@ -277,6 +310,7 @@
         "foundation",
         "developtools",
         "ondeviceai",
+        "gomoku",
         "richtexteditor",
         "supperbanner",
         "nfctools"
@@ -360,46 +394,16 @@
       "label": "依赖",
       "fromSide": "top",
       "toSide": "right",
-      "via": [
-        [
-          1005,
-          420
-        ],
-        [
-          820,
-          420
-        ],
-        [
-          820,
-          364
-        ]
-      ],
-      "labelAt": [
-        912,
-        420
-      ]
+      "route": "auto"
     },
     {
       "id": "ondeviceai-hf",
       "from": "ondeviceai",
       "to": "hf",
       "label": "下载 .litertlm",
-      "fromSide": "bottom",
-      "toSide": "top",
-      "labelAt": [
-        925,
-        590
-      ],
-      "via": [
-        [
-          1005,
-          590
-        ],
-        [
-          845,
-          590
-        ]
-      ]
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "auto"
     },
     {
       "id": "developtools-richtexteditor",
@@ -437,13 +441,45 @@
       ]
     },
     {
+      "id": "app-gomoku",
+      "from": "app",
+      "to": "gomoku",
+      "label": "设置入口：五子棋",
+      "fromSide": "right",
+      "toSide": "top",
+      "route": "auto"
+    },
+    {
+      "id": "gomoku-foundation",
+      "from": "gomoku",
+      "to": "foundation",
+      "label": "共享主题 · 字符串",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "via": [
+        [1265, 600],
+        [740, 600]
+      ]
+    },
+    {
+      "id": "gomoku-ondeviceai",
+      "from": "gomoku",
+      "to": "ondeviceai",
+      "label": "可选模型走棋",
+      "fromSide": "bottom",
+      "toSide": "right",
+      "route": "auto"
+    },
+    {
       "id": "app-persistence",
       "from": "app",
       "to": "room",
       "label": "Room + shared preferences",
       "fromSide": "right",
-      "toSide": "left",
-      "route": "auto"
+      "toSide": "bottom",
+      "via": [
+        [965, 150]
+      ]
     },
     {
       "id": "developtools-ondeviceai",
@@ -460,7 +496,8 @@
       "dot": "cyan",
       "title": "模块边界",
       "items": [
-        ":developtools、:ondeviceai、:NFCTools 均不依赖 :app",
+        ":developtools、:ondeviceai、:NFCTools、:gomoku 均不依赖 :app",
+        ":gomoku 依赖 :foundation 与 :ondeviceai，走棋默认搜索引擎、可选本地模型",
         "跨模块宿主接线由 AircraftApplication 配置 DevTools 与 OnDeviceAiHost",
         "build-logic 是独立 included build，提供共享 Android convention plugins"
       ]

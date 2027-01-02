@@ -111,12 +111,6 @@ class SettingsRepository(context: Context) {
         prefs.edit { putBoolean(KEY_TUTORIAL_VIDEO_SHOWN, shown) }
     }
 
-    fun isPuzzleGuideCompleted(): Boolean = prefs.getBoolean(KEY_PUZZLE_GUIDE_COMPLETED, false)
-
-    fun setPuzzleGuideCompleted(completed: Boolean) {
-        prefs.edit { putBoolean(KEY_PUZZLE_GUIDE_COMPLETED, completed) }
-    }
-
     fun getOrCreateInstallId(): String {
         prefs.getString(KEY_INSTALL_ID, null)?.let { return it }
         val generatedId = UUID.randomUUID().toString()
@@ -125,11 +119,6 @@ class SettingsRepository(context: Context) {
     }
 
     fun clearCachedGameData() {
-        appContext.getSharedPreferences(PUZZLE_IMAGE_CACHE_PREFS, Context.MODE_PRIVATE)
-            .edit {
-                clear()
-            }
-
         appContext.cacheDir.listFiles()?.forEach { file ->
             runCatching { file.deleteRecursively() }
                 .onFailure { CrashReporter.record(it, "settings_step" to "delete_cache_file") }
@@ -215,9 +204,7 @@ class SettingsRepository(context: Context) {
         const val KEY_POLICY_ACCEPTED_VERSION = "privacy_policy_accepted_version"
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         const val KEY_TUTORIAL_VIDEO_SHOWN = "tutorial_video_shown"
-        const val KEY_PUZZLE_GUIDE_COMPLETED = "puzzle_guide_completed"
         const val KEY_INSTALL_ID = "install_id"
-        private const val PUZZLE_IMAGE_CACHE_PREFS = "puzzle_image_cache"
         private const val DATABASE_NAME = "aircraft_game.db"
         private const val KEY_LEGACY_SETTINGS_MIGRATED = "legacy_settings_migrated"
     }

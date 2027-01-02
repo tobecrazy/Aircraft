@@ -105,36 +105,15 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun `puzzle guide completion flag can be toggled and persists`() {
-        val repository = SettingsRepository(context)
-
-        assertFalse(repository.isPuzzleGuideCompleted())
-
-        repository.setPuzzleGuideCompleted(true)
-        assertTrue(repository.isPuzzleGuideCompleted())
-
-        repository.setPuzzleGuideCompleted(false)
-        assertFalse(repository.isPuzzleGuideCompleted())
-    }
-
-    @Test
     fun `clearCachedGameData removes cache files without resetting settings`() {
         val repository = SettingsRepository(context)
         repository.setDifficulty(GameDifficulty.HARD)
-        context.getSharedPreferences("puzzle_image_cache", Context.MODE_PRIVATE)
-            .edit()
-            .putString("cached_image_file", "puzzle_cached_image.jpg")
-            .commit()
-        val cacheFile = context.cacheDir.resolve("puzzle_cached_image.jpg")
+        val cacheFile = context.cacheDir.resolve("cached-image.jpg")
         cacheFile.writeText("cached image")
 
         repository.clearCachedGameData()
 
         assertFalse(cacheFile.exists())
-        assertFalse(
-            context.getSharedPreferences("puzzle_image_cache", Context.MODE_PRIVATE)
-                .contains("cached_image_file")
-        )
         assertEquals(GameDifficulty.HARD, repository.getDifficulty())
     }
 

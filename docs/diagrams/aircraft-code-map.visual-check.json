@@ -6,16 +6,15 @@
   "visualReview": "pending",
   "artifact": {
     "path": "docs/diagrams/aircraft-code-map.html",
-    "sha256": "af948d8864792f1d3a933e898a01f02e7e843c5a6bfea447dbc6f40c7c969e78",
-    "bytes": 640276
+    "sha256": "ff2e14ba90e96cdc1a9305e1af113157d93061f6fef02385d395fd7dd7b2e037",
+    "bytes": 640219
   },
   "state": {
     "detail": "read",
     "motion": "still"
   },
   "chrome": {
-    "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "status": "available"
   },
   "containment": {
     "status": "fail",
@@ -30,5 +29,5 @@
     "receipt": "aircraft-code-map.visual-check.json",
     "contactSheet": "aircraft-code-map.visual-check.html"
   },
-  "error": "Chrome exited before visual-check completed (null)"
+  "error": "Chrome exited before visual-check completed"
 }

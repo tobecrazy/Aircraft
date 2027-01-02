@@ -6,16 +6,15 @@
   "visualReview": "pending",
   "artifact": {
     "path": "docs/aircraft-architecture.html",
-    "sha256": "c1a49b6dccb1eb9fe1951f23e7ec9ad05c26cfcf9829613ae089a0fadd2e34a3",
-    "bytes": 646248
+    "sha256": "ff0ee3ef929e2cf148120fa292956281793bf00a84d4ba8bc702ad7864c149ae",
+    "bytes": 644335
   },
   "state": {
     "detail": "read",
     "motion": "still"
   },
   "chrome": {
-    "status": "available",
-    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    "status": "available"
   },
   "containment": {
     "status": "fail",
@@ -30,5 +29,5 @@
     "receipt": "aircraft-architecture.visual-check.json",
     "contactSheet": "aircraft-architecture.visual-check.html"
   },
-  "error": "Chrome exited before visual-check completed (null)"
+  "error": "Chrome exited before visual-check completed"
 }

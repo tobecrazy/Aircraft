@@ -8,7 +8,7 @@
     <string name="theme_red">Red</string>
     <string name="theme_dynamic">Dynamic (system)</string>
     <string name="remote_welcome_title">Information</string>
-    <string name="welcome_message">Aircraft is a Kotlin-based Android vertical-scrolling airplane shooter featuring ten aerial combat levels, a puzzle mode, a leaderboard, and publishable rich-text and carousel gallery modules.</string>
+    <string name="welcome_message">Aircraft is a Kotlin-based Android vertical-scrolling airplane shooter featuring ten aerial combat levels, a leaderboard, and publishable rich-text and carousel gallery modules.</string>
     <string name="exit_warning_msg">Press again to save and exit</string>
     <string name="pause_title">GAME PAUSED</string>
     <string name="pause_resume">RESUME</string>
@@ -185,8 +185,6 @@
     <string name="hit_shake_effect_summary_on">Shake and vibration on hit are enabled</string>
     <string name="hit_shake_effect_summary_off">Shake and vibration on hit are disabled</string>
     <string name="other_settings_header">Other Settings</string>
-    <string name="puzzle_game_title">Puzzle Game</string>
-    <string name="puzzle_game_summary">Standalone 9-level puzzle mode with save progress</string>
     <string name="clear_cache_title">Clear Cache</string>
     <string name="clear_cache_summary">Remove saved runs, progress, and cached game files</string>
     <string name="clear_cache_chip">CLEAR</string>
@@ -200,46 +198,6 @@
     <string name="clear_cache_confirm">Clear</string>
     <string name="clear_cache_success">Game data cleared</string>
     <string name="clear_cache_failed">Unable to clear game data</string>
-    <string name="puzzle_loading">Loading puzzle image…</string>
-    <string name="puzzle_load_failed">Failed to load puzzle image.</string>
-    <string name="puzzle_load_failed_hint">Check your network connection and try again.</string>
-    <string name="puzzle_retry">Retry</string>
-    <string name="puzzle_tile_desc">Puzzle tile %1$d</string>
-    <string name="puzzle_hint_image_desc">Puzzle hint image</string>
-    <string name="puzzle_save">Save</string>
-    <string name="puzzle_save_and_exit">Save &amp; Exit</string>
-    <string name="puzzle_hint_button">Scan intel (%1$d)</string>
-    <string name="puzzle_hint_active">Reference image revealed</string>
-    <string name="puzzle_piece_progress">%1$d / %2$d pieces placed</string>
-    <string name="puzzle_round_stars">%1$d / 3 stars</string>
-    <string name="puzzle_round_score">Round score: +%1$d</string>
-    <string name="puzzle_total_score">Total score: %1$d</string>
-    <string name="puzzle_cleared_title">Puzzle Cleared</string>
-    <string name="puzzle_cleared_message">Moves: %1$d  Time: %2$s</string>
-    <string name="puzzle_continue">Continue</string>
-    <string name="puzzle_time_up_title">Time up</string>
-    <string name="puzzle_time_up_message">Retry this puzzle level</string>
-    <string name="puzzle_revive_title">Emergency signal</string>
-    <string name="puzzle_revive_prompt">Answer correctly to add %1$d seconds to the clock.</string>
-    <string name="puzzle_revive_failed">Incorrect answer. Your revive is used; retry the level to continue.</string>
-    <string name="puzzle_top_bar_title">Puzzle Mission</string>
-    <string name="puzzle_level_progress">Level %1$d of %2$d</string>
-    <string name="puzzle_stat_moves">Moves</string>
-    <string name="puzzle_stat_score">Score</string>
-    <string name="puzzle_guide_title">Puzzle Guide</string>
-    <string name="puzzle_guide_message">Drag each fragment into the grid. Scan intel to reveal the image for 3 seconds. If time runs out, answer one aviation question to earn 60 extra seconds. Fewer moves and scans earn more stars; Undo still counts as a move.</string>
-    <string name="puzzle_guide_confirm">Start</string>
-    <string name="puzzle_timer_desc">Remaining time %1$s</string>
-    <string name="puzzle_undo_icon_desc">Undo the last move</string>
-    <string name="puzzle_save_icon_desc">Save and exit</string>
-    <string name="puzzle_image_stale">Using the cached image; a fresh copy could not be fetched.</string>
-    <string name="puzzle_refresh_image">Refresh image</string>
-    <string name="puzzle_scan_close">Close scan</string>
-    <string name="puzzle_scan_remaining">Scan ends in %1$d seconds</string>
-    <string name="puzzle_result_scans">Scans used: %1$d</string>
-    <string name="puzzle_result_retries">Retries used: %1$d</string>
-    <string name="puzzle_failure_network">The image feed is unreachable. Check your connection and retry.</string>
-    <string name="puzzle_failure_feed">The image service returned no usable picture. Try again later.</string>
     <string name="launch_start_mission">START MISSION</string>
     <string name="launch_battle_log">BATTLE LOG</string>
     <string name="launch_settings">SETTINGS</string>
@@ -261,10 +219,6 @@
     <string name="onboarding_levels_boss">▶ 10 LEVELS, boss after each</string>
     <string name="onboarding_difficulty_fire">▶ DIFFICULTY sets your fire rate</string>
     <string name="onboarding_hall_of_heroes">🏆 Hall of Heroes keeps your record</string>
-    <string name="onboarding_puzzle_title">PUZZLE MODE</string>
-    <string name="onboarding_puzzle_entry">▶ 10 levels, opened from Settings</string>
-    <string name="onboarding_puzzle_drag">▶ Drag the fragments back into place</string>
-    <string name="onboarding_puzzle_scans">▶ Fewer moves and scans earn more stars</string>
     <string name="remote_update_required_title">Update required</string>
     <string name="remote_update_required_message">This version (%1$s) is no longer supported. Install version %2$s or later to continue.</string>
     <string name="remote_update_required_action">Update app</string>
@@ -1034,27 +988,6 @@ Installed browsers:
     <string name="flashlight_summary">Torch, SOS blink, and brightness controls</string>
     <string name="flashlight_title">FlashLight</string>
     <string name="qr_code_tool_title">QR Code Tool</string>
-    <string-array name="puzzle_revive_questions">
-        <item>What creates most of an airplane’s lift?</item>
-        <item>Which instrument shows an aircraft’s altitude?</item>
-        <item>What is a runway mainly used for?</item>
-    </string-array>
-    <string-array name="puzzle_revive_options">
-        <item>The wings</item>
-        <item>The landing gear</item>
-        <item>The tail wheel</item>
-        <item>Compass</item>
-        <item>Altimeter</item>
-        <item>Fuel gauge</item>
-        <item>Takeoff and landing</item>
-        <item>In-flight refueling</item>
-        <item>Weather radar</item>
-    </string-array>
-    <string-array name="puzzle_revive_answers">
-        <item>0</item>
-        <item>1</item>
-        <item>0</item>
-    </string-array>
 
     <!-- Consecutive combat-level story -->
     <string name="story_mode_title">Level story</string>
@@ -1077,4 +1010,86 @@ Installed browsers:
     <string name="festival_dragon_boat_blessing">May your courage race ahead like a dragon boat, and may peace stay with you!</string>
     <string name="festival_mid_autumn_title">Mid-Autumn Festival</string>
     <string name="festival_mid_autumn_blessing">May the full moon bring reunion, and may your journey be bright and smooth!</string>
+
+    <!-- Gomoku (Five-in-a-row) -->
+    <string name="gomoku_title">Gomoku</string>
+    <string name="gomoku_summary">Human vs AI five-in-a-row with Free-style and Renju rules</string>
+    <string name="gomoku_resign_title">Resign game</string>
+    <string name="gomoku_resign_message">Resign this game? The result is recorded as a loss.</string>
+    <string name="gomoku_resign_confirm">Resign</string>
+    <string name="gomoku_cancel">Cancel</string>
+    <string name="gomoku_setup_badge">HUMAN VS AI · 15×15</string>
+    <string name="gomoku_setup_title">Five in a Row</string>
+    <string name="gomoku_setup_summary">Pick a rule profile, difficulty and stone colour. Tap an empty point to place your stone.</string>
+    <string name="gomoku_points_format">Total points: %1$d</string>
+    <string name="gomoku_rule_title">RULE PROFILE</string>
+    <string name="gomoku_rule_freestyle">Free-style</string>
+    <string name="gomoku_rule_freestyle_desc">Five or more wins for both sides. No forbidden moves.</string>
+    <string name="gomoku_rule_renju">Renju</string>
+    <string name="gomoku_rule_renju_desc">Black must make exactly five and avoid overline, double-four and double-three.</string>
+    <string name="gomoku_difficulty_title">DIFFICULTY</string>
+    <string name="gomoku_difficulty_easy_desc">Depth 2 · fast</string>
+    <string name="gomoku_difficulty_normal_desc">Depth 4-6 · VCF</string>
+    <string name="gomoku_difficulty_hard_desc">Depth 8-12 · VCF+VCT</string>
+    <string name="gomoku_color_title">YOUR STONE</string>
+    <string name="gomoku_color_black">Black</string>
+    <string name="gomoku_color_black_desc">Moves first.</string>
+    <string name="gomoku_color_white">White</string>
+    <string name="gomoku_color_white_desc">AI opens as Black.</string>
+    <string name="gomoku_slow_alert_setting">Slow-move alert</string>
+    <string name="gomoku_slow_alert_setting_summary">Hint at 30s, vibrate and alert at 60s, then every 30s. No forfeit.</string>
+    <string name="gomoku_undo_setting">Disable undo</string>
+    <string name="gomoku_undo_setting_summary">When on, undo is disabled during games. When off, unlimited undo.</string>
+    <string name="gomoku_local_model_setting">On-device AI moves</string>
+    <string name="gomoku_local_model_setting_summary">When on and a local model is installed, the AI plays with it. When off, the built-in search engine plays (stronger).</string>
+    <string name="gomoku_start">Start game</string>
+    <string name="gomoku_records_title">Game history</string>
+    <string name="gomoku_records_empty">No games yet.</string>
+    <string name="gomoku_history_summary">Keeps the latest %1$d games</string>
+    <string name="gomoku_history_detail">%1$s · %2$s · %3$d moves · Undo %4$d</string>
+    <string name="gomoku_record_summary">%1$s · %2$s · %3$s</string>
+    <string name="gomoku_duration_format">Time %1$s</string>
+    <string name="gomoku_black_time">Black %1$s</string>
+    <string name="gomoku_white_time">White %1$s</string>
+    <string name="gomoku_ai_thinking">Model %1$s  thinking</string>
+    <string name="gomoku_your_turn">Your turn</string>
+    <string name="gomoku_ai_turn">AI turn</string>
+    <string name="gomoku_search_info">depth %1$d · %2$d nodes · %3$s</string>
+    <string name="gomoku_slow_alert">Slow move: consider a simpler plan or pause the game.</string>
+    <string name="gomoku_slow_hint">30 seconds on this move — take your time.</string>
+    <string name="gomoku_tap_hint">Tap an empty point to place your stone.</string>
+    <string name="gomoku_undo">Undo</string>
+    <string name="gomoku_restart">Restart</string>
+    <string name="gomoku_resign">Resign</string>
+    <string name="gomoku_pause">Pause</string>
+    <string name="gomoku_undo_unlimited">Undo: unlimited</string>
+    <string name="gomoku_undo_disabled">Undo: disabled</string>
+    <string name="gomoku_board_desc">Gomoku board</string>
+    <string name="gomoku_paused_title">Game paused</string>
+    <string name="gomoku_paused_message">Timers are stopped while paused. Resume when you are ready.</string>
+    <string name="gomoku_resume">Resume</string>
+    <string name="gomoku_result_draw">Draw</string>
+    <string name="gomoku_result_win">You win</string>
+    <string name="gomoku_result_lose">You lose</string>
+    <string name="gomoku_points_delta_format">Points %1$s</string>
+    <string name="gomoku_result_summary">Duration %1$s · Undo used %2$d</string>
+    <string name="gomoku_new_game">New game</string>
+    <string name="gomoku_back_to_setup">Back to setup</string>
+    <string name="gomoku_outcome_win">Win</string>
+    <string name="gomoku_outcome_loss">Loss</string>
+    <string name="gomoku_outcome_draw">Draw</string>
+    <string name="gomoku_forbidden_overline">overline</string>
+    <string name="gomoku_forbidden_double_four">double-four</string>
+    <string name="gomoku_forbidden_double_three">double-three</string>
+    <string name="gomoku_forbidden_generic">forbidden</string>
+    <string name="gomoku_back">Back</string>
+    <string name="gomoku_leave_title">Leave game</string>
+    <string name="gomoku_leave_message">Leave this game? Progress in the current game will not be recorded.</string>
+    <string name="gomoku_leave_confirm">Leave</string>
+    <string name="gomoku_cell_desc">%1$s, %2$s</string>
+    <string name="gomoku_cell_empty">Empty</string>
+    <string name="gomoku_cell_black">Black</string>
+    <string name="gomoku_cell_white">White</string>
+    <string name="gomoku_cell_forbidden">Forbidden</string>
+
 </resources>

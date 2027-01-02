@@ -33,7 +33,7 @@ class PlayerGameDataTest {
             level = 5,
             airBattleLevel = 5,
             puzzleLevel = 4,
-            gameMode = GameMode.PUZZLE.name,
+            gameMode = "PUZZLE",
             score = 10000L,
             puzzleScore = 700L,
             totalKills = 93,
@@ -48,7 +48,7 @@ class PlayerGameDataTest {
         assertEquals(5, data.level)
         assertEquals(5, data.airBattleLevel)
         assertEquals(4, data.puzzleLevel)
-        assertEquals(GameMode.PUZZLE.name, data.gameMode)
+        assertEquals("PUZZLE", data.gameMode)
         assertEquals(10000L, data.score)
         assertEquals(700L, data.puzzleScore)
         assertEquals(93, data.totalKills)

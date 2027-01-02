@@ -150,6 +150,7 @@ dependencies {
     implementation(project(":supperbanner"))
     implementation(project(":developtools"))
     implementation(project(":ondeviceai"))
+    implementation(project(":gomoku"))
 
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
