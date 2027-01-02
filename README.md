@@ -40,6 +40,12 @@ The demo above walks through the on-device AI feature, with no request leaving t
 - **Local chat** — streamed replies from the installed model, image attachments, a stop action, and adjustable sampling (max tokens, top-k, top-p, temperature, CPU/GPU accelerator) plus a system prompt, with saved sessions kept on the device. A QR code in an attached image is decoded locally and shown with the message; the decoded text is passed to the model as untrusted data, and that turn runs without skills, tools or device actions.
 - **Scanner fallback** — a bank-card or ID-card still that OCR cannot read is handed to the on-device vision model, whose reply must still pass the same checksum gates before any card result is merged.
 
+## Gomoku Demo
+
+[Watch the Gomoku how-to-play video (MP4, 1:53, Chinese narration with bilingual subtitles)](generated-videos/gomoku-how-to-play.mp4)
+
+The video walks through opening Gomoku from Settings, choosing rules and difficulty, placing stones, undo/pause/resign, scoring, and game history, with Chinese narration, piano background music, and Chinese/English subtitles. Sources: [gomoku-bgm.mid](generated-videos/gomoku-bgm.mid) and [gomoku-how-to-play.srt](generated-videos/gomoku-how-to-play.srt).
+
 ## Project Architecture
 
 ![Project Architecture](project_diagram.svg)

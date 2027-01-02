@@ -31,6 +31,12 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 - 本地聊天：流式回复、图片附件、停止生成、可调采样参数（最大 token 数、top-k、top-p、温度、CPU/GPU 加速）和系统提示词，会话保存在设备本地。图片附件中的二维码会在本地解码并显示在消息中，解码文本作为不可信数据传给模型，且该轮不启用技能、工具或设备动作回退。
 - 扫描兜底：OCR 无法识别的银行卡或身份证图片交给设备端视觉模型，其回复仍需通过相同的校验后才能合并结果。
 
+### 五子棋
+
+[观看五子棋玩法视频（MP4，1 分 53 秒，中文旁白 + 中英双语字幕）](generated-videos/gomoku-how-to-play.mp4)
+
+视频包含从设置进入五子棋、规则与难度设置、落子与对局操作、暂停/认输、积分结算和对局历史，配有中文旁白、钢琴配乐和中英文字幕。MIDI 配乐源文件：[gomoku-bgm.mid](generated-videos/gomoku-bgm.mid)；独立字幕文件：[gomoku-how-to-play.srt](generated-videos/gomoku-how-to-play.srt)。
+
 ## 项目架构
 
 - [项目架构图](project_diagram.svg) · [交互式架构图](docs/aircraft-architecture.html)
