@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 
 
+## [1.8.3] - 2027-01-02
+
+### Added
+- Gomoku (human vs AI five-in-a-row) opened from Settings below Flashlight: Free-style and Renju rules, three difficulty levels, optional on-device model opponent, slow-move alert, undo toggle, points and local game history
+- On-device AI move option for Gomoku when a local model is installed
+
+### Changed
+- Gomoku search, model move selection and history screen refinements
+- Removed the Puzzle game mode
+- License updated to MITNC-1.1 (source-available, not OSI-approved)
+- Version bump `1.8.2` → `1.8.3` (`versionCode` 49 → 50)
+
+### Fixed
+- Card scan image preprocessing edge cases in gallery and still-capture paths
+
 ## [1.8.2] - 2027-01-01
 
 ### Added
