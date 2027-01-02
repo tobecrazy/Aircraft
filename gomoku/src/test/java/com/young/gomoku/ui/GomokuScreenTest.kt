@@ -1,5 +1,6 @@
 package com.young.gomoku.ui
 
+import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -278,4 +279,33 @@ class GomokuScreenTest {
             .assertTextEquals(composeRule.activity.getString(FoundationR.string.gomoku_slow_alert))
         assertFalse(calls.isNotEmpty())
     }
+
+    @Test
+    fun keepScreenOnOnlyWhilePlaying() {
+        val calls = mutableListOf<String>()
+        val state = mutableStateOf(GomokuUiState(phase = GamePhase.SETUP))
+        setScreen({ state.value }, calls)
+        composeRule.waitForIdle()
+        assertFalse(hasKeepScreenOn())
+
+        state.value = state.value.copy(phase = GamePhase.PLAYING)
+        composeRule.waitForIdle()
+        assertTrue(hasKeepScreenOn())
+
+        state.value = state.value.copy(phase = GamePhase.PAUSED)
+        composeRule.waitForIdle()
+        assertFalse(hasKeepScreenOn())
+
+        state.value = state.value.copy(phase = GamePhase.PLAYING)
+        composeRule.waitForIdle()
+        assertTrue(hasKeepScreenOn())
+
+        state.value = state.value.copy(phase = GamePhase.FINISHED)
+        composeRule.waitForIdle()
+        assertFalse(hasKeepScreenOn())
+    }
+
+    private fun hasKeepScreenOn(): Boolean =
+        composeRule.activity.window.attributes.flags and
+            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0
 }

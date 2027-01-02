@@ -156,6 +156,7 @@ class SearchTest {
         assertEquals(8, easy.maxCandidates)
         assertEquals(300L, easy.timeLimitMs)
         assertFalse(easy.useVcf)
+        assertEquals(RandomnessMode.WEIGHTED_TOP3, easy.randomness)
         assertEquals(6, normal.maxDepth)
         assertEquals(14, normal.maxCandidates)
         assertEquals(1000L, normal.timeLimitMs)
@@ -163,9 +164,29 @@ class SearchTest {
         assertTrue(normal.useVcf)
         assertTrue(normal.useVct)
         assertEquals(4, normal.vctDepth)
+        assertEquals(RandomnessMode.NEAR_EQUAL, normal.randomness)
         assertEquals(12, hard.maxDepth)
         assertEquals(20, hard.maxCandidates)
         assertEquals(3000L, hard.timeLimitMs)
         assertTrue(hard.useVcf && hard.useVct && hard.usePvs)
+        assertEquals(RandomnessMode.NONE, hard.randomness)
+    }
+
+    @Test
+    fun quiescenceResolvesDoubleFourAtDepthOne() {
+        val board = Board(RuleProfile.FREESTYLE)
+        for (col in 3..5) board.place(7, col, Stone.BLACK)
+        for (row in 3..5) board.place(row, 7, Stone.BLACK)
+        board.place(7, 2, Stone.WHITE)
+        board.place(2, 7, Stone.WHITE)
+        // H8 creates two separate fours; without quiescence a depth-1 leaf
+        // cannot see that one of them is unstoppable.
+        val config = DifficultySettings.config(Difficulty.EASY).copy(
+            maxDepth = 1,
+            randomness = RandomnessMode.NONE,
+        )
+        val result = engine.search(board, Stone.BLACK, config, random = Random(1))
+        assertEquals(Point(7, 7), result.move)
+        assertTrue("expected a mate score, got ${result.score}", result.score > 1_000_000)
     }
 }

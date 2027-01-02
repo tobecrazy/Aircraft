@@ -89,7 +89,7 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 - 银行卡和身份证 OCR 文本、卡号、有效期及用户提供的卡片图像不得写入日志、持久化数据、上传内容或测试样本。
 - `:ondeviceai` 模型在替换前需通过 LiteRT 元数据和配置中的 SHA-256 校验；卡片识别提示词和回复校验留在 `:developtools`。
 - `:NFCTools` 只读取银行卡 PAN 和有效期，默认遮罩卡号，并通过敏感剪贴板复制；NDEF 写入在执行前检查标签状态、容量和覆盖确认。
-- `:gomoku` 由 `:app` 设置页调用（位于设置 › 支援与工具 › 手电筒下方），不依赖 `:app`；`GomokuViewModel` 驱动纯 Kotlin 搜索引擎与 `GomokuSession`，可选的本地模型走棋通过 `:ondeviceai` 的聊天模型实现，积分与最近 30 局记录保存在 `gomoku_prefs`。
+- `:gomoku` 由 `:app` 设置页调用（位于设置 › 支援与工具 › 手电筒下方），不依赖 `:app`；`GomokuViewModel` 驱动纯 Kotlin 搜索引擎与 `GomokuSession`，开启本地模型设置后先由 `ModelMoveSelector` 处理强制取胜/挡点，其余走棋通过 `:ondeviceai` 的聊天模型在候选点中选择，失败或非法回复回退搜索引擎；积分与最近 30 局记录保存在 `gomoku_prefs`。
 - 聊天图片中的二维码只在本地解码，不自动打开链接或执行内容；解码文本作为不可信数据传入提示词，该轮不启用技能、工具或设备动作回退，并随会话保存和重放。
 
 ## 功能
@@ -154,8 +154,8 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 
 `:gomoku` 的单元测试分为纯 JVM 与 Robolectric 两类：
 
-- 纯 JVM：`BoardTest`（落子/悔棋后的哈希、邻接与评分，棋型表，胜负线）、`RulesTest`（无禁手与连珠的长连/四四/三三及递归假三判定）、`OpeningBookTest`（开局库对称变换与已验证条目）、`SearchTest`（中心开局、取胜/挡五、活四与证明标记）、`ModelMoveSelectorTest`（强制取胜/挡点与候选点）、`GomokuSessionTest`（胜负、不限次数悔棋、暂停/后台计时、慢棋提醒等级、思考时间、认输、快照恢复与损坏快照拒绝）、`PointsTest`（基础分、10 秒内快棋加分、悔棋扣分上限 3、四舍五入与积分下限）、`GomokuModelAdvisorTest`（提示词与坐标解析）。
-- Robolectric：`GomokuStoreTest`（默认设置、损坏配置回退、最近 30 局裁剪、非法记录过滤）、`GomokuViewModelTest`（设置持久化、过期 AI 结果丢弃、连珠禁手判负、后台/暂停排除计时、进程重建恢复、认输只记录一次、禁用悔棋、本地模型选点/回退/强制挡点），以及 Compose 页面测试 `GomokuScreenTest`、`GomokuHistoryScreenTest`（`@Config(sdk = [34], qualifiers = "w420dp-h2000dp")`、`@GraphicsMode(NATIVE)`）。
+- 纯 JVM：`BoardTest`（落子/悔棋后的哈希、邻接与评分，棋型表，胜负线）、`RulesTest`（无禁手与连珠的长连/四四/三三及递归假三判定）、`OpeningBookTest`（开局库对称变换与已验证条目）、`SearchTest`（中心开局、取胜/挡五、活四与证明标记、难度/随机模式与深度 1 静态搜索双四）、`ModelMoveSelectorTest`（强制取胜/挡点与候选点）、`GomokuSessionTest`（胜负、不限次数悔棋、暂停/后台计时、慢棋提醒等级、思考时间、认输、快照恢复与损坏快照拒绝）、`PointsTest`（基础分、10 秒内快棋加分、悔棋扣分上限 3、四舍五入与积分下限）、`GomokuModelAdvisorTest`（提示词与坐标解析）、`OnDeviceGomokuAdvisorTest`（委托、候选点提示词、采样配置、回复解析/拒绝与关闭）。
+- Robolectric：`GomokuStoreTest`（默认设置、损坏配置回退、最近 30 局裁剪、非法记录过滤、本地模型开关）、`GomokuViewModelTest`（设置持久化、过期 AI 结果丢弃、连珠禁手判负、后台/暂停排除计时、进程重建恢复、认输只记录一次、禁用悔棋、本地模型选点/回退/强制挡点、候选点传递、模型异常与非法落点回退），以及 Compose 页面测试 `GomokuScreenTest`、`GomokuHistoryScreenTest`（`@Config(sdk = [34], qualifiers = "w420dp-h2000dp")`、`@GraphicsMode(NATIVE)`；覆盖仅对局中保持亮屏）。
 - 设备测试：`gomoku/src/androidTest` 的 `GomokuActivityTest` 使用模块内直接启动的 `ScreensTestSupport`，并在 `@Before` 清空 `gomoku_prefs`，覆盖开始对局与落子、暂停/继续、认输、历史页和离开确认。CI 的 `instrumented` 任务目前只运行 `:app` 和 `:developtools` 的设备测试，`:gomoku:connectedDebugAndroidTest` 需在本地设备或模拟器上执行。
 
 各模块的详细测试覆盖见英文版 README 的 [测试章节](README.md#tests)。

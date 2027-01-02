@@ -9,6 +9,7 @@ import com.young.gomoku.engine.Board
 import com.young.gomoku.engine.Difficulty
 import com.young.gomoku.engine.ForbiddenReason
 import com.young.gomoku.engine.GameResult
+import com.young.gomoku.engine.ModelMoveSelector
 import com.young.gomoku.engine.Point
 import com.young.gomoku.engine.RuleProfile
 import com.young.gomoku.engine.SearchConfig
@@ -536,14 +537,81 @@ class GomokuViewModelTest {
         assertFalse(store.settings.useLocalModel)
     }
 
+    @Test
+    fun modelReceivesRankedCandidates() {
+        store.settings = GomokuSettings(Difficulty.EASY, RuleProfile.FREESTYLE, Stone.BLACK, true, useLocalModel = true)
+        val advisor = FakeModelAdvisor(move = Point(7, 8))
+        val viewModel = createViewModel(modelAdvisor = advisor)
+        runMain()
+        assertTrue(searchDispatcher.runNext())
+        runMain()
+        viewModel.startNewGame()
+        viewModel.tapAndConfirm(7, 7)
+        finishAiTurn()
+
+        val candidates = advisor.candidateLists.single()
+        assertTrue(candidates.isNotEmpty())
+        assertTrue(candidates.size <= ModelMoveSelector.DEFAULT_CANDIDATE_LIMIT)
+        assertTrue(candidates.all { kotlin.math.abs(it.row - 7) <= 2 && kotlin.math.abs(it.col - 7) <= 2 })
+        assertTrue(Point(7, 7) !in candidates)
+        assertEquals(Stone.WHITE.value, viewModel.state.value.boardCells[7 * 15 + 8])
+    }
+
+    @Test
+    fun advisorFailureFallsBackToSearchEngine() {
+        store.settings = GomokuSettings(Difficulty.EASY, RuleProfile.FREESTYLE, Stone.BLACK, true, useLocalModel = true)
+        engine.enqueue(Point(0, 1))
+        val advisor = FakeModelAdvisor(move = Point(7, 8), failOnSuggest = true)
+        val viewModel = createViewModel(modelAdvisor = advisor)
+        runMain()
+        assertTrue(searchDispatcher.runNext())
+        runMain()
+        viewModel.startNewGame()
+        viewModel.tapAndConfirm(7, 7)
+        finishAiTurn()
+
+        val afterAi = viewModel.state.value
+        assertEquals(Stone.WHITE.value, afterAi.boardCells[0 * 15 + 1])
+        assertEquals("fake", afterAi.searchEngine)
+        assertEquals(1, advisor.calls)
+        assertEquals(1, engine.calls.size)
+    }
+
+    @Test
+    fun illegalModelMoveFallsBackToSearchEngine() {
+        store.settings = GomokuSettings(Difficulty.EASY, RuleProfile.FREESTYLE, Stone.BLACK, true, useLocalModel = true)
+        engine.enqueue(Point(0, 1))
+        // H8 is already occupied by the human stone, so the model answer is illegal.
+        val advisor = FakeModelAdvisor(move = Point(7, 7))
+        val viewModel = createViewModel(modelAdvisor = advisor)
+        runMain()
+        assertTrue(searchDispatcher.runNext())
+        runMain()
+        viewModel.startNewGame()
+        viewModel.tapAndConfirm(7, 7)
+        finishAiTurn()
+
+        val afterAi = viewModel.state.value
+        assertEquals(Stone.WHITE.value, afterAi.boardCells[0 * 15 + 1])
+        assertEquals("fake", afterAi.searchEngine)
+        assertEquals(1, advisor.calls)
+        assertEquals(1, engine.calls.size)
+    }
+
     private class FakeModelAdvisor(
         private val modelName: String? = "gemma-test.litertlm",
         private val moves: List<Point?>,
+        private val failOnSuggest: Boolean = false,
     ) : GomokuModelAdvisor {
         var calls = 0
             private set
+        val candidateLists = mutableListOf<List<Point>>()
 
-        constructor(modelName: String? = "gemma-test.litertlm", move: Point?) : this(modelName, listOf(move))
+        constructor(
+            modelName: String? = "gemma-test.litertlm",
+            move: Point?,
+            failOnSuggest: Boolean = false,
+        ) : this(modelName, listOf(move), failOnSuggest)
 
         override val isSupported: Boolean = true
 
@@ -556,8 +624,10 @@ class GomokuViewModelTest {
             modelName: String,
             candidates: List<Point>,
         ): Point? {
+            candidateLists.add(candidates)
             val answer = moves.getOrNull(calls)
             calls++
+            if (failOnSuggest) throw IllegalStateException("model failed")
             return answer
         }
 
