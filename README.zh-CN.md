@@ -8,9 +8,9 @@ Aircraft 是一款 Kotlin Android 纵向卷轴射击游戏，使用自定义 `Su
 
 ## 下载
 
-当前发布版本：**V1.8.1**
+当前发布版本：**V1.8.3**
 
-- [下载 APK](https://github.com/tobecrazy/Aircraft/releases/download/V1.8.1/app-release.apk)
+- [下载 APK](https://github.com/tobecrazy/Aircraft/releases/download/V1.8.3/app-release.apk)
 - [所有发布版本](https://github.com/tobecrazy/Aircraft/releases)
 
 ## 演示
