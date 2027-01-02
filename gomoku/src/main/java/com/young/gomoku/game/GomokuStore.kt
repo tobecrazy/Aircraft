@@ -17,6 +17,7 @@ data class GomokuSettings(
     val humanStone: Stone = Stone.BLACK,
     val slowMoveAlertEnabled: Boolean = true,
     val undoDisabled: Boolean = false,
+    val useLocalModel: Boolean = false,
 )
 
 data class GomokuRecord(
@@ -67,6 +68,7 @@ class PrefsGomokuStore(context: Context) : GomokuStore {
             humanStone = human,
             slowMoveAlertEnabled = prefs.getBoolean(KEY_SLOW_ALERT, true),
             undoDisabled = prefs.getBoolean(KEY_UNDO_DISABLED, false),
+            useLocalModel = prefs.getBoolean(KEY_USE_LOCAL_MODEL, false),
         )
     }
 
@@ -77,6 +79,7 @@ class PrefsGomokuStore(context: Context) : GomokuStore {
             .putInt(KEY_HUMAN_STONE, settings.humanStone.value)
             .putBoolean(KEY_SLOW_ALERT, settings.slowMoveAlertEnabled)
             .putBoolean(KEY_UNDO_DISABLED, settings.undoDisabled)
+            .putBoolean(KEY_USE_LOCAL_MODEL, settings.useLocalModel)
             .apply()
     }
 
@@ -114,6 +117,7 @@ class PrefsGomokuStore(context: Context) : GomokuStore {
         private const val KEY_HUMAN_STONE = "human_stone"
         private const val KEY_SLOW_ALERT = "slow_move_alert"
         private const val KEY_UNDO_DISABLED = "undo_disabled"
+        private const val KEY_USE_LOCAL_MODEL = "use_local_model"
         private const val KEY_RECORDS = "records"
     }
 }

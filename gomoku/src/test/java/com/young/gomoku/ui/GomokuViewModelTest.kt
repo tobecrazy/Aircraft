@@ -410,7 +410,7 @@ class GomokuViewModelTest {
 
     @Test
     fun installedModelChoosesAiMoveWithoutSearch() {
-        store.settings = GomokuSettings(Difficulty.EASY, RuleProfile.FREESTYLE, Stone.BLACK, true)
+        store.settings = GomokuSettings(Difficulty.EASY, RuleProfile.FREESTYLE, Stone.BLACK, true, useLocalModel = true)
         val advisor = FakeModelAdvisor(move = Point(7, 8))
         val viewModel = createViewModel(modelAdvisor = advisor)
         // Drain the init-time model availability check.
@@ -434,7 +434,7 @@ class GomokuViewModelTest {
 
     @Test
     fun missingOrUnusableModelAnswerFallsBackToSearchEngine() {
-        store.settings = GomokuSettings(Difficulty.EASY, RuleProfile.FREESTYLE, Stone.BLACK, true)
+        store.settings = GomokuSettings(Difficulty.EASY, RuleProfile.FREESTYLE, Stone.BLACK, true, useLocalModel = true)
         engine.enqueue(Point(0, 1))
         val advisor = FakeModelAdvisor(move = null)
         val viewModel = createViewModel(modelAdvisor = advisor)
@@ -457,7 +457,7 @@ class GomokuViewModelTest {
 
     @Test
     fun noInstalledModelSkipsAdvisorAndShowsEngineLabel() {
-        store.settings = GomokuSettings(Difficulty.EASY, RuleProfile.FREESTYLE, Stone.BLACK, true)
+        store.settings = GomokuSettings(Difficulty.EASY, RuleProfile.FREESTYLE, Stone.BLACK, true, useLocalModel = true)
         engine.enqueue(Point(0, 1))
         val advisor = FakeModelAdvisor(modelName = null, move = Point(7, 8))
         val viewModel = createViewModel(modelAdvisor = advisor)
@@ -477,12 +477,73 @@ class GomokuViewModelTest {
         assertEquals(1, engine.calls.size)
     }
 
+    @Test
+    fun localModelSettingOffSkipsAdvisorEvenWhenInstalled() {
+        engine.enqueue(Point(0, 1))
+        val advisor = FakeModelAdvisor(move = Point(7, 8))
+        val viewModel = createViewModel(modelAdvisor = advisor)
+        // Drain the init-time model availability check.
+        runMain()
+        assertTrue(searchDispatcher.runNext())
+        runMain()
+        viewModel.startNewGame()
+        viewModel.tapAndConfirm(7, 7)
+        finishAiTurn()
+
+        val afterAi = viewModel.state.value
+        assertEquals("fake", afterAi.searchEngine)
+        assertEquals(0, advisor.calls)
+        assertEquals(1, engine.calls.size)
+    }
+
+    @Test
+    fun forcedBlockBypassesModelAndPlaysTacticalMove() {
+        store.settings = GomokuSettings(Difficulty.EASY, RuleProfile.FREESTYLE, Stone.BLACK, true, useLocalModel = true)
+        val advisor = FakeModelAdvisor(
+            moves = listOf(Point(6, 6), Point(6, 7), Point(6, 8)),
+        )
+        val viewModel = createViewModel(modelAdvisor = advisor)
+        // Drain the init-time model availability check.
+        runMain()
+        assertTrue(searchDispatcher.runNext())
+        runMain()
+        viewModel.startNewGame()
+
+        // Build an open black four: the AI must block instead of asking the model.
+        viewModel.tapAndConfirm(7, 7)
+        finishAiTurn()
+        viewModel.tapAndConfirm(7, 8)
+        finishAiTurn()
+        viewModel.tapAndConfirm(7, 9)
+        finishAiTurn()
+        viewModel.tapAndConfirm(7, 10)
+        finishAiTurn()
+
+        val afterAi = viewModel.state.value
+        val blocked = afterAi.boardCells[7 * 15 + 6] == Stone.WHITE.value ||
+            afterAi.boardCells[7 * 15 + 11] == Stone.WHITE.value
+        assertTrue("expected a block at (7,6) or (7,11)", blocked)
+        assertEquals(3, advisor.calls)
+        assertEquals("tactical", afterAi.searchEngine)
+    }
+
+    @Test
+    fun localModelTogglePersists() {
+        val viewModel = createViewModel()
+        viewModel.onToggleLocalModel(true)
+        assertTrue(store.settings.useLocalModel)
+        viewModel.onToggleLocalModel(false)
+        assertFalse(store.settings.useLocalModel)
+    }
+
     private class FakeModelAdvisor(
         private val modelName: String? = "gemma-test.litertlm",
-        private val move: Point?,
+        private val moves: List<Point?>,
     ) : GomokuModelAdvisor {
         var calls = 0
             private set
+
+        constructor(modelName: String? = "gemma-test.litertlm", move: Point?) : this(modelName, listOf(move))
 
         override val isSupported: Boolean = true
 
@@ -493,9 +554,11 @@ class GomokuViewModelTest {
             side: Stone,
             ruleProfile: RuleProfile,
             modelName: String,
+            candidates: List<Point>,
         ): Point? {
+            val answer = moves.getOrNull(calls)
             calls++
-            return move
+            return answer
         }
 
         override fun close() = Unit

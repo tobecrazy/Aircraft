@@ -14,6 +14,7 @@ import com.young.gomoku.engine.Board
 import com.young.gomoku.engine.Difficulty
 import com.young.gomoku.engine.DifficultySettings
 import com.young.gomoku.engine.ForbiddenReason
+import com.young.gomoku.engine.ModelMoveSelector
 import com.young.gomoku.engine.Point
 import com.young.gomoku.engine.RuleProfile
 import com.young.gomoku.engine.Rules
@@ -161,6 +162,13 @@ class GomokuViewModel(
         publish()
     }
 
+    fun onToggleLocalModel(enabled: Boolean) {
+        if (session.phase != GamePhase.SETUP) return
+        settings = settings.copy(useLocalModel = enabled)
+        store.saveSettings(settings)
+        publish()
+    }
+
     fun startNewGame() {
         cancelAiSearch()
         searchDepth = 0
@@ -272,19 +280,48 @@ class GomokuViewModel(
         publish(persist = false)
         aiJob = viewModelScope.launch {
             val result = withContext(searchDispatcher) {
-                val modelMove = if (localModelName != null && modelAdvisor.isSupported) {
-                    tryModelMove(boardCopy, side, ruleProfile, checkNotNull(localModelName))
-                } else {
-                    null
-                }
-                if (modelMove != null && Rules.isLegal(boardCopy, modelMove.row, modelMove.col, side)) {
-                    SearchResult(
-                        move = modelMove,
-                        depth = 0,
-                        nodes = 0,
-                        provenWin = false,
-                        engine = checkNotNull(localModelName),
-                    )
+                // The LLM only plays when the user opted in; the search engine
+                // is far stronger, so it stays the default opponent.
+                val useModel = settings.useLocalModel && localModelName != null && modelAdvisor.isSupported
+                if (useModel) {
+                    // Exact forced moves (win / block) bypass the model entirely:
+                    // a language model would miss them. The model only picks
+                    // among strong candidate points; anything unusable falls
+                    // back to the full search.
+                    val forced = ModelMoveSelector.findForcedMove(boardCopy, side)
+                    if (forced != null) {
+                        SearchResult(
+                            move = forced,
+                            depth = 0,
+                            nodes = 0,
+                            provenWin = false,
+                            engine = TACTICAL_ENGINE,
+                        )
+                    } else {
+                        val candidates = ModelMoveSelector.topCandidates(boardCopy, side)
+                        val modelMove = if (candidates.isEmpty()) {
+                            null
+                        } else {
+                            tryModelMove(boardCopy, side, ruleProfile, checkNotNull(localModelName), candidates)
+                        }
+                        if (modelMove != null && Rules.isLegal(boardCopy, modelMove.row, modelMove.col, side)) {
+                            SearchResult(
+                                move = modelMove,
+                                depth = 0,
+                                nodes = 0,
+                                provenWin = false,
+                                engine = checkNotNull(localModelName),
+                            )
+                        } else {
+                            searchEngine.search(
+                                board = boardCopy,
+                                sideToMove = side,
+                                config = config,
+                                random = random,
+                                isCancelled = { !isActive || requestCounter.get() != token },
+                            )
+                        }
+                    }
                 } else {
                     searchEngine.search(
                         board = boardCopy,
@@ -305,9 +342,10 @@ class GomokuViewModel(
         side: Stone,
         ruleProfile: RuleProfile,
         modelName: String,
+        candidates: List<Point>,
     ): Point? = try {
         withTimeoutOrNull(MODEL_TIMEOUT_MS) {
-            modelAdvisor.suggestMove(board, side, ruleProfile, modelName)
+            modelAdvisor.suggestMove(board, side, ruleProfile, modelName, candidates)
         }
     } catch (cancellation: CancellationException) {
         throw cancellation
@@ -426,7 +464,11 @@ class GomokuViewModel(
             forbiddenPoints = forbiddenPointsForBoard(),
             result = session.result,
             aiThinking = aiThinking,
-            aiModelName = localModelName ?: DifficultySettings.config(session.difficulty).modelName,
+            aiModelName = if (settings.useLocalModel) {
+                localModelName ?: DifficultySettings.config(session.difficulty).modelName
+            } else {
+                DifficultySettings.config(session.difficulty).modelName
+            },
             undoAvailable = session.canUndo() && !settings.undoDisabled,
             undoCount = session.undoCount,
             gameDurationMs = session.activeDurationMs,
@@ -464,5 +506,6 @@ class GomokuViewModel(
         private const val KEY_SNAPSHOT = "gomoku_snapshot"
         private const val TICK_INTERVAL_MS = 500L
         private const val MODEL_TIMEOUT_MS = 30_000L
+        private const val TACTICAL_ENGINE = "tactical"
     }
 }

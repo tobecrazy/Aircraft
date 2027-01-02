@@ -60,6 +60,8 @@ class GomokuStoreTest {
         assertEquals(settings, store.loadSettings())
         store.saveSettings(settings.copy(undoDisabled = true))
         assertTrue(store.loadSettings().undoDisabled)
+        store.saveSettings(settings.copy(useLocalModel = true))
+        assertTrue(store.loadSettings().useLocalModel)
         assertEquals(37, store.loadPoints())
 
         store.savePoints(-5)

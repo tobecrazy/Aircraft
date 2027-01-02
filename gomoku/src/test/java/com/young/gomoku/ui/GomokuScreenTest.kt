@@ -54,6 +54,7 @@ class GomokuScreenTest {
                     onSelectHumanStone = { calls += "color:${it.name}" },
                     onToggleSlowAlert = { calls += "slow:$it" },
                     onToggleUndoDisabled = { calls += "undo_disabled:$it" },
+                    onToggleLocalModel = { calls += "local_model:$it" },
                     onStart = { calls += "start" },
                     onOpenHistory = { calls += "history" },
                     onCellTap = { row, col -> calls += "tap:$row:$col" },
@@ -83,6 +84,7 @@ class GomokuScreenTest {
         composeRule.onNodeWithTag("opt_color_white").performClick()
         composeRule.onNodeWithTag("switch_gomoku_slow_alert").performClick()
         composeRule.onNodeWithTag("switch_gomoku_undo_disabled").performClick()
+        composeRule.onNodeWithTag("switch_gomoku_local_model").performClick()
         composeRule.onNodeWithTag("btn_gomoku_history").performClick()
         composeRule.onNodeWithTag("btn_gomoku_start").performClick()
 
@@ -98,6 +100,7 @@ class GomokuScreenTest {
                 "color:WHITE",
                 "slow:false",
                 "undo_disabled:true",
+                "local_model:true",
                 "history",
                 "start",
             ),

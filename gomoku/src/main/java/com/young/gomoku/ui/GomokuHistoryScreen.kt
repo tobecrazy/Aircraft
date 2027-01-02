@@ -6,13 +6,16 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -27,6 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.young.foundation.R as FoundationR
@@ -111,13 +115,26 @@ fun GomokuHistoryScreen(
                     fontFamily = Mono
                 )
                 if (visible.isEmpty()) {
-                    Text(
-                        text = stringResource(FoundationR.string.gomoku_records_empty),
-                        color = TextSubtle,
-                        fontSize = 12.sp,
-                        fontFamily = Mono,
-                        modifier = Modifier.padding(top = 12.dp)
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 48.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Row {
+                            StoneIcon(stone = Stone.BLACK)
+                            Spacer(modifier = Modifier.width(10.dp))
+                            StoneIcon(stone = Stone.WHITE)
+                        }
+                        Text(
+                            text = stringResource(FoundationR.string.gomoku_records_empty),
+                            color = TextSubtle,
+                            fontSize = 12.sp,
+                            fontFamily = Mono,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 16.dp)
+                        )
+                    }
                 } else {
                     visible.forEach { record ->
                         HistoryRow(record = record, formatter = formatter)
@@ -146,59 +163,72 @@ private fun HistoryRow(record: GomokuRecord, formatter: SimpleDateFormat) {
             FoundationR.string.gomoku_color_white
         }
     )
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
+            .height(IntrinsicSize.Min)
             .background(TileBg, RoundedCornerShape(12.dp))
             .border(1.dp, TileBorder, RoundedCornerShape(12.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp)
             .testTag("history_row_${record.timestampMs}")
     ) {
-        Text(
-            text = stringResource(
-                FoundationR.string.gomoku_record_summary,
-                outcomeLabel(record.result, record.humanStone),
-                difficultyLabel(record.difficulty),
-                deltaText
-            ),
-            color = outcomeColor,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = Mono
+        // Outcome accent bar: win green, loss red, draw neutral.
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .fillMaxHeight()
+                .background(outcomeColor)
         )
-        Text(
-            text = stringResource(
-                FoundationR.string.gomoku_history_detail,
-                ruleLabel(record.ruleProfile),
-                stoneLabel,
-                record.moveCount,
-                record.undoCount
-            ),
-            color = TextBright,
-            fontSize = 11.sp,
-            fontFamily = Mono,
-            modifier = Modifier.padding(top = 5.dp)
-        )
-        Row(
-            modifier = Modifier.padding(top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
             Text(
                 text = stringResource(
-                    FoundationR.string.gomoku_duration_format,
-                    formatDuration(record.durationMs)
+                    FoundationR.string.gomoku_record_summary,
+                    outcomeLabel(record.result, record.humanStone),
+                    difficultyLabel(record.difficulty),
+                    deltaText
                 ),
-                color = TextSubtle,
-                fontSize = 10.sp,
+                color = outcomeColor,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
                 fontFamily = Mono
             )
-            Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = formatter.format(Date(record.timestampMs)),
-                color = TextSubtle,
-                fontSize = 10.sp,
-                fontFamily = Mono
+                text = stringResource(
+                    FoundationR.string.gomoku_history_detail,
+                    ruleLabel(record.ruleProfile),
+                    stoneLabel,
+                    record.moveCount,
+                    record.undoCount
+                ),
+                color = TextBright,
+                fontSize = 11.sp,
+                fontFamily = Mono,
+                modifier = Modifier.padding(top = 5.dp)
             )
+            Row(
+                modifier = Modifier.padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(
+                        FoundationR.string.gomoku_duration_format,
+                        formatDuration(record.durationMs)
+                    ),
+                    color = TextSubtle,
+                    fontSize = 10.sp,
+                    fontFamily = Mono
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = formatter.format(Date(record.timestampMs)),
+                    color = TextSubtle,
+                    fontSize = 10.sp,
+                    fontFamily = Mono
+                )
+            }
         }
     }
 }

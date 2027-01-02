@@ -31,8 +31,9 @@ class OnDeviceGomokuAdvisor(
         side: Stone,
         ruleProfile: RuleProfile,
         modelName: String,
+        candidates: List<Point>,
     ): Point? {
-        val prompt = buildGomokuPrompt(board, side, ruleProfile)
+        val prompt = buildGomokuPrompt(board, side, ruleProfile, candidates)
         val reply = chat.chat(
             prompt = prompt,
             image = null,
@@ -48,7 +49,7 @@ class OnDeviceGomokuAdvisor(
             resetContext = true,
             onDelta = {},
         )
-        return parseModelMove(reply, board, side)
+        return parseModelMove(reply, board, side, candidates)
     }
 
     override fun close() {
@@ -56,7 +57,10 @@ class OnDeviceGomokuAdvisor(
     }
 
     private companion object {
-        const val MAX_OUTPUT_TOKENS = 64
-        const val SYSTEM_PROMPT = "You are a precise Gomoku engine. Answer with a single board coordinate."
+        // Enough for a few short analysis lines plus the final coordinate.
+        const val MAX_OUTPUT_TOKENS = 256
+        const val SYSTEM_PROMPT =
+            "You are a precise Gomoku engine. Think briefly, then answer with " +
+                "the coordinate of your chosen candidate point on the last line."
     }
 }

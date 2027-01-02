@@ -24,7 +24,8 @@ class GomokuModelAdvisorTest {
         assertTrue(prompt.contains("double-four"))
         assertTrue(prompt.contains("A B C"))
         assertTrue(prompt.contains("15 "))
-        assertTrue(prompt.contains("for example H8"))
+        assertTrue(prompt.contains("for example"))
+        assertTrue(prompt.contains("last line"))
         // H8 row (index 7) carries both stones.
         val rowLine = prompt.lineSequence().first { it.trimStart().startsWith("8 ") }
         assertTrue(rowLine.contains("X"))
@@ -78,5 +79,37 @@ class GomokuModelAdvisorTest {
         // H8 would be a double-four for Black.
         assertNull(parseModelMove("H8", board, Stone.BLACK))
         assertEquals(Point(5, 7), parseModelMove("H6", board, Stone.BLACK))
+    }
+
+    @Test
+    fun promptListsCandidatePoints() {
+        val board = Board(RuleProfile.FREESTYLE)
+        val prompt = buildGomokuPrompt(
+            board,
+            Stone.WHITE,
+            RuleProfile.FREESTYLE,
+            listOf(Point(7, 7), Point(6, 6)),
+        )
+        assertTrue(prompt.contains("Consider only these candidate points: H8, G7"))
+        assertTrue(prompt.contains("last line"))
+    }
+
+    @Test
+    fun promptWithoutCandidatesOmitsCandidateLine() {
+        val prompt = buildGomokuPrompt(Board(RuleProfile.FREESTYLE), Stone.BLACK, RuleProfile.FREESTYLE)
+        assertTrue(!prompt.contains("candidate points"))
+    }
+
+    @Test
+    fun parsesLastCoordinateAndRestrictsToCandidates() {
+        val board = Board(RuleProfile.FREESTYLE)
+        val candidates = listOf(Point(7, 7), Point(8, 8))
+        // The model analyses G7 but finally picks I9: the last coordinate wins.
+        assertEquals(
+            Point(8, 8),
+            parseModelMove("G7 looks fine.\nI choose I9", board, Stone.BLACK, candidates)
+        )
+        // A coordinate outside the candidate list is rejected.
+        assertNull(parseModelMove("H8", board, Stone.BLACK, listOf(Point(8, 8))))
     }
 }

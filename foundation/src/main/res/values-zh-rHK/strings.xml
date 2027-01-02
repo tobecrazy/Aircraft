@@ -1040,6 +1040,8 @@ UA：%5$s
     <string name="gomoku_slow_alert_setting_summary">30 秒提示，60 秒振動並提醒，之後每 30 秒一次，不判負。</string>
     <string name="gomoku_undo_setting">禁止悔棋</string>
     <string name="gomoku_undo_setting_summary">開啟後對局中禁止悔棋；關閉後不限次數悔棋。</string>
+    <string name="gomoku_local_model_setting">本地模型走棋</string>
+    <string name="gomoku_local_model_setting_summary">開啟且已安裝本地模型時，由本地大模型替 AI 落子；關閉時使用內建搜尋引擎（較強）。</string>
     <string name="gomoku_start">開始對局</string>
     <string name="gomoku_records_title">對局歷史</string>
     <string name="gomoku_records_empty">暫無對局記錄。</string>

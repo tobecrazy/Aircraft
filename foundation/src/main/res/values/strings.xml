@@ -1040,6 +1040,8 @@ Installed browsers:
     <string name="gomoku_slow_alert_setting_summary">Hint at 30s, vibrate and alert at 60s, then every 30s. No forfeit.</string>
     <string name="gomoku_undo_setting">Disable undo</string>
     <string name="gomoku_undo_setting_summary">When on, undo is disabled during games. When off, unlimited undo.</string>
+    <string name="gomoku_local_model_setting">On-device AI moves</string>
+    <string name="gomoku_local_model_setting_summary">When on and a local model is installed, the AI plays with it. When off, the built-in search engine plays (stronger).</string>
     <string name="gomoku_start">Start game</string>
     <string name="gomoku_records_title">Game history</string>
     <string name="gomoku_records_empty">No games yet.</string>

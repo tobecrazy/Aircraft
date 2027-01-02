@@ -2,7 +2,7 @@ package com.young.gomoku.engine
 
 import kotlin.random.Random
 
-enum class RandomnessMode { NONE, WEIGHTED_TOP3, NEAR_EQUAL, MINIMAL }
+enum class RandomnessMode { NONE, WEIGHTED_TOP3, NEAR_EQUAL }
 
 data class SearchConfig(
     val difficulty: Difficulty,
@@ -39,16 +39,16 @@ object DifficultySettings {
         )
         Difficulty.NORMAL -> SearchConfig(
             difficulty = difficulty,
-            modelName = "search+vcf",
+            modelName = "search+vcf+vct",
             maxDepth = 6,
-            maxCandidates = 12,
+            maxCandidates = 14,
             timeLimitMs = 1000,
             useVcf = true,
             vcfDepth = 6,
-            vcfBudgetMs = 250,
-            useVct = false,
-            vctDepth = 0,
-            vctBudgetMs = 0,
+            vcfBudgetMs = 400,
+            useVct = true,
+            vctDepth = 4,
+            vctBudgetMs = 200,
             usePvs = false,
             randomness = RandomnessMode.NEAR_EQUAL,
         )
@@ -65,7 +65,7 @@ object DifficultySettings {
             vctDepth = 8,
             vctBudgetMs = 900,
             usePvs = true,
-            randomness = RandomnessMode.MINIMAL,
+            randomness = RandomnessMode.NONE,
         )
     }
 }
@@ -88,6 +88,7 @@ private const val WHITE_TURN_KEY = 0x5A5A5A5A5A5A5A5AL
 private const val FLAG_EXACT = 0
 private const val FLAG_LOWER = 1
 private const val FLAG_UPPER = 2
+private const val QUIESCENCE_DEPTH = 6
 
 private class SearchStopped : RuntimeException(null, null, false, false)
 
@@ -269,8 +270,7 @@ open class SearchEngine {
 
         val chosen = when (config.randomness) {
             RandomnessMode.NONE -> bestMoveIdx
-            RandomnessMode.MINIMAL -> chooseNear(scored, bestMoveIdx, 20, random)
-            RandomnessMode.NEAR_EQUAL -> chooseNear(scored, bestMoveIdx, 300, random)
+            RandomnessMode.NEAR_EQUAL -> chooseNear(scored, bestMoveIdx, 48, random)
             RandomnessMode.WEIGHTED_TOP3 -> chooseWeightedTop3(scored, bestMoveIdx, random)
         }
         return SearchResult(
@@ -349,7 +349,6 @@ open class SearchEngine {
         killers: Array<IntArray>,
     ): Int {
         ctx.visit()
-        if (depth <= 0) return board.evaluate(side)
         val key = board.hash xor (if (side == Stone.WHITE) WHITE_TURN_KEY else 0L)
         val entry = tt[key]
         var alpha = alphaIn
@@ -358,14 +357,16 @@ open class SearchEngine {
         if (entry != null) {
             ttMove = entry.bestMove
             if (entry.depth >= depth) {
+                val ttScore = mateFromTT(entry.score, ply)
                 when (entry.flag) {
-                    FLAG_EXACT -> return entry.score
-                    FLAG_LOWER -> if (entry.score > alpha) alpha = entry.score
-                    FLAG_UPPER -> if (entry.score < beta) beta = entry.score
+                    FLAG_EXACT -> return ttScore
+                    FLAG_LOWER -> if (ttScore > alpha) alpha = ttScore
+                    FLAG_UPPER -> if (ttScore < beta) beta = ttScore
                 }
-                if (alpha >= beta) return entry.score
+                if (alpha >= beta) return ttScore
             }
         }
+        if (depth <= 0) return quiescence(board, side, alpha, beta, ply, QUIESCENCE_DEPTH, ctx)
 
         val moves = generateMoves(board, side, config, ctx, ply, ttMove, killers, history)
         ctx.checkpoint()
@@ -377,27 +378,34 @@ open class SearchEngine {
         var bestScore = -INF_SCORE
         var bestMove = moves.first()
         var first = true
+        var moveIndex = 0
         val kill = if (ply < killers.size) killers[ply] else null
         for (index in moves) {
             val row = index / BOARD_SIZE
             val col = index % BOARD_SIZE
+            // Late quiet moves only: forcing moves never reach the general list.
+            val reduce = config.usePvs && depth >= 3 && moveIndex >= 3 &&
+                SearchUtils.maxCategory(board, index, side) < PatternCategory.FOUR &&
+                SearchUtils.maxCategory(board, index, side.opponent) < PatternCategory.FOUR
+            val childDepth = if (reduce) depth - 2 else depth - 1
             board.place(row, col, side)
             val score = try {
                 if (board.winningLineAt(row, col, side) != null) {
                     WIN_SCORE - (ply + 1)
                 } else if (config.usePvs && !first) {
-                    val reduced = -negamax(board, side.opponent, depth - 1, -alpha - 1, -alpha, ply + 1, config, ctx, tt, history, killers)
+                    val reduced = -negamax(board, side.opponent, childDepth, -alpha - 1, -alpha, ply + 1, config, ctx, tt, history, killers)
                     if (reduced > alpha) {
                         -negamax(board, side.opponent, depth - 1, -beta, -alpha, ply + 1, config, ctx, tt, history, killers)
                     } else {
                         reduced
                     }
                 } else {
-                    -negamax(board, side.opponent, depth - 1, -beta, -alpha, ply + 1, config, ctx, tt, history, killers)
+                    -negamax(board, side.opponent, childDepth, -beta, -alpha, ply + 1, config, ctx, tt, history, killers)
                 }
             } finally {
                 board.undo()
             }
+            moveIndex++
             first = false
             if (score > bestScore) {
                 bestScore = score
@@ -420,8 +428,63 @@ open class SearchEngine {
             bestScore >= betaOrig -> FLAG_LOWER
             else -> FLAG_EXACT
         }
-        if (tt.size < 200_000) tt[key] = TTEntry(depth, bestScore, flag, bestMove)
+        if (tt.size < 200_000) tt[key] = TTEntry(depth, mateToTT(bestScore, ply), flag, bestMove)
         return bestScore
+    }
+
+    /**
+     * Forcing-line resolution at the horizon: an immediate win wins at once,
+     * and a five threat by the opponent forces block-only continuation, so a
+     * deep open four or double four is no longer missed at the leaf.
+     */
+    private fun quiescence(
+        board: Board,
+        side: Stone,
+        alphaIn: Int,
+        betaIn: Int,
+        ply: Int,
+        qdepth: Int,
+        ctx: SearchContext,
+    ): Int {
+        ctx.visit()
+        val ownWins = Rules.findImmediateWins(board, side)
+        if (ownWins.isNotEmpty()) return WIN_SCORE - (ply + 1)
+        if (qdepth <= 0) return board.evaluate(side)
+        val opponentWins = Rules.findImmediateWins(board, side.opponent)
+        if (opponentWins.isEmpty()) return board.evaluate(side)
+        val blocks = ArrayList<Int>(opponentWins.size)
+        for (point in opponentWins) {
+            if (Rules.isLegal(board, point.row, point.col, side)) blocks.add(point.index)
+        }
+        if (blocks.isEmpty()) return -WIN_SCORE + ply
+        var alpha = alphaIn
+        var beta = betaIn
+        var best = -INF_SCORE
+        for (index in blocks) {
+            board.place(index / BOARD_SIZE, index % BOARD_SIZE, side)
+            val score = try {
+                -quiescence(board, side.opponent, -betaIn, -alpha, ply + 1, qdepth - 1, ctx)
+            } finally {
+                board.undo()
+            }
+            if (score > best) best = score
+            if (score > alpha) alpha = score
+            if (alpha >= beta) break
+        }
+        return best
+    }
+
+    /** Mate scores are ply-relative; shift them so TT entries stay valid at any ply. */
+    private fun mateToTT(score: Int, ply: Int): Int = when {
+        score >= WIN_SCORE - 1000 -> score + ply
+        score <= -(WIN_SCORE - 1000) -> score - ply
+        else -> score
+    }
+
+    private fun mateFromTT(score: Int, ply: Int): Int = when {
+        score >= WIN_SCORE - 1000 -> score - ply
+        score <= -(WIN_SCORE - 1000) -> score + ply
+        else -> score
     }
 
     private fun generateMoves(

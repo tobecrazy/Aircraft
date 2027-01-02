@@ -2,9 +2,12 @@ package com.young.gomoku.ui
 
 import com.young.foundation.R as FoundationR
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.os.VibrationEffect
 import android.os.VibratorManager
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -15,6 +18,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -44,6 +48,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +58,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -60,6 +66,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -115,6 +122,7 @@ fun GomokuScreen(
     onSelectHumanStone: (Stone) -> Unit,
     onToggleSlowAlert: (Boolean) -> Unit,
     onToggleUndoDisabled: (Boolean) -> Unit,
+    onToggleLocalModel: (Boolean) -> Unit,
     onStart: () -> Unit,
     onOpenHistory: () -> Unit,
     onCellTap: (Int, Int) -> Unit,
@@ -132,6 +140,15 @@ fun GomokuScreen(
     val context = LocalContext.current
     LaunchedEffect(state.slowMoveLevel) {
         if (state.slowMoveLevel >= 2) vibrate(context)
+    }
+    // Keep the screen awake during an active game: the AI (especially the
+    // on-device model) can take tens of seconds per move with no touches.
+    val keepScreenOn = state.phase == GamePhase.PLAYING
+    val view = LocalView.current
+    DisposableEffect(view, keepScreenOn) {
+        val window = view.context.findHostingActivity()?.window
+        if (keepScreenOn) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 
     Box(
@@ -161,6 +178,7 @@ fun GomokuScreen(
                         onSelectHumanStone = onSelectHumanStone,
                         onToggleSlowAlert = onToggleSlowAlert,
                         onToggleUndoDisabled = onToggleUndoDisabled,
+                        onToggleLocalModel = onToggleLocalModel,
                         onStart = onStart,
                         onOpenHistory = onOpenHistory,
                     )
@@ -298,6 +316,7 @@ private fun SetupContent(
     onSelectHumanStone: (Stone) -> Unit,
     onToggleSlowAlert: (Boolean) -> Unit,
     onToggleUndoDisabled: (Boolean) -> Unit,
+    onToggleLocalModel: (Boolean) -> Unit,
     onStart: () -> Unit,
     onOpenHistory: () -> Unit,
 ) {
@@ -352,6 +371,7 @@ private fun SetupContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(IntrinsicSize.Min)
                 .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -379,6 +399,7 @@ private fun SetupContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(IntrinsicSize.Min)
                 .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -388,6 +409,7 @@ private fun SetupContent(
                     description = difficultyDesc(difficulty),
                     selected = state.settings.difficulty == difficulty,
                     onClick = { onSelectDifficulty(difficulty) },
+                    accent = difficultyAccent(difficulty),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("opt_difficulty_${difficulty.name.lowercase()}")
@@ -399,6 +421,7 @@ private fun SetupContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(IntrinsicSize.Min)
                 .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -424,73 +447,32 @@ private fun SetupContent(
             )
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp)
-                .background(TileBg, RoundedCornerShape(14.dp))
-                .border(1.dp, TileBorder, RoundedCornerShape(14.dp))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(FoundationR.string.gomoku_slow_alert_setting),
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = Mono
-                )
-                Text(
-                    text = stringResource(FoundationR.string.gomoku_slow_alert_setting_summary),
-                    color = TextSubtle,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
-                    fontFamily = Mono,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-            Switch(
-                checked = state.settings.slowMoveAlertEnabled,
-                onCheckedChange = onToggleSlowAlert,
-                colors = aircraftSwitchColors(),
-                modifier = Modifier.testTag("switch_gomoku_slow_alert")
-            )
-        }
+        SettingSwitchRow(
+            title = stringResource(FoundationR.string.gomoku_slow_alert_setting),
+            summary = stringResource(FoundationR.string.gomoku_slow_alert_setting_summary),
+            checked = state.settings.slowMoveAlertEnabled,
+            onCheckedChange = onToggleSlowAlert,
+            testTag = "switch_gomoku_slow_alert",
+            modifier = Modifier.padding(top = 16.dp),
+        )
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp)
-                .background(TileBg, RoundedCornerShape(14.dp))
-                .border(1.dp, TileBorder, RoundedCornerShape(14.dp))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(FoundationR.string.gomoku_undo_setting),
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = Mono
-                )
-                Text(
-                    text = stringResource(FoundationR.string.gomoku_undo_setting_summary),
-                    color = TextSubtle,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
-                    fontFamily = Mono,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-            Switch(
-                checked = state.settings.undoDisabled,
-                onCheckedChange = onToggleUndoDisabled,
-                colors = aircraftSwitchColors(),
-                modifier = Modifier.testTag("switch_gomoku_undo_disabled")
-            )
-        }
+        SettingSwitchRow(
+            title = stringResource(FoundationR.string.gomoku_undo_setting),
+            summary = stringResource(FoundationR.string.gomoku_undo_setting_summary),
+            checked = state.settings.undoDisabled,
+            onCheckedChange = onToggleUndoDisabled,
+            testTag = "switch_gomoku_undo_disabled",
+            modifier = Modifier.padding(top = 10.dp),
+        )
+
+        SettingSwitchRow(
+            title = stringResource(FoundationR.string.gomoku_local_model_setting),
+            summary = stringResource(FoundationR.string.gomoku_local_model_setting_summary),
+            checked = state.settings.useLocalModel,
+            onCheckedChange = onToggleLocalModel,
+            testTag = "switch_gomoku_local_model",
+            modifier = Modifier.padding(top = 10.dp),
+        )
 
         Button(
             onClick = onStart,
@@ -581,17 +563,22 @@ private fun OptionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     stone: Stone? = null,
+    accent: Color? = null,
 ) {
+    // Optional per-option accent colors the title and the selected state;
+    // cards without one keep the shared green highlight.
+    val highlight = accent ?: AccentGreen
     Column(
         modifier = modifier
+            .fillMaxHeight()
             .padding(top = 8.dp)
             .background(
-                if (selected) AccentGreen.copy(alpha = 0.14f) else TileBg,
+                if (selected) highlight.copy(alpha = 0.14f) else TileBg,
                 RoundedCornerShape(12.dp)
             )
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) SelectedBorder else TileBorder,
+                color = if (selected) highlight else TileBorder,
                 shape = RoundedCornerShape(12.dp)
             )
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
@@ -603,7 +590,7 @@ private fun OptionCard(
             }
             Text(
                 text = title,
-                color = Color.White,
+                color = if (accent != null) highlight else Color.White,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = Mono
@@ -621,7 +608,95 @@ private fun OptionCard(
 }
 
 @Composable
-private fun StoneIcon(stone: Stone, modifier: Modifier = Modifier) {
+private fun SettingSwitchRow(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(TileBg, RoundedCornerShape(14.dp))
+            .border(1.dp, TileBorder, RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = Mono
+            )
+            Text(
+                text = summary,
+                color = TextSubtle,
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+                fontFamily = Mono,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = aircraftSwitchColors(),
+            modifier = Modifier.testTag(testTag)
+        )
+    }
+}
+
+/** Turn-aware player plate: the side to move is highlighted with the accent. */
+@Composable
+private fun PlayerCard(
+    stone: Stone,
+    label: String,
+    timeText: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .background(
+                if (active) AccentGreen.copy(alpha = 0.12f) else TileBg,
+                RoundedCornerShape(12.dp)
+            )
+            .border(
+                width = if (active) 1.5.dp else 1.dp,
+                color = if (active) SelectedBorder else TileBorder,
+                shape = RoundedCornerShape(12.dp)
+            )
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        StoneIcon(stone = stone)
+        Spacer(modifier = Modifier.width(8.dp))
+        Column {
+            Text(
+                text = label,
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = Mono,
+                maxLines = 1
+            )
+            Text(
+                text = timeText,
+                color = if (active) AccentGreen else TextSubtle,
+                fontSize = 10.sp,
+                fontFamily = Mono,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+internal fun StoneIcon(stone: Stone, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(20.dp)) {
         drawStone(center = center, radius = size.minDimension * 0.42f, black = stone == Stone.BLACK)
     }
@@ -663,16 +738,21 @@ private fun GameContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            StatusChip(
-                stringResource(FoundationR.string.gomoku_black_time, formatDuration(state.blackThinkingMs)),
-                if (state.currentTurn == Stone.BLACK) AccentGreen else TextSubtle
+            PlayerCard(
+                stone = Stone.BLACK,
+                label = stringResource(FoundationR.string.gomoku_color_black),
+                timeText = stringResource(FoundationR.string.gomoku_black_time, formatDuration(state.blackThinkingMs)),
+                active = state.currentTurn == Stone.BLACK,
+                modifier = Modifier.weight(1f)
             )
-            StatusChip(
-                stringResource(FoundationR.string.gomoku_white_time, formatDuration(state.whiteThinkingMs)),
-                if (state.currentTurn == Stone.WHITE) AccentGreen else TextSubtle
+            PlayerCard(
+                stone = Stone.WHITE,
+                label = stringResource(FoundationR.string.gomoku_color_white),
+                timeText = stringResource(FoundationR.string.gomoku_white_time, formatDuration(state.whiteThinkingMs)),
+                active = state.currentTurn == Stone.WHITE,
+                modifier = Modifier.weight(1f)
             )
         }
 
@@ -739,8 +819,10 @@ private fun GameContent(
             onCellTap = onCellTap,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp)
+                .padding(top = 10.dp)
                 .aspectRatio(1f)
+                .clip(RoundedCornerShape(14.dp))
+                .border(1.dp, TileBorder, RoundedCornerShape(14.dp))
         )
 
         Text(
@@ -1198,6 +1280,14 @@ private fun difficultyDesc(difficulty: Difficulty): String = stringResource(
     }
 )
 
+/** Fixed color identity per difficulty: green easy, amber normal, red hard. */
+@Composable
+private fun difficultyAccent(difficulty: Difficulty): Color = when (difficulty) {
+    Difficulty.EASY -> AccentGreen
+    Difficulty.NORMAL -> WarningAmber
+    Difficulty.HARD -> DangerRed
+}
+
 @Composable
 internal fun outcomeLabel(result: GameResult, humanStone: Stone): String {
     val humanWon = (result == GameResult.BLACK_WIN && humanStone == Stone.BLACK) ||
@@ -1236,6 +1326,16 @@ private fun vibrate(context: Context) {
     } catch (_: RuntimeException) {
         // Vibration is best-effort feedback; missing permission or hardware must not crash.
     }
+}
+
+/** Unwraps the Activity hosting this composition, tolerating context wrappers. */
+private fun Context.findHostingActivity(): Activity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return null
 }
 
 @Preview(showBackground = true, widthDp = 420, heightDp = 900)
@@ -1291,6 +1391,7 @@ private fun GomokuPreview(state: GomokuUiState) {
             onSelectHumanStone = {},
             onToggleSlowAlert = {},
             onToggleUndoDisabled = {},
+            onToggleLocalModel = {},
             onStart = {},
             onOpenHistory = {},
             onCellTap = { _, _ -> },
