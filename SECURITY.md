@@ -6,7 +6,7 @@ Security fixes are provided for the latest published stable release only. The cu
 
 | Version | Supported |
 | --- | --- |
-| 1.8.2 | Yes |
+| 1.8.3 | Yes |
 | Older versions | No |
 
 ## Reporting a Vulnerability

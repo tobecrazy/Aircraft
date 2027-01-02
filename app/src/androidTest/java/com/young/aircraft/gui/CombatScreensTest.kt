@@ -3,6 +3,7 @@ package com.young.aircraft.gui
 import com.young.foundation.R as FoundationR
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
@@ -61,19 +62,26 @@ class CombatScreensTest {
             assertTrue("pause action", game.waitForText(FoundationR.string.game_hud_pause))
             assertTrue("pause action must be clickable", game.clickText(FoundationR.string.game_hud_pause))
             assertTrue("pause panel badge", game.waitForText(FoundationR.string.game_hud_pause_badge))
-            // Let the panel's fade-in settle before resuming. Invoking the click
-            // while the enter transition is still running overlaps enter/exit
-            // transitions, and on the SwiftShader CI emulator (single frames up
-            // to ~4s) the interrupted exit can keep the badge node in the
-            // semantics tree far longer than the default window.
+            // Let the panel's fade-in settle before resuming so the exit
+            // transition starts from a stable state on a starved emulator.
             Thread.sleep(500)
 
             assertTrue("resume action must be clickable", game.clickText(FoundationR.string.pause_resume))
             // Resuming must tear the panel down again, not just flip a label.
-            // The badge leaves the semantics tree only after the exit animation
-            // finishes, so the wait must tolerate starved Compose frames.
-            assertTrue("resume hides the panel",
-                game.waitForNoText(FoundationR.string.game_hud_pause_badge, timeoutMs = 30_000))
+            // A transient system window (a system dialog on the overloaded CI
+            // emulator) can steal focus and intentionally re-arm the overlay
+            // through onWindowFocusChanged(false), so keep clicking resume
+            // until the panel stays gone; a broken resume still times out.
+            val badge = scenarioString(FoundationR.string.game_hud_pause_badge)
+            val resume = scenarioString(FoundationR.string.pause_resume)
+            val deadline = SystemClock.elapsedRealtime() + 30_000
+            var hidden = false
+            while (SystemClock.elapsedRealtime() < deadline) {
+                hidden = game.waitForNoText(badge, timeoutMs = 1_500)
+                if (hidden) break
+                game.clickText(resume, timeoutMs = 1_000)
+            }
+            assertTrue("resume hides the panel", hidden)
             game.parkBeforeClose()
         }
     }

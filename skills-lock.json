@@ -8,7 +8,8 @@
       "sourceType": "github"
     },
     "firebase-crashlytics": {
-      "computedHash": "aab9f77d1491750d7a6bb8ab1893c537dceb972f6302cf9d1b6c72eca376aaa3",
+      "commit": "0cda37b501bfe644b95e821bbf872de4f6efe820",
+      "computedHash": "50ad3a41fa218f126f8a5d5c9a45b5686b848c2bef14ac601aa70cd80d7b4298",
       "skillPath": "skills/firebase-crashlytics/SKILL.md",
       "source": "firebase/agent-skills",
       "sourceType": "github"
@@ -19,7 +20,8 @@
       "sourceType": "github"
     },
     "mobile-android-design": {
-      "computedHash": "",
+      "commit": "6bd882757248cbe78282d8625b61fec169bf3045",
+      "computedHash": "55efd53301a7dedb208b426587aa66672e3450449c59f4729340f5fa1b96f7ff",
       "skillPath": "plugins/ui-design/skills/mobile-android-design/SKILL.md",
       "source": "wshobson/agents",
       "sourceType": "github"

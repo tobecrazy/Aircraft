@@ -2,7 +2,10 @@ package com.young.gomoku.ui
 
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -12,6 +15,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.young.foundation.R as FoundationR
 import com.young.foundation.ui.theme.AircraftTheme
 import com.young.foundation.ui.theme.TacticalTypography
@@ -44,28 +50,34 @@ class GomokuScreenTest {
     private fun setScreen(
         state: () -> GomokuUiState,
         calls: MutableList<String>,
+        fontScale: Float = 1f,
     ) {
         composeRule.activity.setContent {
-            AircraftTheme(typography = TacticalTypography, extended = true) {
-                GomokuScreen(
-                    state = state(),
-                    onBack = { calls += "back" },
-                    onSelectDifficulty = { calls += "difficulty:${it.name}" },
-                    onSelectRule = { calls += "rule:${it.name}" },
-                    onSelectHumanStone = { calls += "color:${it.name}" },
-                    onToggleSlowAlert = { calls += "slow:$it" },
-                    onToggleUndoDisabled = { calls += "undo_disabled:$it" },
-                    onToggleLocalModel = { calls += "local_model:$it" },
-                    onStart = { calls += "start" },
-                    onOpenHistory = { calls += "history" },
-                    onCellTap = { row, col -> calls += "tap:$row:$col" },
-                    onUndo = { calls += "undo" },
-                    onRestart = { calls += "restart" },
-                    onResign = { calls += "resign" },
-                    onPause = { calls += "pause" },
-                    onResume = { calls += "resume" },
-                    onBackToSetup = { calls += "back_setup" },
-                )
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, fontScale)
+            ) {
+                AircraftTheme(typography = TacticalTypography, extended = true) {
+                    GomokuScreen(
+                        state = state(),
+                        onBack = { calls += "back" },
+                        onSelectDifficulty = { calls += "difficulty:${it.name}" },
+                        onSelectRule = { calls += "rule:${it.name}" },
+                        onSelectHumanStone = { calls += "color:${it.name}" },
+                        onToggleSlowAlert = { calls += "slow:$it" },
+                        onToggleUndoDisabled = { calls += "undo_disabled:$it" },
+                        onToggleLocalModel = { calls += "local_model:$it" },
+                        onStart = { calls += "start" },
+                        onOpenHistory = { calls += "history" },
+                        onCellTap = { row, col -> calls += "tap:$row:$col" },
+                        onUndo = { calls += "undo" },
+                        onRestart = { calls += "restart" },
+                        onResign = { calls += "resign" },
+                        onPause = { calls += "pause" },
+                        onResume = { calls += "resume" },
+                        onBackToSetup = { calls += "back_setup" },
+                    )
+                }
             }
         }
     }
@@ -184,6 +196,46 @@ class GomokuScreenTest {
         composeRule.onNodeWithTag("btn_gomoku_restart").performClick()
         composeRule.onNodeWithTag("btn_gomoku_pause").performClick()
         assertEquals(listOf("undo", "restart", "pause"), calls)
+    }
+
+    @Test
+    fun gameActionButtonsKeepEqualHeightAndCapTextAtTwoLines() {
+        val calls = mutableListOf<String>()
+        val state = GomokuUiState(phase = GamePhase.PLAYING, undoAvailable = true)
+        // Large font scale forces the longer labels to wrap while Undo stays on one line.
+        setScreen({ state }, calls, fontScale = 2f)
+
+        val tags = listOf(
+            "btn_gomoku_undo",
+            "btn_gomoku_restart",
+            "btn_gomoku_resign",
+            "btn_gomoku_pause",
+        )
+        val heights = tags.map { tag ->
+            composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.height
+        }
+        val minHeightPx = with(composeRule.density) { 48.dp.toPx() }
+        assertTrue("heights=$heights", heights.all { it >= minHeightPx })
+        assertEquals("heights=$heights", 1, heights.distinct().size)
+
+        val labels = listOf(
+            FoundationR.string.gomoku_undo,
+            FoundationR.string.gomoku_restart,
+            FoundationR.string.gomoku_resign,
+            FoundationR.string.gomoku_pause,
+        )
+        labels.forEach { labelRes ->
+            val label = composeRule.activity.getString(labelRes)
+            val results = mutableListOf<TextLayoutResult>()
+            val layoutAction = composeRule.onNodeWithText(label, useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult]
+                .action
+            assertTrue("$label has no layout action", layoutAction != null)
+            assertTrue("$label layout failed", layoutAction?.invoke(results) == true)
+            assertTrue("$label has no layout result", results.isNotEmpty())
+            assertTrue("$label wraps to ${results.first().lineCount} lines", results.first().lineCount <= 2)
+        }
     }
 
     @Test
