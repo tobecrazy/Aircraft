@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -76,6 +77,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -838,50 +840,35 @@ private fun GameContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp),
+                .padding(top = 8.dp)
+                .height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            OutlinedButton(
+            GameActionButton(
+                label = stringResource(FoundationR.string.gomoku_undo),
+                tag = "btn_gomoku_undo",
                 onClick = onUndo,
                 enabled = state.undoAvailable,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .testTag("btn_gomoku_undo"),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text(stringResource(FoundationR.string.gomoku_undo), fontFamily = Mono, fontSize = 11.sp)
-            }
-            OutlinedButton(
+                modifier = Modifier.weight(1f)
+            )
+            GameActionButton(
+                label = stringResource(FoundationR.string.gomoku_restart),
+                tag = "btn_gomoku_restart",
                 onClick = onRestart,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .testTag("btn_gomoku_restart"),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text(stringResource(FoundationR.string.gomoku_restart), fontFamily = Mono, fontSize = 11.sp)
-            }
-            OutlinedButton(
+                modifier = Modifier.weight(1f)
+            )
+            GameActionButton(
+                label = stringResource(FoundationR.string.gomoku_resign),
+                tag = "btn_gomoku_resign",
                 onClick = onResign,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .testTag("btn_gomoku_resign"),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text(stringResource(FoundationR.string.gomoku_resign), fontFamily = Mono, fontSize = 11.sp)
-            }
-            OutlinedButton(
+                modifier = Modifier.weight(1f)
+            )
+            GameActionButton(
+                label = stringResource(FoundationR.string.gomoku_pause),
+                tag = "btn_gomoku_pause",
                 onClick = onPause,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .testTag("btn_gomoku_pause"),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text(stringResource(FoundationR.string.gomoku_pause), fontFamily = Mono, fontSize = 11.sp)
-            }
+                modifier = Modifier.weight(1f)
+            )
         }
         Text(
             text = if (state.settings.undoDisabled) {
@@ -893,6 +880,36 @@ private fun GameContent(
             fontSize = 10.sp,
             fontFamily = Mono,
             modifier = Modifier.padding(top = 6.dp, bottom = 14.dp)
+        )
+    }
+}
+
+@Composable
+private fun GameActionButton(
+    label: String,
+    tag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .fillMaxHeight()
+            .heightIn(min = 48.dp)
+            .testTag(tag),
+        shape = RoundedCornerShape(10.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = label,
+            fontFamily = Mono,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
